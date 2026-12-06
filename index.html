@@ -58,11 +58,12 @@
             cursor: pointer;
             white-space: nowrap;
         }
-        button:disabled { opacity: 0.6; cursor: not-allowed; }
+        button:disabled { opacity: 0.5; cursor: not-allowed; }
         .btn-primary { background: var(--primary); color: #fff; flex-shrink: 0; }
         .btn-success { background: var(--success); color: #fff; }
         .btn-warn { background: #fef3c7; color: #92400e; }
         .btn-danger { background: #fee2e2; color: var(--danger); }
+        .btn-danger-solid { background: var(--danger); color: #fff; }
         .btn-outline { background: #f8fafc; border: 1px solid var(--border); color: var(--text); }
         .btn-xs { padding: 3px 6px; font-size: 0.72rem; border-radius: 5px; }
 
@@ -96,6 +97,14 @@
         #mapPanel { display: none; margin-top: 6px; }
         #mapPanel.show { display: block; }
         #mapContainer { height: 240px; width: 100%; border-radius: 7px; border: 1px solid var(--border); z-index: 1; }
+
+        /* 編輯視窗 Modal */
+        .modal-backdrop { display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.5); z-index: 999; align-items: center; justify-content: center; padding: 12px; }
+        .modal-backdrop.show { display: flex; }
+        .modal-card { background: #fff; width: 100%; max-width: 440px; border-radius: 10px; padding: 12px 14px; box-shadow: 0 10px 25px rgba(0,0,0,0.2); border: 1px solid var(--border); }
+        .modal-title { font-size: 0.95rem; font-weight: 700; margin: 0 0 8px 0; }
+        .field-label { font-size: 0.74rem; color: var(--muted); margin-bottom: 2px; display: block; }
+        .field-box { margin-bottom: 6px; }
     </style>
 </head>
 <body>
@@ -141,7 +150,7 @@
         </div>
     </section>
 
-    <!-- 頁面 2：搜尋、分類、距離排序、多點路線與分布地圖 -->
+    <!-- 頁面 2：搜尋、分類、距離排序、多點路線、批次刪除與分布地圖 -->
     <section id="page-list" class="page">
         <div class="card">
             <div class="input-row">
@@ -155,11 +164,17 @@
                 </select>
             </div>
             <div class="input-row" style="justify-content: space-between; align-items: center; flex-wrap: wrap;">
-                <span id="filterCount" style="font-size: 0.75rem; color: var(--muted);">顯示 0 筆</span>
+                <div style="display: flex; align-items: center; gap: 6px;">
+                    <label style="font-size: 0.75rem; color: var(--muted); display: flex; align-items: center; gap: 3px; cursor: pointer;">
+                        <input type="checkbox" id="selectAllChk"> 全選
+                    </label>
+                    <span id="filterCount" style="font-size: 0.75rem; color: var(--muted);">顯示 0 筆</span>
+                </div>
                 <div style="display: flex; gap: 4px; flex-wrap: wrap;">
                     <button id="sortDistBtn" class="btn-outline btn-xs" type="button">依距離排序</button>
                     <button id="routeBtn" class="btn-success btn-xs" type="button">串聯路線(0)</button>
                     <button id="toggleMapBtn" class="btn-outline btn-xs" type="button">分布地圖</button>
+                    <button id="batchDelBtn" class="btn-danger-solid btn-xs" type="button" disabled>批次刪除(0)</button>
                     <button id="clearBtn" class="btn-danger btn-xs" type="button">清空</button>
                 </div>
             </div>
@@ -218,6 +233,61 @@
     </section>
 </div>
 
+<!-- 維護編輯視窗 -->
+<div id="editModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="editModalTitle">
+    <div class="modal-card">
+        <div id="editModalTitle" class="modal-title">✏️ 維護編輯紀錄</div>
+        <div class="grid-2">
+            <div class="field-box" style="margin-bottom:0;">
+                <label class="field-label" for="editNote">地點名稱／備註</label>
+                <input type="text" id="editNote">
+            </div>
+            <div class="field-box" style="margin-bottom:0;">
+                <label class="field-label" for="editTag">分類標籤</label>
+                <select id="editTag">
+                    <option value="日常">日常</option>
+                    <option value="停車">停車</option>
+                    <option value="行程">行程</option>
+                    <option value="工作">工作</option>
+                </select>
+            </div>
+        </div>
+        <div class="field-box">
+            <label class="field-label" for="editAddress">地址</label>
+            <input type="text" id="editAddress">
+        </div>
+        <div class="grid-2">
+            <div class="field-box" style="margin-bottom:0;">
+                <label class="field-label" for="editSlot">車格／樓層</label>
+                <input type="text" id="editSlot" placeholder="例如：B2-148">
+            </div>
+            <div class="field-box" style="margin-bottom:0;">
+                <label class="field-label" for="editMins">預計停放分鐘數</label>
+                <input type="number" id="editMins" min="0" max="1440" placeholder="例如：60">
+            </div>
+        </div>
+        <div class="grid-2">
+            <div class="field-box" style="margin-bottom:0;">
+                <label class="field-label" for="editLat">緯度</label>
+                <input type="text" id="editLat">
+            </div>
+            <div class="field-box" style="margin-bottom:0;">
+                <label class="field-label" for="editLng">經度</label>
+                <input type="text" id="editLng">
+            </div>
+        </div>
+        <div class="field-box">
+            <label style="font-size: 0.76rem; display: flex; align-items: center; gap: 5px; cursor: pointer;">
+                <input type="checkbox" id="resetParkTimerChk"> 停車計時從「現在」重新開始
+            </label>
+        </div>
+        <div class="input-row" style="justify-content: flex-end; margin-top: 8px;">
+            <button id="cancelEditBtn" class="btn-outline" type="button">取消</button>
+            <button id="saveEditBtn" class="btn-primary" type="button">儲存變更</button>
+        </div>
+    </div>
+</div>
+
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 <script>
 (function() {
@@ -226,6 +296,8 @@
     let currentRefCoords = null;
     let sortByDistance = false;
     let selectedIds = new Set();
+    let editingId = null;
+    let currentFilteredIds = [];
     let leafletMap = null;
     let mapLayerGroup = null;
 
@@ -244,8 +316,11 @@
     const filterTag = document.getElementById('filterTag');
     const sortDistBtn = document.getElementById('sortDistBtn');
     const routeBtn = document.getElementById('routeBtn');
+    const batchDelBtn = document.getElementById('batchDelBtn');
+    const selectAllChk = document.getElementById('selectAllChk');
     const toggleMapBtn = document.getElementById('toggleMapBtn');
     const mapPanel = document.getElementById('mapPanel');
+    const editModal = document.getElementById('editModal');
 
     tagInput.addEventListener('change', () => {
         parkingBox.classList.toggle('show', tagInput.value === '停車');
@@ -267,6 +342,8 @@
     filterTag.addEventListener('change', renderMainList);
     sortDistBtn.addEventListener('click', toggleDistanceSort);
     routeBtn.addEventListener('click', openMultiStopRoute);
+    batchDelBtn.addEventListener('click', batchDeleteSelected);
+    selectAllChk.addEventListener('change', toggleSelectAllFiltered);
     toggleMapBtn.addEventListener('click', toggleMapPanel);
     document.getElementById('clearBtn').addEventListener('click', clearAll);
     document.getElementById('parseBtn').addEventListener('click', parseCoordsOrUrl);
@@ -275,6 +352,12 @@
     document.getElementById('exportJsonBtn').addEventListener('click', exportJSON);
     document.getElementById('importJsonBtn').addEventListener('click', () => document.getElementById('jsonFileInput').click());
     document.getElementById('jsonFileInput').addEventListener('change', importJSON);
+    document.getElementById('cancelEditBtn').addEventListener('click', closeEditModal);
+    document.getElementById('saveEditBtn').addEventListener('click', saveEditModal);
+
+    editModal.addEventListener('click', e => {
+        if (e.target === editModal) closeEditModal();
+    });
 
     ['recentList', 'recordList'].forEach(listId => {
         const el = document.getElementById(listId);
@@ -283,7 +366,7 @@
             const action = e.target.getAttribute('data-action');
             if (!id || !action) return;
             if (action === 'pin') togglePin(id);
-            if (action === 'edit') editRecord(id);
+            if (action === 'edit') openEditModal(id);
             if (action === 'copy') copyRecord(id);
             if (action === 'delete') deleteRecord(id);
         });
@@ -292,7 +375,7 @@
                 const id = e.target.getAttribute('data-id');
                 if (e.target.checked) selectedIds.add(id);
                 else selectedIds.delete(id);
-                updateRouteBtn();
+                updateSelectionButtons();
             }
         });
     });
@@ -301,14 +384,28 @@
 
     function refreshViews() {
         document.getElementById('totalBadge').textContent = `共 ${locations.length} 筆`;
-        updateRouteBtn();
+        updateSelectionButtons();
         renderRecentList();
         renderMainList();
         if (mapPanel.classList.contains('show')) updateMapMarkers();
     }
 
-    function updateRouteBtn() {
-        routeBtn.textContent = `串聯路線(${selectedIds.size})`;
+    function updateSelectionButtons() {
+        const cnt = selectedIds.size;
+        routeBtn.textContent = `串聯路線(${cnt})`;
+        batchDelBtn.textContent = `批次刪除(${cnt})`;
+        batchDelBtn.disabled = cnt === 0;
+        selectAllChk.checked = currentFilteredIds.length > 0 && currentFilteredIds.every(id => selectedIds.has(id));
+    }
+
+    function toggleSelectAllFiltered() {
+        if (selectAllChk.checked) {
+            currentFilteredIds.forEach(id => selectedIds.add(id));
+        } else {
+            currentFilteredIds.forEach(id => selectedIds.delete(id));
+        }
+        renderMainList();
+        updateSelectionButtons();
     }
 
     function nowTimeStr() {
@@ -400,7 +497,6 @@
         const msgEl = document.getElementById('manualStatus');
         if (!raw) return alert('請先貼上座標或 Google 地圖連結');
 
-        // 匹配 @lat,lng 或 q=lat,lng 或一般 lat, lng 數字對
         const match = raw.match(/(?:@|q=|ll=|destination=)?\s*(-?\d{1,2}\.\d+)\s*[,，]\s*(-?\d{1,3}\.\d+)/);
         if (!match) {
             msgEl.textContent = '❌ 無法從內容抓出經緯度，請確認格式如：24.687, 120.876';
@@ -651,29 +747,61 @@
             return 0;
         });
 
+        currentFilteredIds = list.map(x => x.item.id);
         countEl.textContent = `顯示 ${list.length} / ${locations.length} 筆`;
         listEl.innerHTML = list.length
             ? list.map(({ item, distMeters }) => renderItemHTML(item, distMeters !== null ? formatDist(distMeters) : '', true)).join('')
             : '<div class="empty-state">查無符合條件的紀錄</div>';
+        updateSelectionButtons();
     }
 
-    function editRecord(id) {
+    function openEditModal(id) {
         const item = locations.find(x => x.id === id);
         if (!item) return;
-        const n = prompt('修改地點名稱 / 備註：', item.note);
-        if (n === null) return;
-        const t = prompt('修改標籤（日常 / 停車 / 行程 / 工作）：', item.tag || '日常');
-        if (t === null) return;
-        const a = prompt('修改地址：', item.address || '');
-        if (a === null) return;
-        const s = prompt('修改車格／樓層（無可留空）：', item.parkSlot || '');
-        if (s === null) return;
+        editingId = id;
+        document.getElementById('editNote').value = item.note || '';
+        document.getElementById('editTag').value = item.tag || '日常';
+        document.getElementById('editAddress').value = item.address || '';
+        document.getElementById('editSlot').value = item.parkSlot || '';
+        document.getElementById('editMins').value = item.parkMins || '';
+        document.getElementById('editLat').value = item.lat || '';
+        document.getElementById('editLng').value = item.lng || '';
+        document.getElementById('resetParkTimerChk').checked = false;
+        editModal.classList.add('show');
+    }
 
-        item.note = n.trim() || '未命名地點';
-        item.tag = t.trim() || '日常';
-        item.address = a.trim();
-        item.parkSlot = s.trim();
+    function closeEditModal() {
+        editingId = null;
+        editModal.classList.remove('show');
+    }
+
+    function saveEditModal() {
+        if (!editingId) return;
+        const item = locations.find(x => x.id === editingId);
+        if (!item) return closeEditModal();
+
+        const newTag = document.getElementById('editTag').value || '日常';
+        const newMins = parseInt(document.getElementById('editMins').value, 10) || 0;
+        const rawLat = parseFloat(document.getElementById('editLat').value.trim());
+        const rawLng = parseFloat(document.getElementById('editLng').value.trim());
+
+        item.note = document.getElementById('editNote').value.trim() || '未命名地點';
+        item.tag = newTag;
+        item.address = document.getElementById('editAddress').value.trim();
+        item.parkSlot = document.getElementById('editSlot').value.trim();
+        item.parkMins = newMins;
+        if (Number.isFinite(rawLat)) item.lat = rawLat.toFixed(6);
+        if (Number.isFinite(rawLng)) item.lng = rawLng.toFixed(6);
+
+        if (newTag === '停車') {
+            if (document.getElementById('resetParkTimerChk').checked || !item.parkStartMs) {
+                item.parkStartMs = Date.now();
+            }
+            if (!item.parkMins) item.parkMins = 60;
+        }
+
         saveData();
+        closeEditModal();
         refreshViews();
     }
 
@@ -703,6 +831,16 @@
         if (!confirm('確定刪除此筆紀錄？')) return;
         locations = locations.filter(x => x.id !== id);
         selectedIds.delete(id);
+        saveData();
+        refreshViews();
+    }
+
+    function batchDeleteSelected() {
+        const count = selectedIds.size;
+        if (!count) return;
+        if (!confirm(`確定一次刪除已勾選的 ${count} 筆紀錄嗎？此動作無法復原。`)) return;
+        locations = locations.filter(x => !selectedIds.has(x.id));
+        selectedIds.clear();
         saveData();
         refreshViews();
     }
