@@ -3,11 +3,10 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>位置紀錄與管理工具</title>
+    <title>位置紀錄與維護</title>
     <style>
         :root {
             --primary: #2563eb;
-            --primary-hover: #1d4ed8;
             --danger: #dc2626;
             --success: #16a34a;
             --bg: #f1f5f9;
@@ -15,339 +14,187 @@
             --text: #1e293b;
             --border: #e2e8f0;
         }
-        * {
-            box-sizing: border-box;
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-        }
-        body {
-            background-color: var(--bg);
-            color: var(--text);
-            margin: 0;
-            padding: 10px;
-            display: flex;
-            justify-content: center;
-        }
-        .container {
-            width: 100%;
-            max-width: 650px;
-        }
-        h1 {
-            font-size: 1.15rem;
-            margin: 2px 0 8px 0;
-            text-align: center;
-        }
-        .card {
-            background: var(--card);
-            border-radius: 10px;
-            padding: 10px 12px;
-            box-shadow: 0 1px 4px rgba(0,0,0,0.05);
-            margin-bottom: 10px;
-            border: 1px solid var(--border);
-        }
-        .input-row {
-            display: flex;
-            gap: 6px;
-        }
-        input[type="text"] {
-            padding: 8px 10px;
-            border: 1px solid var(--border);
-            border-radius: 6px;
-            font-size: 0.9rem;
-            width: 100%;
-            min-width: 0;
-        }
-        button {
-            padding: 8px 12px;
-            border: none;
-            border-radius: 6px;
-            font-size: 0.85rem;
-            font-weight: 600;
-            cursor: pointer;
-            transition: opacity 0.15s, background-color 0.15s;
-            white-space: nowrap;
-        }
-        button:disabled {
-            opacity: 0.6;
-            cursor: not-allowed;
-        }
-        .btn-primary {
-            background-color: var(--primary);
-            color: white;
-            flex-shrink: 0;
-        }
-        .btn-primary:hover:not(:disabled) {
-            background-color: var(--primary-hover);
-        }
-        .btn-success {
-            background-color: var(--success);
-            color: white;
-        }
-        .btn-danger {
-            background-color: #fee2e2;
-            color: var(--danger);
-        }
-        .btn-outline {
-            background-color: #f8fafc;
-            border: 1px solid var(--border);
-            color: var(--text);
-        }
-        .btn-xs {
-            padding: 3px 7px;
-            font-size: 0.76rem;
-            border-radius: 5px;
-        }
-        .status {
-            margin-top: 5px;
-            font-size: 0.78rem;
-            color: #64748b;
-            text-align: center;
-        }
-        .toolbar {
-            display: flex;
-            align-items: center;
-            margin-bottom: 6px;
-            gap: 6px;
-        }
-        .toolbar input {
-            padding: 6px 8px;
-            font-size: 0.85rem;
-        }
-        .record-item {
-            border-bottom: 1px solid var(--border);
-            padding: 8px 0;
-            display: flex;
-            flex-direction: column;
-            gap: 3px;
-        }
-        .record-item:first-child {
-            padding-top: 2px;
-        }
-        .record-item:last-child {
-            border-bottom: none;
-            padding-bottom: 2px;
-        }
-        .record-top {
-            display: flex;
-            justify-content: space-between;
-            align-items: baseline;
-            gap: 8px;
-        }
-        .record-title {
-            font-weight: 700;
-            font-size: 0.95rem;
-            color: #0f172a;
-            overflow: hidden;
-            text-overflow: ellipsis;
-            white-space: nowrap;
-        }
-        .record-time {
-            font-size: 0.74rem;
-            color: #94a3b8;
-            white-space: nowrap;
-            flex-shrink: 0;
-        }
-        .record-address {
-            font-size: 0.82rem;
-            color: #334155;
-            line-height: 1.3;
-        }
-        .record-bottom {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            gap: 6px;
-            margin-top: 2px;
-            flex-wrap: wrap;
-        }
-        .record-coords {
-            font-family: monospace;
-            font-size: 0.75rem;
-            color: #64748b;
-        }
-        .record-actions {
-            display: flex;
-            gap: 4px;
-            align-items: center;
-        }
-        .empty-state {
-            text-align: center;
-            color: #94a3b8;
-            padding: 20px 0;
-            font-size: 0.88rem;
-        }
-        a.map-link {
-            text-decoration: none;
-            background-color: #e0f2fe;
-            color: #0369a1;
-            padding: 3px 7px;
-            border-radius: 5px;
-            font-size: 0.76rem;
-            font-weight: 600;
-            white-space: nowrap;
-        }
+        * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+        body { background: var(--bg); color: var(--text); margin: 0; padding: 10px; display: flex; justify-content: center; }
+        .container { width: 100%; max-width: 650px; }
+        h1 { font-size: 1.15rem; margin: 2px 0 8px; text-align: center; }
+        .card { background: var(--card); border-radius: 10px; padding: 10px 12px; margin-bottom: 10px; border: 1px solid var(--border); }
+        .input-row { display: flex; gap: 6px; }
+        input[type="text"] { padding: 8px 10px; border: 1px solid var(--border); border-radius: 6px; font-size: 0.9rem; width: 100%; min-width: 0; }
+        button { padding: 8px 12px; border: none; border-radius: 6px; font-size: 0.85rem; font-weight: 600; cursor: pointer; white-space: nowrap; }
+        button:disabled { opacity: 0.6; cursor: not-allowed; }
+        .btn-primary { background: var(--primary); color: #fff; flex-shrink: 0; }
+        .btn-success { background: var(--success); color: #fff; }
+        .btn-danger { background: #fee2e2; color: var(--danger); }
+        .btn-outline { background: #f8fafc; border: 1px solid var(--border); color: var(--text); }
+        .btn-xs { padding: 3px 7px; font-size: 0.76rem; border-radius: 5px; }
+        .status { margin-top: 5px; font-size: 0.78rem; color: #64748b; text-align: center; }
+        .toolbar { display: flex; align-items: center; margin-bottom: 6px; gap: 6px; }
+        .toolbar input { padding: 6px 8px; font-size: 0.85rem; }
+        .record-item { border-bottom: 1px solid var(--border); padding: 8px 0; display: flex; flex-direction: column; gap: 3px; }
+        .record-item:last-child { border-bottom: none; padding-bottom: 2px; }
+        .record-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+        .record-title { font-weight: 700; font-size: 0.95rem; color: #0f172a; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .record-time { font-size: 0.74rem; color: #94a3b8; white-space: nowrap; flex-shrink: 0; }
+        .record-address { font-size: 0.82rem; color: #334155; line-height: 1.3; }
+        .record-bottom { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-top: 2px; flex-wrap: wrap; }
+        .record-coords { font-family: monospace; font-size: 0.75rem; color: #64748b; }
+        .record-actions { display: flex; gap: 4px; align-items: center; }
+        .empty-state { text-align: center; color: #94a3b8; padding: 20px 0; font-size: 0.88rem; }
+        a.map-link { text-decoration: none; background: #e0f2fe; color: #0369a1; padding: 3px 7px; border-radius: 5px; font-size: 0.76rem; font-weight: 600; white-space: nowrap; }
     </style>
 </head>
 <body>
-
 <div class="container">
     <h1>📍 位置紀錄與維護</h1>
-
-    <!-- 緊湊新增列 -->
     <div class="card">
         <div class="input-row">
             <input type="text" id="noteInput" placeholder="輸入備註（留空自動抓地標）">
-            <button id="recordBtn" class="btn-primary" onclick="recordCurrentLocation()">📍 紀錄位置</button>
+            <button id="recordBtn" class="btn-primary" type="button">📍 紀錄位置</button>
         </div>
         <div id="statusMsg" class="status">準備就緒</div>
     </div>
-
-    <!-- 緊湊列表與維護區塊 -->
     <div class="card">
         <div class="toolbar">
-            <input type="text" id="searchInput" placeholder="搜尋名稱、地址或時間..." oninput="renderList()">
-            <button class="btn-success btn-xs" style="padding: 6px 8px;" onclick="exportCSV()">匯出</button>
-            <button class="btn-outline btn-xs" style="padding: 6px 8px;" onclick="clearAll()">清空</button>
+            <input type="text" id="searchInput" placeholder="搜尋名稱、地址或時間...">
+            <button id="exportBtn" class="btn-success btn-xs" style="padding:6px 8px;" type="button">匯出</button>
+            <button id="clearBtn" class="btn-outline btn-xs" style="padding:6px 8px;" type="button">清空</button>
         </div>
         <div id="recordList"></div>
     </div>
 </div>
 
 <script>
+(function() {
     const STORAGE_KEY = 'saved_locations_v2';
-    let locations = JSON.parse(localStorage.getItem(STORAGE_KEY)) || 
-                    JSON.parse(localStorage.getItem('saved_locations_v1')) || [];
+    let locations = [];
+    try {
+        locations = JSON.parse(localStorage.getItem(STORAGE_KEY) || localStorage.getItem('saved_locations_v1') || '[]') || [];
+    } catch (e) {
+        locations = [];
+    }
+
+    const recordBtn = document.getElementById('recordBtn');
+    const noteInput = document.getElementById('noteInput');
+    const searchInput = document.getElementById('searchInput');
+    const statusMsg = document.getElementById('statusMsg');
+    const recordList = document.getElementById('recordList');
+
+    recordBtn.addEventListener('click', recordCurrentLocation);
+    searchInput.addEventListener('input', renderList);
+    document.getElementById('exportBtn').addEventListener('click', exportCSV);
+    document.getElementById('clearBtn').addEventListener('click', clearAll);
+
+    recordList.addEventListener('click', function(e) {
+        const target = e.target;
+        const id = target.getAttribute('data-id');
+        if (!id) return;
+        const action = target.getAttribute('data-action');
+        if (action === 'edit') editRecord(id);
+        if (action === 'copy') copyRecord(id);
+        if (action === 'delete') deleteRecord(id);
+    });
 
     renderList();
 
     async function reverseGeocode(lat, lng) {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 5000);
         try {
             const url = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}&accept-language=zh-TW`;
-            const response = await fetch(url, {
-                headers: { 'Accept': 'application/json' }
-            });
-            if (!response.ok) throw new Error('地址查詢失敗');
-            const data = await response.json();
-            
+            const res = await fetch(url, { signal: controller.signal });
+            clearTimeout(timer);
+            if (!res.ok) throw new Error('HTTP');
+            const data = await res.json();
             const addr = data.address || {};
             const city = addr.city || addr.county || '';
             const district = addr.town || addr.suburb || addr.district || addr.city_district || '';
             const road = addr.road || addr.pedestrian || addr.neighbourhood || '';
-            const houseNumber = addr.house_number ? `${addr.house_number}號` : '';
-            
-            const formattedAddress = [city, district, road, houseNumber].filter(Boolean).join('') || data.display_name || '無法解析詳細地址';
+            const house = addr.house_number ? addr.house_number + '號' : '';
+            const address = [city, district, road, house].filter(Boolean).join('') || data.display_name || '無法解析詳細地址';
             const placeName = data.name || addr.amenity || addr.shop || addr.building || road || '未命名地點';
-
-            return {
-                address: formattedAddress,
-                placeName: placeName
-            };
+            return { address, placeName };
         } catch (err) {
-            return {
-                address: '（無法取得地址，請確認網路）',
-                placeName: '未命名地點'
-            };
+            clearTimeout(timer);
+            return { address: '（未取得地址，已保留座標）', placeName: '未命名地點' };
         }
     }
 
     function recordCurrentLocation() {
-        const btn = document.getElementById('recordBtn');
-        const status = document.getElementById('statusMsg');
-        const noteInput = document.getElementById('noteInput');
-
         if (!navigator.geolocation) {
-            status.textContent = '❌ 瀏覽器不支援定位';
+            statusMsg.textContent = '❌ 瀏覽器不支援定位';
             return;
         }
-
-        btn.disabled = true;
-        status.textContent = '⏳ 定位中...';
+        recordBtn.disabled = true;
+        statusMsg.textContent = '⏳ 定位中...';
 
         navigator.geolocation.getCurrentPosition(
-            async (position) => {
-                const { latitude, longitude, accuracy } = position.coords;
-                const latStr = latitude.toFixed(6);
-                const lngStr = longitude.toFixed(6);
+            async function(pos) {
+                const lat = pos.coords.latitude.toFixed(6);
+                const lng = pos.coords.longitude.toFixed(6);
+                const acc = Math.round(pos.coords.accuracy);
 
-                status.textContent = '🔍 查詢地址中...';
-                const geoInfo = await reverseGeocode(latStr, lngStr);
+                statusMsg.textContent = '🔍 查詢地址中...';
+                const geo = await reverseGeocode(lat, lng);
 
-                const customNote = noteInput.value.trim();
-                const finalTitle = customNote || geoInfo.placeName;
+                const custom = noteInput.value.trim();
                 const now = new Date();
-                // 精簡時間格式：MM/DD HH:mm (保留完整年份供匯出)
-                const shortTime = `${now.getFullYear()}/${String(now.getMonth()+1).padStart(2,'0')}/${String(now.getDate()).padStart(2,'0')} ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
-                
-                const newRecord = {
-                    id: Date.now().toString(),
-                    note: finalTitle,
-                    address: geoInfo.address,
-                    lat: latStr,
-                    lng: lngStr,
-                    accuracy: Math.round(accuracy),
-                    timestamp: shortTime
-                };
+                const timeStr = `${now.getFullYear()}/${String(now.getMonth()+1).padStart(2,'0')}/${String(now.getDate()).padStart(2,'0')} ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
 
-                locations.unshift(newRecord);
+                locations.unshift({
+                    id: String(Date.now()) + '_' + Math.random().toString(36).slice(2, 6),
+                    note: custom || geo.placeName,
+                    address: geo.address,
+                    lat: lat,
+                    lng: lng,
+                    accuracy: acc,
+                    timestamp: timeStr
+                });
+
                 saveData();
                 renderList();
-
                 noteInput.value = '';
-                btn.disabled = false;
-                status.textContent = `✅ 已紀錄（誤差 ±${newRecord.accuracy}m）`;
+                recordBtn.disabled = false;
+                statusMsg.textContent = `✅ 已紀錄（誤差 ±${acc}m）`;
             },
-            (error) => {
-                btn.disabled = false;
-                switch(error.code) {
-                    case error.PERMISSION_DENIED:
-                        status.textContent = '❌ 請允許位置權限';
-                        break;
-                    case error.POSITION_UNAVAILABLE:
-                        status.textContent = '❌ 無法偵測位置';
-                        break;
-                    case error.TIMEOUT:
-                        status.textContent = '❌ 定位逾時，請重試';
-                        break;
-                    default:
-                        status.textContent = '❌ 定位發生錯誤';
-                }
+            function(err) {
+                recordBtn.disabled = false;
+                if (err.code === 1) statusMsg.textContent = '❌ 請允許瀏覽器位置權限';
+                else if (err.code === 2) statusMsg.textContent = '❌ 無法偵測目前位置';
+                else if (err.code === 3) statusMsg.textContent = '❌ 定位逾時，請重試';
+                else statusMsg.textContent = '❌ 定位失敗';
             },
-            {
-                enableHighAccuracy: true,
-                timeout: 12000,
-                maximumAge: 0
-            }
+            { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 }
         );
     }
 
     function renderList() {
-        const listEl = document.getElementById('recordList');
-        const keyword = document.getElementById('searchInput').value.toLowerCase();
-
-        const filtered = locations.filter(item => 
-            (item.note || '').toLowerCase().includes(keyword) || 
-            (item.address || '').toLowerCase().includes(keyword) ||
-            (item.timestamp || '').includes(keyword)
+        const kw = searchInput.value.trim().toLowerCase();
+        const list = locations.filter(item =>
+            String(item.note || '').toLowerCase().includes(kw) ||
+            String(item.address || '').toLowerCase().includes(kw) ||
+            String(item.timestamp || '').toLowerCase().includes(kw)
         );
 
-        if (filtered.length === 0) {
-            listEl.innerHTML = '<div class="empty-state">尚無位置紀錄</div>';
+        if (!list.length) {
+            recordList.innerHTML = '<div class="empty-state">尚無位置紀錄</div>';
             return;
         }
 
-        listEl.innerHTML = filtered.map(item => `
+        recordList.innerHTML = list.map(item => `
             <div class="record-item">
                 <div class="record-top">
-                    <div class="record-title">${escapeHTML(item.note)}</div>
-                    <div class="record-time">${item.timestamp}</div>
+                    <div class="record-title">${esc(item.note)}</div>
+                    <div class="record-time">${esc(item.timestamp)}</div>
                 </div>
-                <div class="record-address">${escapeHTML(item.address || '無地址資料')}</div>
+                <div class="record-address">${esc(item.address || '無地址資料')}</div>
                 <div class="record-bottom">
-                    <div class="record-coords">${item.lat}, ${item.lng} (±${item.accuracy}m)</div>
+                    <div class="record-coords">${esc(item.lat)}, ${esc(item.lng)} (±${esc(item.accuracy)}m)</div>
                     <div class="record-actions">
-                        <a class="map-link" href="https://www.google.com/maps?q=${item.lat},${item.lng}" target="_blank">地圖</a>
-                        <button class="btn-outline btn-xs" onclick="editRecord('${item.id}')">編輯</button>
-                        <button class="btn-outline btn-xs" onclick="copyInfo('${escapeHTML(item.note)}', '${escapeHTML(item.address || '')}', '${item.lat}, ${item.lng}')">複製</button>
-                        <button class="btn-danger btn-xs" onclick="deleteRecord('${item.id}')">刪除</button>
+                        <a class="map-link" href="https://www.google.com/maps?q=${encodeURIComponent(item.lat)},${encodeURIComponent(item.lng)}" target="_blank" rel="noopener">地圖</a>
+                        <button class="btn-outline btn-xs" type="button" data-action="edit" data-id="${esc(item.id)}">編輯</button>
+                        <button class="btn-outline btn-xs" type="button" data-action="copy" data-id="${esc(item.id)}">複製</button>
+                        <button class="btn-danger btn-xs" type="button" data-action="delete" data-id="${esc(item.id)}">刪除</button>
                     </div>
                 </div>
             </div>
@@ -355,80 +202,85 @@
     }
 
     function editRecord(id) {
-        const item = locations.find(loc => loc.id === id);
+        const item = locations.find(x => x.id === id);
         if (!item) return;
-
-        const newNote = prompt('修改地點名稱 / 備註：', item.note);
-        if (newNote === null) return;
-        
-        const newAddress = prompt('修改地址：', item.address || '');
-        if (newAddress === null) return;
-
-        item.note = newNote.trim() || '未命名地點';
-        item.address = newAddress.trim();
+        const n = prompt('修改地點名稱 / 備註：', item.note);
+        if (n === null) return;
+        const a = prompt('修改地址：', item.address || '');
+        if (a === null) return;
+        item.note = n.trim() || '未命名地點';
+        item.address = a.trim();
         saveData();
         renderList();
     }
 
-    function deleteRecord(id) {
-        if (confirm('確定刪除此筆紀錄？')) {
-            locations = locations.filter(loc => loc.id !== id);
-            saveData();
-            renderList();
+    function copyRecord(id) {
+        const item = locations.find(x => x.id === id);
+        if (!item) return;
+        const text = `${item.note} | ${item.address || ''} | ${item.lat}, ${item.lng}`;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).then(() => alert('已複製：\n' + text)).catch(() => fallbackCopy(text));
+        } else {
+            fallbackCopy(text);
         }
+    }
+
+    function fallbackCopy(text) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        alert('已複製：\n' + text);
+    }
+
+    function deleteRecord(id) {
+        if (!confirm('確定刪除此筆紀錄？')) return;
+        locations = locations.filter(x => x.id !== id);
+        saveData();
+        renderList();
     }
 
     function clearAll() {
-        if (locations.length === 0) return;
-        if (confirm('確定清空所有紀錄？此動作無法復原。')) {
-            locations = [];
-            saveData();
-            renderList();
-        }
-    }
-
-    function copyInfo(note, address, coords) {
-        const text = `${note} | ${address} | ${coords}`;
-        navigator.clipboard.writeText(text).then(() => {
-            alert(`已複製：\n${text}`);
-        });
+        if (!locations.length) return;
+        if (!confirm('確定清空所有紀錄？此動作無法復原。')) return;
+        locations = [];
+        saveData();
+        renderList();
     }
 
     function exportCSV() {
-        if (locations.length === 0) {
+        if (!locations.length) {
             alert('無資料可匯出');
             return;
         }
-        const headers = ['時間,地點名稱/備註,地址,緯度,經度,誤差(公尺),Google地圖連結'];
-        const rows = locations.map(item => 
-            `"${item.timestamp}","${(item.note || '').replace(/"/g, '""')}","${(item.address || '').replace(/"/g, '""')}",${item.lat},${item.lng},${item.accuracy},"https://www.google.com/maps?q=${item.lat},${item.lng}"`
-        );
-        
-        const csvContent = '\uFEFF' + [headers, ...rows].join('\n');
-        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+        const headers = '時間,地點名稱/備註,地址,緯度,經度,誤差(公尺),Google地圖連結';
+        const rows = locations.map(x => {
+            const q = x => '"' + String(x ?? '').replace(/"/g, '""') + '"';
+            return [q(x.timestamp), q(x.note), q(x.address), x.lat, x.lng, x.accuracy, q(`https://www.google.com/maps?q=${x.lat},${x.lng}`)].join(',');
+        });
+        const blob = new Blob(['\uFEFF' + [headers, ...rows].join('\n')], { type: 'text/csv;charset=utf-8;' });
         const url = URL.createObjectURL(blob);
-        
-        const link = document.createElement('a');
-        link.href = url;
-        link.download = `位置紀錄_${new Date().toISOString().slice(0,10)}.csv`;
-        link.click();
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `位置紀錄_${new Date().toISOString().slice(0,10)}.csv`;
+        a.click();
         URL.revokeObjectURL(url);
     }
 
     function saveData() {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(locations));
+        try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(locations));
+        } catch (e) {
+            statusMsg.textContent = '⚠️ 儲存空間不足，無法寫入本機紀錄';
+        }
     }
 
-    function escapeHTML(str) {
-        return String(str).replace(/[&<>'"]/g, tag => ({
-            '&': '&amp;',
-            '<': '&lt;',
-            '>': '&gt;',
-            "'": '&#39;',
-            '"': '&quot;'
-        }[tag]));
+    function esc(s) {
+        return String(s ?? '').replace(/[&<>'"]/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;' }[c]));
     }
+})();
 </script>
-
 </body>
 </html>
