@@ -159,10 +159,10 @@
         <div class="card">
             <div class="section-title">🔍 搜尋地點加入備用導航</div>
             <div class="input-row">
-                <input type="text" id="placeQueryInput" placeholder="輸入地標或地址（例：竹南高中、竹南火車站）">
+                <input type="text" id="placeQueryInput" placeholder="可貼完整地址（例：350苗栗縣竹南鎮正南里大營路122號）或地標">
                 <button id="placeSearchBtn" class="btn-primary" type="button">搜尋</button>
             </div>
-            <div id="placeSearchStatus" class="help-text">搜尋後可一鍵存成「備用導航」地點，或直接開啟導航。</div>
+            <div id="placeSearchStatus" class="help-text">支援完整地址自動瘦身查路段並保留門牌號，可存為「備用導航」或直接導航。</div>
             <div id="placeResultsBox" class="search-results"></div>
         </div>
 
@@ -485,48 +485,120 @@
         return [city, district, road, house].filter(Boolean).join('') || fallbackDisplay || '無法解析詳細地址';
     }
 
+    // 產生地址瘦身候選查詢字串，同時保留原始完整地址與門牌號
+    function buildSlimQueryVariants(rawQuery) {
+        const variants = [];
+        const add = v => {
+            const s = String(v || '').replace(/\s+/g, ' ').trim();
+            if (s && !variants.includes(s)) variants.push(s);
+        };
+
+        add(rawQuery);
+
+        // 1. 去掉開頭 3~6 碼郵遞區號、村里名、路口/與/和字眼
+        const noZip = rawQuery
+            .replace(/^\d{3,6}\s*/, '')
+            .replace(/[\u4e00-\u9fa5]{1,4}[村里](?=\s|$|[\u4e00-\u9fa5])/g, '')
+            .replace(/[路口交叉口]/g, ' ')
+            .replace(/\s*(?:與|和|及|跟)\s*/g, ' ');
+        add(noZip);
+
+        // 2. 去掉門牌號（如 122號、122之1號、122-1號、122號3樓）
+        const noHouse = noZip
+            .replace(/\d+(?:[-之]\d+)?\s*號(?:之\d+)?(?:\s*\d+\s*樓)?/g, '')
+            .replace(/\s+\d+(?:[-之]\d+)?$/, '');
+        add(noHouse);
+
+        // 3. 在縣市/鄉鎮區與路街之間加上空白，提升斷詞命中率
+        const spaced = noHouse.replace(/([縣市鄉鎮區])(?=[^\s])/g, '$1 ');
+        add(spaced);
+
+        return variants;
+    }
+
+    async function fetchNominatimSearch(queryText, countryCodeTw, signal) {
+        const ccParam = countryCodeTw ? '&countrycodes=tw' : '';
+        const url = `https://nominatim.openstreetmap.org/search?format=jsonv2&q=${encodeURIComponent(queryText)}${ccParam}&addressdetails=1&limit=5&accept-language=zh-TW`;
+        const res = await fetch(url, { signal });
+        if (!res.ok) throw new Error('HTTP');
+        const arr = await res.json();
+        return Array.isArray(arr) ? arr : [];
+    }
+
     async function searchPlaceCandidates() {
-        const q = placeQueryInput.value.trim();
-        if (!q) {
-            placeSearchStatus.textContent = '請先輸入要搜尋的地點名稱或地址（例如：竹南高中）';
+        const rawQ = placeQueryInput.value.trim();
+        if (!rawQ) {
+            placeSearchStatus.textContent = '請先輸入要搜尋的地點名稱或地址（例如：350苗栗縣竹南鎮正南里大營路122號、竹南高中）';
             return;
         }
+
         placeSearchBtn.disabled = true;
-        placeSearchStatus.textContent = `🔍 正在搜尋「${q}」...`;
+        placeSearchStatus.textContent = `🔍 正在搜尋「${rawQ}」...`;
         placeResultsBox.innerHTML = '';
         placeResultsBox.classList.remove('show');
 
         const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), 8000);
-        try {
-            const url = `https://nominatim.openstreetmap.org/search?format=jsonv2&q=${encodeURIComponent(q)}&countrycodes=tw&addressdetails=1&limit=5&accept-language=zh-TW`;
-            const res = await fetch(url, { signal: controller.signal });
-            clearTimeout(timer);
-            if (!res.ok) throw new Error('HTTP');
-            const items = await res.json();
+        const timer = setTimeout(() => controller.abort(), 10000);
 
-            if (!Array.isArray(items) || items.length === 0) {
-                placeSearchStatus.textContent = `找不到「${q}」的相關地點，建議加上縣市或路名（如：苗栗竹南高中）。`;
-                placeSearchBtn.disabled = false;
+        try {
+            const variants = buildSlimQueryVariants(rawQ);
+            let items = [];
+            let matchedVariant = rawQ;
+
+            for (let i = 0; i < variants.length; i++) {
+                if (i > 0) {
+                    placeSearchStatus.textContent = `🔍 精準比對無結果，改以「${variants[i]}」搜尋路段...`;
+                }
+                items = await fetchNominatimSearch(variants[i], true, controller.signal);
+                if (items.length > 0) {
+                    matchedVariant = variants[i];
+                    break;
+                }
+            }
+
+            // 若台灣限定仍無結果，再嘗試一次不限國別的瘦身查詢
+            if (items.length === 0) {
+                const fallbackQ = variants[variants.length - 1] || rawQ;
+                items = await fetchNominatimSearch(fallbackQ, false, controller.signal);
+                matchedVariant = fallbackQ;
+            }
+
+            clearTimeout(timer);
+
+            if (!items.length) {
+                placeSearchStatus.textContent = `找不到「${rawQ}」的相關地點。建議改輸入「苗栗 竹南 大營路」或改至「③ 補登」貼上 Google 地圖座標解析。`;
                 return;
             }
 
+            const usedSlim = matchedVariant !== rawQ;
             lastSearchCandidates = items.map(it => {
                 const lat = parseFloat(it.lat).toFixed(6);
                 const lng = parseFloat(it.lon).toFixed(6);
-                const addr = formatTwAddress(it.address, it.display_name);
-                const name = it.name || q;
-                return { name, address: addr, displayName: it.display_name || addr, lat, lng };
+                const parsedAddr = formatTwAddress(it.address, it.display_name);
+                // 若使用者輸入的是含門牌/詳細地址，優先保留使用者原始完整地址與名稱
+                const finalAddress = usedSlim ? rawQ : (parsedAddr || rawQ);
+                const finalName = usedSlim ? (rawQ.replace(/^\d{3,6}\s*/, '') || it.name || rawQ) : (it.name || rawQ);
+                return {
+                    name: finalName,
+                    address: finalAddress,
+                    matchedHint: parsedAddr,
+                    lat,
+                    lng
+                };
             });
 
-            placeSearchStatus.textContent = `找到 ${lastSearchCandidates.length} 筆結果，點「存為備用導航」即可儲存：`;
+            placeSearchStatus.textContent = usedSlim
+                ? `已透過路段「${matchedVariant}」找到 ${lastSearchCandidates.length} 筆位置，存檔時會保留你的原始地址／門牌號：`
+                : `找到 ${lastSearchCandidates.length} 筆結果，點「存為備用導航」即可儲存：`;
+
             placeResultsBox.innerHTML = lastSearchCandidates.map((c, idx) => {
                 const navHref = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(c.lat)},${encodeURIComponent(c.lng)}&travelmode=driving`;
+                const hintText = usedSlim && c.matchedHint && c.matchedHint !== c.address ? `（定位參考：${c.matchedHint}）` : '';
                 return `
                     <div class="place-candidate">
                         <div class="place-info">
                             <div class="place-name">${esc(c.name)}</div>
-                            <div class="place-sub">${esc(c.address)} (${esc(c.lat)}, ${esc(c.lng)})</div>
+                            <div class="place-sub">${esc(c.address)}${esc(hintText)} (${esc(c.lat)}, ${esc(c.lng)})</div>
                         </div>
                         <div class="place-btns">
                             <a class="nav-link" href="${navHref}" target="_blank" rel="noopener">導航</a>
