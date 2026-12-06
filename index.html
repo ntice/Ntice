@@ -3,13 +3,14 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>位置紀錄多頁整合工具</title>
+    <title>位置紀錄多頁整合工作台</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
     <style>
         :root {
             --primary: #2563eb;
-            --primary-hover: #1d4ed8;
             --danger: #dc2626;
             --success: #16a34a;
+            --warn: #d97706;
             --bg: #f1f5f9;
             --card: #ffffff;
             --text: #1e293b;
@@ -18,12 +19,11 @@
         }
         * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
         body { background: var(--bg); color: var(--text); margin: 0; padding: 8px; display: flex; justify-content: center; }
-        .container { width: 100%; max-width: 680px; }
+        .container { width: 100%; max-width: 700px; }
 
-        /* 頂部標題與多頁分頁列 */
         .top-bar { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
-        h1 { font-size: 1.1rem; margin: 0; white-space: nowrap; }
-        .count-badge { font-size: 0.75rem; color: var(--muted); background: #e2e8f0; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
+        h1 { font-size: 1.08rem; margin: 0; white-space: nowrap; }
+        .count-badge { font-size: 0.74rem; color: var(--muted); background: #e2e8f0; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
 
         .nav-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; background: #e2e8f0; padding: 3px; border-radius: 8px; margin-bottom: 8px; }
         .tab-btn { border: none; background: transparent; color: var(--text); padding: 6px 4px; border-radius: 6px; font-size: 0.82rem; font-weight: 600; cursor: pointer; white-space: nowrap; }
@@ -33,26 +33,27 @@
         .page.active { display: block; }
 
         .card { background: var(--card); border-radius: 9px; padding: 9px 11px; margin-bottom: 8px; border: 1px solid var(--border); }
-        .section-title { font-size: 0.85rem; font-weight: 700; margin: 0 0 6px 0; color: #0f172a; }
+        .section-title { font-size: 0.84rem; font-weight: 700; margin: 0 0 6px 0; color: #0f172a; }
 
-        .input-row { display: flex; gap: 6px; margin-bottom: 6px; }
+        .input-row { display: flex; gap: 6px; margin-bottom: 6px; align-items: center; }
         .input-row:last-child { margin-bottom: 0; }
         .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 6px; }
+        .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; margin-bottom: 6px; }
 
-        input[type="text"], select {
+        input[type="text"], input[type="number"], select {
             padding: 7px 9px;
             border: 1px solid var(--border);
             border-radius: 6px;
-            font-size: 0.86rem;
+            font-size: 0.84rem;
             width: 100%;
             min-width: 0;
             background: #fff;
         }
         button {
-            padding: 7px 11px;
+            padding: 7px 10px;
             border: none;
             border-radius: 6px;
-            font-size: 0.82rem;
+            font-size: 0.8rem;
             font-weight: 600;
             cursor: pointer;
             white-space: nowrap;
@@ -60,27 +61,41 @@
         button:disabled { opacity: 0.6; cursor: not-allowed; }
         .btn-primary { background: var(--primary); color: #fff; flex-shrink: 0; }
         .btn-success { background: var(--success); color: #fff; }
+        .btn-warn { background: #fef3c7; color: #92400e; }
         .btn-danger { background: #fee2e2; color: var(--danger); }
         .btn-outline { background: #f8fafc; border: 1px solid var(--border); color: var(--text); }
-        .btn-xs { padding: 3px 7px; font-size: 0.74rem; border-radius: 5px; }
+        .btn-xs { padding: 3px 6px; font-size: 0.72rem; border-radius: 5px; }
 
-        .status { margin-top: 6px; font-size: 0.78rem; color: var(--muted); text-align: center; }
+        .parking-box { display: none; background: #fffbeb; border: 1px solid #fde68a; border-radius: 6px; padding: 6px 8px; margin-bottom: 6px; }
+        .parking-box.show { display: block; }
 
-        /* 緊湊列表項目 */
+        .status { margin-top: 5px; font-size: 0.76rem; color: var(--muted); text-align: center; }
+        .help-text { font-size: 0.74rem; color: var(--muted); line-height: 1.35; margin-top: 4px; }
+
         .record-item { border-bottom: 1px solid var(--border); padding: 7px 0; display: flex; flex-direction: column; gap: 2px; }
         .record-item:first-child { padding-top: 2px; }
         .record-item:last-child { border-bottom: none; padding-bottom: 2px; }
         .record-top { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; }
-        .record-title { font-weight: 700; font-size: 0.92rem; color: #0f172a; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-        .tag-pill { font-size: 0.7rem; background: #eff6ff; color: var(--primary); padding: 1px 6px; border-radius: 4px; margin-left: 5px; font-weight: 600; flex-shrink: 0; }
-        .record-time { font-size: 0.72rem; color: #94a3b8; white-space: nowrap; flex-shrink: 0; }
-        .record-address { font-size: 0.8rem; color: #334155; line-height: 1.25; }
+        .record-title-wrap { display: flex; align-items: center; gap: 4px; min-width: 0; }
+        .record-title { font-weight: 700; font-size: 0.9rem; color: #0f172a; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .pill { font-size: 0.68rem; padding: 1px 5px; border-radius: 4px; font-weight: 600; flex-shrink: 0; }
+        .tag-pill { background: #eff6ff; color: var(--primary); }
+        .pin-pill { background: #fef3c7; color: #b45309; font-weight: 700; }
+        .park-pill { background: #dcfce7; color: #166534; }
+        .park-over { background: #fee2e2; color: #b91c1c; }
+        .record-time { font-size: 0.71rem; color: #94a3b8; white-space: nowrap; flex-shrink: 0; }
+        .record-address { font-size: 0.79rem; color: #334155; line-height: 1.25; }
         .record-bottom { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-top: 2px; flex-wrap: wrap; }
-        .record-coords { font-family: monospace; font-size: 0.73rem; color: var(--muted); }
-        .record-actions { display: flex; gap: 4px; align-items: center; }
-        .empty-state { text-align: center; color: #94a3b8; padding: 18px 0; font-size: 0.84rem; }
-        a.map-link { text-decoration: none; background: #e0f2fe; color: #0369a1; padding: 3px 7px; border-radius: 5px; font-size: 0.74rem; font-weight: 600; white-space: nowrap; }
-        .help-text { font-size: 0.76rem; color: var(--muted); line-height: 1.35; margin-top: 4px; }
+        .record-coords { font-family: monospace; font-size: 0.72rem; color: var(--muted); }
+        .record-actions { display: flex; gap: 3px; align-items: center; flex-wrap: wrap; }
+        .empty-state { text-align: center; color: #94a3b8; padding: 16px 0; font-size: 0.82rem; }
+        a.map-link, a.nav-link { text-decoration: none; padding: 3px 6px; border-radius: 5px; font-size: 0.72rem; font-weight: 600; white-space: nowrap; }
+        a.map-link { background: #e0f2fe; color: #0369a1; }
+        a.nav-link { background: #dcfce7; color: #15803d; }
+
+        #mapPanel { display: none; margin-top: 6px; }
+        #mapPanel.show { display: block; }
+        #mapContainer { height: 240px; width: 100%; border-radius: 7px; border: 1px solid var(--border); z-index: 1; }
     </style>
 </head>
 <body>
@@ -90,24 +105,29 @@
         <span id="totalBadge" class="count-badge">共 0 筆</span>
     </div>
 
-    <!-- 多頁面分頁切換 -->
     <div class="nav-tabs" role="tablist">
         <button class="tab-btn active" type="button" data-page="page-record">① 紀錄</button>
         <button class="tab-btn" type="button" data-page="page-list">② 維護列表</button>
         <button class="tab-btn" type="button" data-page="page-tools">③ 補登與備份</button>
     </div>
 
-    <!-- 頁面 1：即時定位與最近紀錄 -->
+    <!-- 頁面 1：即時定位、停車資訊與最近紀錄 -->
     <section id="page-record" class="page active">
         <div class="card">
             <div class="input-row">
                 <input type="text" id="noteInput" placeholder="備註／地點名稱（留空自動抓地標）">
-                <select id="tagInput" style="max-width: 96px;">
+                <select id="tagInput" style="max-width: 92px;">
                     <option value="日常">日常</option>
                     <option value="停車">停車</option>
                     <option value="行程">行程</option>
                     <option value="工作">工作</option>
                 </select>
+            </div>
+            <div id="parkingBox" class="parking-box">
+                <div class="grid-2" style="margin-bottom: 0;">
+                    <input type="text" id="parkSlotInput" placeholder="車格／樓層（例：B2-148）">
+                    <input type="number" id="parkMinsInput" placeholder="預計停幾分（例：60）" min="1" max="1440">
+                </div>
             </div>
             <div class="input-row">
                 <button id="recordBtn" class="btn-primary" style="width: 100%;" type="button">📍 取得目前位置並紀錄（含地址）</button>
@@ -121,12 +141,12 @@
         </div>
     </section>
 
-    <!-- 頁面 2：搜尋、分類與完整維護 -->
+    <!-- 頁面 2：搜尋、分類、距離排序、多點路線與分布地圖 -->
     <section id="page-list" class="page">
         <div class="card">
             <div class="input-row">
-                <input type="text" id="searchInput" placeholder="搜尋名稱、地址或時間...">
-                <select id="filterTag" style="max-width: 96px;">
+                <input type="text" id="searchInput" placeholder="搜尋名稱、車格、地址或時間...">
+                <select id="filterTag" style="max-width: 92px;">
                     <option value="ALL">全部標籤</option>
                     <option value="日常">日常</option>
                     <option value="停車">停車</option>
@@ -134,12 +154,18 @@
                     <option value="工作">工作</option>
                 </select>
             </div>
-            <div class="input-row" style="justify-content: space-between; align-items: center;">
-                <span id="filterCount" style="font-size: 0.76rem; color: var(--muted);">顯示 0 筆</span>
-                <div style="display: flex; gap: 6px;">
-                    <button id="sortDistBtn" class="btn-outline btn-xs" type="button">依目前距離排序</button>
-                    <button id="clearBtn" class="btn-danger btn-xs" type="button">清空全部</button>
+            <div class="input-row" style="justify-content: space-between; align-items: center; flex-wrap: wrap;">
+                <span id="filterCount" style="font-size: 0.75rem; color: var(--muted);">顯示 0 筆</span>
+                <div style="display: flex; gap: 4px; flex-wrap: wrap;">
+                    <button id="sortDistBtn" class="btn-outline btn-xs" type="button">依距離排序</button>
+                    <button id="routeBtn" class="btn-success btn-xs" type="button">串聯路線(0)</button>
+                    <button id="toggleMapBtn" class="btn-outline btn-xs" type="button">分布地圖</button>
+                    <button id="clearBtn" class="btn-danger btn-xs" type="button">清空</button>
                 </div>
+            </div>
+            <div id="mapPanel">
+                <div id="mapContainer"></div>
+                <div class="help-text">顯示目前篩選結果中有座標的地點（需有網路載入地圖圖磚）。</div>
             </div>
         </div>
 
@@ -148,10 +174,14 @@
         </div>
     </section>
 
-    <!-- 頁面 3：手動補登、CSV/JSON 備份與還原 -->
+    <!-- 頁面 3：網址/座標解析補登、CSV/JSON 備份與還原 -->
     <section id="page-tools" class="page">
         <div class="card">
-            <div class="section-title">手動補登位置</div>
+            <div class="section-title">快速解析連結／座標並補登</div>
+            <div class="input-row">
+                <input type="text" id="parseInput" placeholder="貼上座標（24.687, 120.876）或 Google 地圖連結">
+                <button id="parseBtn" class="btn-outline" type="button">解析</button>
+            </div>
             <div class="grid-2">
                 <input type="text" id="manualNote" placeholder="地點名稱／備註">
                 <select id="manualTag">
@@ -162,37 +192,42 @@
                 </select>
             </div>
             <div class="input-row">
-                <input type="text" id="manualAddress" placeholder="地址（可選填）">
+                <input type="text" id="manualAddress" placeholder="地址（可選填，解析後自動帶入）">
             </div>
-            <div class="grid-2">
-                <input type="text" id="manualLat" placeholder="緯度（例如 24.687）">
-                <input type="text" id="manualLng" placeholder="經度（例如 120.876）">
+            <div class="grid-3">
+                <input type="text" id="manualLat" placeholder="緯度">
+                <input type="text" id="manualLng" placeholder="經度">
+                <input type="text" id="manualSlot" placeholder="車格（選填）">
             </div>
             <div class="input-row">
                 <button id="addManualBtn" class="btn-primary" style="width: 100%;" type="button">➕ 新增補登紀錄</button>
             </div>
-            <div id="manualStatus" class="help-text">室內或無 GPS 訊號時可手動輸入座標補登（未填座標則以 0, 0 儲存）。</div>
+            <div id="manualStatus" class="help-text">可先貼上座標或地圖連結按「解析」，也可直接手動輸入存檔。</div>
         </div>
 
         <div class="card">
             <div class="section-title">匯出備份與還原</div>
             <div class="input-row">
                 <button id="exportCsvBtn" class="btn-success" style="flex: 1;" type="button">匯出 CSV</button>
-                <button id="exportJsonBtn" class="btn-outline" style="flex: 1;" type="button">匯出 JSON 備份</button>
+                <button id="exportJsonBtn" class="btn-outline" style="flex: 1;" type="button">匯出 JSON</button>
                 <button id="importJsonBtn" class="btn-outline" style="flex: 1;" type="button">匯入 JSON</button>
                 <input type="file" id="jsonFileInput" accept=".json,application/json" style="display:none;">
             </div>
-            <div class="help-text">建議定期匯出 JSON 備份，換手機或清除瀏覽器快取時可一鍵還原完整紀錄。</div>
+            <div class="help-text">定期匯出 JSON 備份，換手機或清除瀏覽器快取時可一鍵還原。</div>
         </div>
     </section>
 </div>
 
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 <script>
 (function() {
     const STORAGE_KEY = 'saved_locations_v2';
     let locations = [];
     let currentRefCoords = null;
     let sortByDistance = false;
+    let selectedIds = new Set();
+    let leafletMap = null;
+    let mapLayerGroup = null;
 
     try {
         locations = JSON.parse(localStorage.getItem(STORAGE_KEY) || localStorage.getItem('saved_locations_v1') || '[]') || [];
@@ -200,7 +235,22 @@
         locations = [];
     }
 
-    // 分頁切換
+    const tagInput = document.getElementById('tagInput');
+    const parkingBox = document.getElementById('parkingBox');
+    const recordBtn = document.getElementById('recordBtn');
+    const noteInput = document.getElementById('noteInput');
+    const statusMsg = document.getElementById('statusMsg');
+    const searchInput = document.getElementById('searchInput');
+    const filterTag = document.getElementById('filterTag');
+    const sortDistBtn = document.getElementById('sortDistBtn');
+    const routeBtn = document.getElementById('routeBtn');
+    const toggleMapBtn = document.getElementById('toggleMapBtn');
+    const mapPanel = document.getElementById('mapPanel');
+
+    tagInput.addEventListener('change', () => {
+        parkingBox.classList.toggle('show', tagInput.value === '停車');
+    });
+
     document.querySelectorAll('.tab-btn').forEach(btn => {
         btn.addEventListener('click', () => {
             const targetId = btn.getAttribute('data-page');
@@ -212,19 +262,14 @@
         });
     });
 
-    const recordBtn = document.getElementById('recordBtn');
-    const noteInput = document.getElementById('noteInput');
-    const tagInput = document.getElementById('tagInput');
-    const statusMsg = document.getElementById('statusMsg');
-    const searchInput = document.getElementById('searchInput');
-    const filterTag = document.getElementById('filterTag');
-    const sortDistBtn = document.getElementById('sortDistBtn');
-
     recordBtn.addEventListener('click', recordCurrentLocation);
     searchInput.addEventListener('input', renderMainList);
     filterTag.addEventListener('change', renderMainList);
     sortDistBtn.addEventListener('click', toggleDistanceSort);
+    routeBtn.addEventListener('click', openMultiStopRoute);
+    toggleMapBtn.addEventListener('click', toggleMapPanel);
     document.getElementById('clearBtn').addEventListener('click', clearAll);
+    document.getElementById('parseBtn').addEventListener('click', parseCoordsOrUrl);
     document.getElementById('addManualBtn').addEventListener('click', addManualRecord);
     document.getElementById('exportCsvBtn').addEventListener('click', exportCSV);
     document.getElementById('exportJsonBtn').addEventListener('click', exportJSON);
@@ -232,13 +277,23 @@
     document.getElementById('jsonFileInput').addEventListener('change', importJSON);
 
     ['recentList', 'recordList'].forEach(listId => {
-        document.getElementById(listId).addEventListener('click', e => {
+        const el = document.getElementById(listId);
+        el.addEventListener('click', e => {
             const id = e.target.getAttribute('data-id');
             const action = e.target.getAttribute('data-action');
             if (!id || !action) return;
+            if (action === 'pin') togglePin(id);
             if (action === 'edit') editRecord(id);
             if (action === 'copy') copyRecord(id);
             if (action === 'delete') deleteRecord(id);
+        });
+        el.addEventListener('change', e => {
+            if (e.target.classList.contains('route-chk')) {
+                const id = e.target.getAttribute('data-id');
+                if (e.target.checked) selectedIds.add(id);
+                else selectedIds.delete(id);
+                updateRouteBtn();
+            }
         });
     });
 
@@ -246,8 +301,14 @@
 
     function refreshViews() {
         document.getElementById('totalBadge').textContent = `共 ${locations.length} 筆`;
+        updateRouteBtn();
         renderRecentList();
         renderMainList();
+        if (mapPanel.classList.contains('show')) updateMapMarkers();
+    }
+
+    function updateRouteBtn() {
+        routeBtn.textContent = `串聯路線(${selectedIds.size})`;
     }
 
     function nowTimeStr() {
@@ -297,11 +358,18 @@
                 statusMsg.textContent = '🔍 查詢地址中...';
                 const geo = await reverseGeocode(lat, lng);
                 const custom = noteInput.value.trim();
+                const tag = tagInput.value || '日常';
+                const parkSlot = tag === '停車' ? document.getElementById('parkSlotInput').value.trim() : '';
+                const parkMins = tag === '停車' ? (parseInt(document.getElementById('parkMinsInput').value, 10) || 60) : 0;
 
                 locations.unshift({
                     id: `${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
                     note: custom || geo.placeName,
-                    tag: tagInput.value || '日常',
+                    tag,
+                    pinned: false,
+                    parkSlot,
+                    parkStartMs: tag === '停車' ? Date.now() : 0,
+                    parkMins,
                     address: geo.address,
                     lat,
                     lng,
@@ -312,6 +380,7 @@
                 saveData();
                 refreshViews();
                 noteInput.value = '';
+                document.getElementById('parkSlotInput').value = '';
                 recordBtn.disabled = false;
                 statusMsg.textContent = `✅ 已紀錄（±${acc}m）`;
             },
@@ -326,23 +395,56 @@
         );
     }
 
+    async function parseCoordsOrUrl() {
+        const raw = document.getElementById('parseInput').value.trim();
+        const msgEl = document.getElementById('manualStatus');
+        if (!raw) return alert('請先貼上座標或 Google 地圖連結');
+
+        // 匹配 @lat,lng 或 q=lat,lng 或一般 lat, lng 數字對
+        const match = raw.match(/(?:@|q=|ll=|destination=)?\s*(-?\d{1,2}\.\d+)\s*[,，]\s*(-?\d{1,3}\.\d+)/);
+        if (!match) {
+            msgEl.textContent = '❌ 無法從內容抓出經緯度，請確認格式如：24.687, 120.876';
+            return;
+        }
+        const lat = parseFloat(match[1]).toFixed(6);
+        const lng = parseFloat(match[2]).toFixed(6);
+        document.getElementById('manualLat').value = lat;
+        document.getElementById('manualLng').value = lng;
+        msgEl.textContent = '🔍 已解析座標，正在查詢地址...';
+
+        const geo = await reverseGeocode(lat, lng);
+        if (!document.getElementById('manualNote').value.trim()) {
+            document.getElementById('manualNote').value = geo.placeName;
+        }
+        if (!document.getElementById('manualAddress').value.trim()) {
+            document.getElementById('manualAddress').value = geo.address;
+        }
+        msgEl.textContent = '✅ 已帶入座標與地址，按「新增補登紀錄」即可存檔。';
+    }
+
     function addManualRecord() {
         const noteEl = document.getElementById('manualNote');
         const tagEl = document.getElementById('manualTag');
         const addrEl = document.getElementById('manualAddress');
         const latEl = document.getElementById('manualLat');
         const lngEl = document.getElementById('manualLng');
+        const slotEl = document.getElementById('manualSlot');
         const msgEl = document.getElementById('manualStatus');
 
         const rawLat = parseFloat(latEl.value.trim());
         const rawLng = parseFloat(lngEl.value.trim());
         const lat = Number.isFinite(rawLat) ? rawLat.toFixed(6) : '0.000000';
         const lng = Number.isFinite(rawLng) ? rawLng.toFixed(6) : '0.000000';
+        const tag = tagEl.value || '日常';
 
         locations.unshift({
             id: `${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
             note: noteEl.value.trim() || '手動補登地點',
-            tag: tagEl.value || '日常',
+            tag,
+            pinned: false,
+            parkSlot: slotEl.value.trim(),
+            parkStartMs: tag === '停車' ? Date.now() : 0,
+            parkMins: tag === '停車' ? 60 : 0,
             address: addrEl.value.trim() || '（手動補登）',
             lat,
             lng,
@@ -352,11 +454,37 @@
 
         saveData();
         refreshViews();
+        document.getElementById('parseInput').value = '';
         noteEl.value = '';
         addrEl.value = '';
         latEl.value = '';
         lngEl.value = '';
+        slotEl.value = '';
         msgEl.textContent = '✅ 已新增補登紀錄，可切到「② 維護列表」查看。';
+    }
+
+    function getParkingBadge(item) {
+        if (item.tag !== '停車') return '';
+        const parts = [];
+        if (item.parkSlot) parts.push(`格:${item.parkSlot}`);
+        let isOver = false;
+        if (item.parkStartMs && item.parkMins > 0) {
+            const elapsedMins = Math.floor((Date.now() - item.parkStartMs) / 60000);
+            const remainMins = item.parkMins - elapsedMins;
+            if (remainMins >= 0) parts.push(`剩${remainMins}分`);
+            else {
+                parts.push(`逾時${Math.abs(remainMins)}分`);
+                isOver = true;
+            }
+        }
+        if (!parts.length) return '';
+        return `<span class="pill ${isOver ? 'park-over' : 'park-pill'}">${esc(parts.join('·'))}</span>`;
+    }
+
+    function hasValidCoords(latStr, lngStr) {
+        const lat = parseFloat(latStr);
+        const lng = parseFloat(lngStr);
+        return Number.isFinite(lat) && Number.isFinite(lng) && !(lat === 0 && lng === 0);
     }
 
     function calcDistanceMeters(lat1, lon1, lat2, lon2) {
@@ -374,10 +502,7 @@
     }
 
     function toggleDistanceSort() {
-        if (!navigator.geolocation) {
-            alert('瀏覽器不支援定位，無法計算距離');
-            return;
-        }
+        if (!navigator.geolocation) return alert('瀏覽器不支援定位');
         sortDistBtn.disabled = true;
         sortDistBtn.textContent = '定位中...';
         navigator.geolocation.getCurrentPosition(
@@ -385,27 +510,90 @@
                 currentRefCoords = { lat: pos.coords.latitude, lng: pos.coords.longitude };
                 sortByDistance = !sortByDistance;
                 sortDistBtn.disabled = false;
-                sortDistBtn.textContent = sortByDistance ? '✓ 距離排序中' : '依目前距離排序';
+                sortDistBtn.textContent = sortByDistance ? '✓ 距離排序' : '依距離排序';
                 renderMainList();
             },
             () => {
                 sortDistBtn.disabled = false;
-                sortDistBtn.textContent = '依目前距離排序';
-                alert('無法取得目前位置以計算距離');
+                sortDistBtn.textContent = '依距離排序';
+                alert('無法取得目前位置');
             },
             { enableHighAccuracy: true, timeout: 8000 }
         );
     }
 
-    function renderItemHTML(item, distText) {
+    function openMultiStopRoute() {
+        const chosen = locations.filter(x => selectedIds.has(x.id) && hasValidCoords(x.lat, x.lng));
+        if (chosen.length < 2) {
+            alert('請先在「② 維護列表」勾選至少 2 筆有座標的地點再串聯路線');
+            return;
+        }
+        const stops = chosen.map(x => `${encodeURIComponent(x.lat)},${encodeURIComponent(x.lng)}`).join('/');
+        window.open(`https://www.google.com/maps/dir/${stops}`, '_blank', 'noopener');
+    }
+
+    function toggleMapPanel() {
+        mapPanel.classList.toggle('show');
+        if (mapPanel.classList.contains('show')) {
+            if (!leafletMap && typeof L !== 'undefined') {
+                leafletMap = L.map('mapContainer').setView([24.687, 120.876], 12);
+                L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                    maxZoom: 19,
+                    attribution: '&copy; OpenStreetMap'
+                }).addTo(leafletMap);
+                mapLayerGroup = L.layerGroup().addTo(leafletMap);
+            }
+            setTimeout(() => {
+                if (leafletMap) leafletMap.invalidateSize();
+                updateMapMarkers();
+            }, 100);
+        }
+    }
+
+    function updateMapMarkers() {
+        if (!leafletMap || !mapLayerGroup) return;
+        mapLayerGroup.clearLayers();
+        const validPts = locations.filter(x => hasValidCoords(x.lat, x.lng));
+        if (!validPts.length) return;
+        const bounds = [];
+        validPts.forEach(item => {
+            const lat = parseFloat(item.lat);
+            const lng = parseFloat(item.lng);
+            bounds.push([lat, lng]);
+            L.marker([lat, lng]).bindPopup(`<b>${esc(item.note)}</b><br>${esc(item.address || '')}`).addTo(mapLayerGroup);
+        });
+        leafletMap.fitBounds(bounds, { padding: [20, 20], maxZoom: 16 });
+    }
+
+    function togglePin(id) {
+        const item = locations.find(x => x.id === id);
+        if (!item) return;
+        item.pinned = !item.pinned;
+        saveData();
+        refreshViews();
+    }
+
+    function renderItemHTML(item, distText, showCheckbox) {
         const tag = item.tag || '日常';
+        const valid = hasValidCoords(item.lat, item.lng);
+        const encLat = encodeURIComponent(item.lat);
+        const encLng = encodeURIComponent(item.lng);
+        const mapHref = valid ? `https://www.google.com/maps?q=${encLat},${encLng}` : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(item.address || item.note || '')}`;
+        const navHref = valid ? `https://www.google.com/maps/dir/?api=1&destination=${encLat},${encLng}&travelmode=driving` : `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(item.address || item.note || '')}`;
+        const chkHtml = showCheckbox ? `<input type="checkbox" class="route-chk" data-id="${esc(item.id)}" ${selectedIds.has(item.id) ? 'checked' : ''} style="margin:0 2px 0 0;">` : '';
+        const pinBadge = item.pinned ? '<span class="pill pin-pill">⭐置頂</span>' : '';
+        const parkBadge = getParkingBadge(item);
         const distBadge = distText ? ` · 距 ${distText}` : '';
+
         return `
             <div class="record-item">
                 <div class="record-top">
-                    <div style="display:flex;align-items:center;min-width:0;">
+                    <div class="record-title-wrap">
+                        ${chkHtml}
                         <span class="record-title">${esc(item.note)}</span>
-                        <span class="tag-pill">${esc(tag)}</span>
+                        <span class="pill tag-pill">${esc(tag)}</span>
+                        ${parkBadge}
+                        ${pinBadge}
                     </div>
                     <span class="record-time">${esc(item.timestamp)}</span>
                 </div>
@@ -413,7 +601,9 @@
                 <div class="record-bottom">
                     <span class="record-coords">${esc(item.lat)}, ${esc(item.lng)} (±${esc(item.accuracy)}m${esc(distBadge)})</span>
                     <div class="record-actions">
-                        <a class="map-link" href="https://www.google.com/maps?q=${encodeURIComponent(item.lat)},${encodeURIComponent(item.lng)}" target="_blank" rel="noopener">地圖</a>
+                        <a class="nav-link" href="${navHref}" target="_blank" rel="noopener">導航</a>
+                        <a class="map-link" href="${mapHref}" target="_blank" rel="noopener">地圖</a>
+                        <button class="btn-warn btn-xs" type="button" data-action="pin" data-id="${esc(item.id)}">${item.pinned ? '取消' : '釘選'}</button>
                         <button class="btn-outline btn-xs" type="button" data-action="edit" data-id="${esc(item.id)}">編輯</button>
                         <button class="btn-outline btn-xs" type="button" data-action="copy" data-id="${esc(item.id)}">複製</button>
                         <button class="btn-danger btn-xs" type="button" data-action="delete" data-id="${esc(item.id)}">刪除</button>
@@ -425,9 +615,10 @@
 
     function renderRecentList() {
         const recentEl = document.getElementById('recentList');
-        const top5 = locations.slice(0, 5);
+        const ordered = [...locations].sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0));
+        const top5 = ordered.slice(0, 5);
         recentEl.innerHTML = top5.length
-            ? top5.map(item => renderItemHTML(item, '')).join('')
+            ? top5.map(item => renderItemHTML(item, '', false)).join('')
             : '<div class="empty-state">尚無位置紀錄</div>';
     }
 
@@ -441,28 +632,28 @@
             const matchTag = tagVal === 'ALL' || (item.tag || '日常') === tagVal;
             const matchKw = !kw ||
                 String(item.note || '').toLowerCase().includes(kw) ||
+                String(item.parkSlot || '').toLowerCase().includes(kw) ||
                 String(item.address || '').toLowerCase().includes(kw) ||
                 String(item.timestamp || '').toLowerCase().includes(kw);
             return matchTag && matchKw;
         }).map(item => {
             let distMeters = null;
-            if (currentRefCoords) {
-                const lat2 = parseFloat(item.lat);
-                const lng2 = parseFloat(item.lng);
-                if (Number.isFinite(lat2) && Number.isFinite(lng2) && !(lat2 === 0 && lng2 === 0)) {
-                    distMeters = calcDistanceMeters(currentRefCoords.lat, currentRefCoords.lng, lat2, lng2);
-                }
+            if (currentRefCoords && hasValidCoords(item.lat, item.lng)) {
+                distMeters = calcDistanceMeters(currentRefCoords.lat, currentRefCoords.lng, parseFloat(item.lat), parseFloat(item.lng));
             }
             return { item, distMeters };
         });
 
-        if (sortByDistance && currentRefCoords) {
-            list.sort((a, b) => (a.distMeters ?? Infinity) - (b.distMeters ?? Infinity));
-        }
+        list.sort((a, b) => {
+            const pinDiff = (b.item.pinned ? 1 : 0) - (a.item.pinned ? 1 : 0);
+            if (pinDiff !== 0) return pinDiff;
+            if (sortByDistance && currentRefCoords) return (a.distMeters ?? Infinity) - (b.distMeters ?? Infinity);
+            return 0;
+        });
 
         countEl.textContent = `顯示 ${list.length} / ${locations.length} 筆`;
         listEl.innerHTML = list.length
-            ? list.map(({ item, distMeters }) => renderItemHTML(item, distMeters !== null ? formatDist(distMeters) : '')).join('')
+            ? list.map(({ item, distMeters }) => renderItemHTML(item, distMeters !== null ? formatDist(distMeters) : '', true)).join('')
             : '<div class="empty-state">查無符合條件的紀錄</div>';
     }
 
@@ -475,10 +666,13 @@
         if (t === null) return;
         const a = prompt('修改地址：', item.address || '');
         if (a === null) return;
+        const s = prompt('修改車格／樓層（無可留空）：', item.parkSlot || '');
+        if (s === null) return;
 
         item.note = n.trim() || '未命名地點';
         item.tag = t.trim() || '日常';
         item.address = a.trim();
+        item.parkSlot = s.trim();
         saveData();
         refreshViews();
     }
@@ -486,7 +680,8 @@
     function copyRecord(id) {
         const item = locations.find(x => x.id === id);
         if (!item) return;
-        const text = `[${item.tag || '日常'}] ${item.note} | ${item.address || ''} | ${item.lat}, ${item.lng}`;
+        const slotStr = item.parkSlot ? ` [${item.parkSlot}]` : '';
+        const text = `[${item.tag || '日常'}${slotStr}] ${item.note} | ${item.address || ''} | ${item.lat}, ${item.lng}`;
         if (navigator.clipboard && navigator.clipboard.writeText) {
             navigator.clipboard.writeText(text).then(() => alert('已複製：\n' + text)).catch(() => fallbackCopy(text));
         } else {
@@ -507,6 +702,7 @@
     function deleteRecord(id) {
         if (!confirm('確定刪除此筆紀錄？')) return;
         locations = locations.filter(x => x.id !== id);
+        selectedIds.delete(id);
         saveData();
         refreshViews();
     }
@@ -515,16 +711,17 @@
         if (!locations.length) return;
         if (!confirm('確定清空所有紀錄？此動作無法復原。')) return;
         locations = [];
+        selectedIds.clear();
         saveData();
         refreshViews();
     }
 
     function exportCSV() {
         if (!locations.length) return alert('無資料可匯出');
-        const headers = '時間,標籤,地點名稱/備註,地址,緯度,經度,誤差(公尺),Google地圖連結';
+        const headers = '時間,標籤,車格,地點名稱/備註,地址,緯度,經度,誤差(公尺),Google地圖連結';
         const rows = locations.map(x => {
             const q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
-            return [q(x.timestamp), q(x.tag || '日常'), q(x.note), q(x.address), x.lat, x.lng, x.accuracy, q(`https://www.google.com/maps?q=${x.lat},${x.lng}`)].join(',');
+            return [q(x.timestamp), q(x.tag || '日常'), q(x.parkSlot || ''), q(x.note), q(x.address), x.lat, x.lng, x.accuracy, q(`https://www.google.com/maps?q=${x.lat},${x.lng}`)].join(',');
         });
         downloadBlob('\uFEFF' + [headers, ...rows].join('\n'), `位置紀錄_${todayStr()}.csv`, 'text/csv;charset=utf-8;');
     }
