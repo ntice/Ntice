@@ -172,7 +172,7 @@
         <div class="card">
             <div class="section-title">🔍 搜尋地點加入備用導航</div>
             <div class="input-row">
-                <input type="text" id="placeQueryInput" placeholder="可貼完整地址（例：350苗栗縣竹南鎮正南里大營路122號）或地標">
+                <input type="text" id="placeQueryInput" placeholder="輸入地點名稱、路段或地址搜尋">
                 <button id="placeSearchBtn" class="btn-primary" type="button">搜尋</button>
             </div>
             <div id="placeSearchStatus" class="help-text">支援完整地址自動瘦身查路段並保留門牌號，可存為「備用導航」或直接導航。</div>
@@ -230,7 +230,7 @@
         <div class="card">
             <div class="section-title">快速解析連結／座標並補登</div>
             <div class="input-row">
-                <input type="text" id="parseInput" placeholder="貼上座標（24.687, 120.876）或 Google 地圖連結">
+                <input type="text" id="parseInput" placeholder="貼上座標或 Google 地圖連結">
                 <button id="parseBtn" class="btn-outline" type="button">解析</button>
             </div>
             <div class="grid-2">
@@ -268,7 +268,7 @@
                 <button id="importJsonBtn" class="btn-outline" type="button">📤 匯入 JSON 檔案</button>
                 <input type="file" id="jsonFileInput" accept=".json,application/json,text/plain" style="display:none;">
             </div>
-            <div id="exportStatusMsg" class="export-msg">目前共有 0 筆可匯出資料。iPhone 若無法直接下載，會自動叫出系統分享選單或可使用「複製 JSON 文字」。</div>
+            <div id="exportStatusMsg" class="export-msg">目前共有 0 筆可匯出資料。若瀏覽器改檔名，可改用 Chrome 或「複製 JSON 文字」。</div>
             <div style="margin-top: 8px; border-top: 1px dashed var(--border); padding-top: 6px;">
                 <div class="input-row">
                     <textarea id="pasteJsonInput" rows="2" placeholder="若是用複製文字備份，可在此貼上 JSON 文字還原..."></textarea>
@@ -379,7 +379,6 @@
         parkingBox.classList.toggle('show', tagInput.value === '停車');
     });
 
-    // 快捷預設名稱按鈕點擊：自動帶入名稱並切換分類標籤
     document.getElementById('quickPresetBar').addEventListener('click', e => {
         const preset = e.target.getAttribute('data-preset');
         const targetTag = e.target.getAttribute('data-tag');
@@ -524,7 +523,6 @@
         return `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}_${pad(d.getHours())}${pad(d.getMinutes())}`;
     }
 
-    // 智慧自動命名規則：地標名稱 -> 鄉鎮+路名 -> 標籤_月/日 時:分
     function buildSmartDefaultName(geo, tag) {
         if (geo && geo.placeName && geo.placeName !== '未命名地點') {
             return geo.placeName;
@@ -590,7 +588,7 @@
     async function searchPlaceCandidates() {
         const rawQ = placeQueryInput.value.trim();
         if (!rawQ) {
-            placeSearchStatus.textContent = '請先輸入要搜尋的地點名稱或地址（例如：350苗栗縣竹南鎮正南里大營路122號、竹南高中）';
+            placeSearchStatus.textContent = '請先輸入要搜尋的地點名稱或地址。';
             return;
         }
 
@@ -627,7 +625,7 @@
             clearTimeout(timer);
 
             if (!items.length) {
-                placeSearchStatus.textContent = `找不到「${rawQ}」的相關地點。建議改輸入「苗栗 竹南 大營路」或改至「③ 補登」貼上 Google 地圖座標解析。`;
+                placeSearchStatus.textContent = `找不到「${rawQ}」的相關地點，可改用縣市鄉鎮＋路名搜尋或至「③ 補登」貼上座標解析。`;
                 return;
             }
 
@@ -1146,7 +1144,7 @@
             return [q(x.timestamp), q(x.tag || '日常'), q(x.parkSlot || ''), q(x.note), q(x.address), x.lat, x.lng, x.accuracy, q(`https://www.google.com/maps?q=${x.lat},${x.lng}`)].join(',');
         });
         const fname = `NticeLoc_${exportStampStr()}_${locations.length}items.csv`;
-        await deliverExportFile('\uFEFF' + [headers, ...rows].join('\n'), fname, 'text/csv;charset=utf-8;');
+        await deliverExportFile('\uFEFF' + [headers, ...rows].join('\n'), fname, 'text/csv;charset=utf-8,');
     }
 
     async function exportJSON() {
@@ -1155,7 +1153,7 @@
             return;
         }
         const fname = `NticeLoc_${exportStampStr()}_${locations.length}items.json`;
-        await deliverExportFile(JSON.stringify(locations, null, 2), fname, 'application/json;charset=utf-8;');
+        await deliverExportFile(JSON.stringify(locations, null, 2), fname, 'application/json;charset=utf-8,');
     }
 
     function copyJSONText() {
@@ -1168,16 +1166,53 @@
 
     async function deliverExportFile(content, filename, mime) {
         exportStatusMsg.textContent = `⏳ 正在產生 ${filename}...`;
-        const blob = new Blob([content], { type: mime });
+        const cleanMime = mime.replace(/,$/, '');
 
+        // 1. iOS 主畫面獨立視窗優先嘗試系統分享
+        const isStandaloneIos = window.navigator.standalone === true;
+        if (isStandaloneIos) {
+            try {
+                const blob = new Blob([content], { type: cleanMime });
+                const file = new File([blob], filename, { type: cleanMime.split(';')[0] });
+                if (navigator.canShare && navigator.canShare({ files: [file] })) {
+                    await navigator.share({ files: [file], title: filename });
+                    exportStatusMsg.textContent = `✅ 已開啟系統分享（${filename}）。`;
+                    return;
+                }
+            } catch (err) {
+                if (err && err.name === 'AbortError') {
+                    exportStatusMsg.textContent = '已取消分享。';
+                    return;
+                }
+            }
+        }
+
+        // 2. 優先使用 Data URI 觸發下載，減少部分瀏覽器把 blob 檔名改成 UUID 的情況
         try {
-            const file = new File([blob], filename, { type: mime.split(';')[0] });
+            const dataUrl = `data:${cleanMime},${encodeURIComponent(content)}`;
+            const a = document.createElement('a');
+            a.href = dataUrl;
+            a.download = filename;
+            a.rel = 'noopener';
+            a.style.display = 'none';
+            document.body.appendChild(a);
+            a.click();
+            setTimeout(() => {
+                document.body.removeChild(a);
+            }, 1500);
+            exportStatusMsg.textContent = `✅ 已觸發下載「${filename}」（若瀏覽器仍自行改名，請改用 Chrome 或「複製 JSON 文字」）。`;
+            return;
+        } catch (e) {
+            // 若資料過大或瀏覽器不支援 data URI 下載，改走 Blob / 系統分享
+        }
+
+        // 3. 系統分享備援
+        try {
+            const blob = new Blob([content], { type: cleanMime });
+            const file = new File([blob], filename, { type: cleanMime.split(';')[0] });
             if (navigator.canShare && navigator.canShare({ files: [file] })) {
-                await navigator.share({
-                    files: [file],
-                    title: filename
-                });
-                exportStatusMsg.textContent = `✅ 已開啟系統分享選單（${filename}），請選「儲存到檔案」或傳送保存。`;
+                await navigator.share({ files: [file], title: filename });
+                exportStatusMsg.textContent = `✅ 已開啟系統分享（${filename}）。`;
                 return;
             }
         } catch (err) {
@@ -1187,22 +1222,7 @@
             }
         }
 
-        try {
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = filename;
-            a.style.display = 'none';
-            document.body.appendChild(a);
-            a.click();
-            setTimeout(() => {
-                document.body.removeChild(a);
-                URL.revokeObjectURL(url);
-            }, 1500);
-            exportStatusMsg.textContent = `✅ 已觸發下載「${filename}」（請查看瀏覽器下載清單；若 iPhone 桌面捷徑無反應，請點「複製 JSON 文字」）。`;
-        } catch (e) {
-            exportStatusMsg.textContent = '❌ 裝置不支援直接下載檔案，請改點「📋 複製 JSON 文字」備份。';
-        }
+        exportStatusMsg.textContent = '⚠️ 無法直接下載檔案，請改點「📋 複製 JSON 文字」保存備份。';
     }
 
     function importJSON(e) {
