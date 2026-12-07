@@ -40,7 +40,7 @@
         .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 6px; }
         .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; margin-bottom: 6px; }
 
-        input[type="text"], input[type="number"], select {
+        input[type="text"], input[type="number"], select, textarea {
             padding: 7px 9px;
             border: 1px solid var(--border);
             border-radius: 6px;
@@ -81,6 +81,7 @@
 
         .status { margin-top: 5px; font-size: 0.76rem; color: var(--muted); text-align: center; }
         .help-text { font-size: 0.74rem; color: var(--muted); line-height: 1.35; margin-top: 4px; }
+        .export-msg { font-size: 0.76rem; color: #0f172a; background: #f8fafc; border: 1px solid var(--border); border-radius: 6px; padding: 6px 8px; margin-top: 6px; line-height: 1.35; }
 
         .record-item { border-bottom: 1px solid var(--border); padding: 7px 0; display: flex; flex-direction: column; gap: 2px; }
         .record-item:first-child { padding-top: 2px; }
@@ -245,14 +246,23 @@
         </div>
 
         <div class="card">
-            <div class="section-title">匯出備份與還原</div>
-            <div class="input-row">
-                <button id="exportCsvBtn" class="btn-success" style="flex: 1;" type="button">匯出 CSV</button>
-                <button id="exportJsonBtn" class="btn-outline" style="flex: 1;" type="button">匯出 JSON</button>
-                <button id="importJsonBtn" class="btn-outline" style="flex: 1;" type="button">匯入 JSON</button>
-                <input type="file" id="jsonFileInput" accept=".json,application/json" style="display:none;">
+            <div class="section-title">匯出備份與還原（支援 iOS 分享與文字貼上）</div>
+            <div class="grid-2">
+                <button id="exportCsvBtn" class="btn-success" type="button">📥 匯出 CSV</button>
+                <button id="exportJsonBtn" class="btn-primary" type="button">📥 匯出 JSON</button>
             </div>
-            <div class="help-text">定期匯出 JSON 備份，換手機或清除瀏覽器快取時可一鍵還原。</div>
+            <div class="grid-2" style="margin-bottom: 0;">
+                <button id="copyJsonBtn" class="btn-outline" type="button">📋 複製 JSON 文字</button>
+                <button id="importJsonBtn" class="btn-outline" type="button">📤 匯入 JSON 檔案</button>
+                <input type="file" id="jsonFileInput" accept=".json,application/json,text/plain" style="display:none;">
+            </div>
+            <div id="exportStatusMsg" class="export-msg">目前共有 0 筆可匯出資料。iPhone 若無法直接下載，會自動叫出系統分享選單或可使用「複製 JSON 文字」。</div>
+            <div style="margin-top: 8px; border-top: 1px dashed var(--border); padding-top: 6px;">
+                <div class="input-row">
+                    <textarea id="pasteJsonInput" rows="2" placeholder="若是用複製文字備份，可在此貼上 JSON 文字還原..."></textarea>
+                </div>
+                <button id="importTextBtn" class="btn-outline btn-xs" style="width: 100%;" type="button">貼上 JSON 文字還原</button>
+            </div>
         </div>
     </section>
 </div>
@@ -351,6 +361,7 @@
     const toggleMapBtn = document.getElementById('toggleMapBtn');
     const mapPanel = document.getElementById('mapPanel');
     const editModal = document.getElementById('editModal');
+    const exportStatusMsg = document.getElementById('exportStatusMsg');
 
     tagInput.addEventListener('change', () => {
         parkingBox.classList.toggle('show', tagInput.value === '停車');
@@ -412,8 +423,10 @@
     document.getElementById('addManualBtn').addEventListener('click', addManualRecord);
     document.getElementById('exportCsvBtn').addEventListener('click', exportCSV);
     document.getElementById('exportJsonBtn').addEventListener('click', exportJSON);
+    document.getElementById('copyJsonBtn').addEventListener('click', copyJSONText);
     document.getElementById('importJsonBtn').addEventListener('click', () => document.getElementById('jsonFileInput').click());
     document.getElementById('jsonFileInput').addEventListener('change', importJSON);
+    document.getElementById('importTextBtn').addEventListener('click', importJSONFromText);
     document.getElementById('cancelEditBtn').addEventListener('click', closeEditModal);
     document.getElementById('saveEditBtn').addEventListener('click', saveEditModal);
 
@@ -446,6 +459,11 @@
 
     function refreshViews() {
         document.getElementById('totalBadge').textContent = `共 ${locations.length} 筆`;
+        if (exportStatusMsg) {
+            exportStatusMsg.textContent = locations.length
+                ? `目前共有 ${locations.length} 筆紀錄可匯出備份。`
+                : '⚠️ 目前此瀏覽器分頁共有 0 筆紀錄（若在 iOS 加入主畫面或不同瀏覽器，資料不會共用）。';
+        }
         updateSelectionButtons();
         renderRecentList();
         renderMainList();
@@ -485,7 +503,6 @@
         return [city, district, road, house].filter(Boolean).join('') || fallbackDisplay || '無法解析詳細地址';
     }
 
-    // 產生地址瘦身候選查詢字串，同時保留原始完整地址與門牌號
     function buildSlimQueryVariants(rawQuery) {
         const variants = [];
         const add = v => {
@@ -495,7 +512,6 @@
 
         add(rawQuery);
 
-        // 1. 去掉開頭 3~6 碼郵遞區號、村里名、路口/與/和字眼
         const noZip = rawQuery
             .replace(/^\d{3,6}\s*/, '')
             .replace(/[\u4e00-\u9fa5]{1,4}[村里](?=\s|$|[\u4e00-\u9fa5])/g, '')
@@ -503,13 +519,11 @@
             .replace(/\s*(?:與|和|及|跟)\s*/g, ' ');
         add(noZip);
 
-        // 2. 去掉門牌號（如 122號、122之1號、122-1號、122號3樓）
         const noHouse = noZip
             .replace(/\d+(?:[-之]\d+)?\s*號(?:之\d+)?(?:\s*\d+\s*樓)?/g, '')
             .replace(/\s+\d+(?:[-之]\d+)?$/, '');
         add(noHouse);
 
-        // 3. 在縣市/鄉鎮區與路街之間加上空白，提升斷詞命中率
         const spaced = noHouse.replace(/([縣市鄉鎮區])(?=[^\s])/g, '$1 ');
         add(spaced);
 
@@ -556,7 +570,6 @@
                 }
             }
 
-            // 若台灣限定仍無結果，再嘗試一次不限國別的瘦身查詢
             if (items.length === 0) {
                 const fallbackQ = variants[variants.length - 1] || rawQ;
                 items = await fetchNominatimSearch(fallbackQ, false, controller.signal);
@@ -575,7 +588,6 @@
                 const lat = parseFloat(it.lat).toFixed(6);
                 const lng = parseFloat(it.lon).toFixed(6);
                 const parsedAddr = formatTwAddress(it.address, it.display_name);
-                // 若使用者輸入的是含門牌/詳細地址，優先保留使用者原始完整地址與名稱
                 const finalAddress = usedSlim ? rawQ : (parsedAddr || rawQ);
                 const finalName = usedSlim ? (rawQ.replace(/^\d{3,6}\s*/, '') || it.name || rawQ) : (it.name || rawQ);
                 return {
@@ -694,7 +706,10 @@
     async function parseCoordsOrUrl() {
         const raw = document.getElementById('parseInput').value.trim();
         const msgEl = document.getElementById('manualStatus');
-        if (!raw) return alert('請先貼上座標或 Google 地圖連結');
+        if (!raw) {
+            msgEl.textContent = '請先貼上座標或 Google 地圖連結';
+            return;
+        }
 
         const match = raw.match(/(?:@|q=|ll=|destination=)?\s*(-?\d{1,2}\.\d+)\s*[,，]\s*(-?\d{1,3}\.\d+)/);
         if (!match) {
@@ -797,7 +812,7 @@
     }
 
     function toggleDistanceSort() {
-        if (!navigator.geolocation) return alert('瀏覽器不支援定位');
+        if (!navigator.geolocation) return;
         sortDistBtn.disabled = true;
         sortDistBtn.textContent = '定位中...';
         navigator.geolocation.getCurrentPosition(
@@ -811,7 +826,6 @@
             () => {
                 sortDistBtn.disabled = false;
                 sortDistBtn.textContent = '依距離排序';
-                alert('無法取得目前位置');
             },
             { enableHighAccuracy: true, timeout: 8000 }
         );
@@ -1010,21 +1024,34 @@
         if (!item) return;
         const slotStr = item.parkSlot ? ` [${item.parkSlot}]` : '';
         const text = `[${item.tag || '日常'}${slotStr}] ${item.note} | ${item.address || ''} | ${item.lat}, ${item.lng}`;
+        copyTextSafe(text, '已複製單筆紀錄');
+    }
+
+    function copyTextSafe(text, okLabel) {
         if (navigator.clipboard && navigator.clipboard.writeText) {
-            navigator.clipboard.writeText(text).then(() => alert('已複製：\n' + text)).catch(() => fallbackCopy(text));
+            navigator.clipboard.writeText(text).then(() => {
+                exportStatusMsg.textContent = `✅ ${okLabel}（共 ${text.length} 字元）`;
+            }).catch(() => fallbackCopy(text, okLabel));
         } else {
-            fallbackCopy(text);
+            fallbackCopy(text, okLabel);
         }
     }
 
-    function fallbackCopy(text) {
+    function fallbackCopy(text, okLabel) {
         const ta = document.createElement('textarea');
         ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
         document.body.appendChild(ta);
+        ta.focus();
         ta.select();
-        document.execCommand('copy');
+        try {
+            document.execCommand('copy');
+            exportStatusMsg.textContent = `✅ ${okLabel}（共 ${text.length} 字元）`;
+        } catch (e) {
+            exportStatusMsg.textContent = '⚠️ 無法自動複製，請改用匯出或手動複製。';
+        }
         document.body.removeChild(ta);
-        alert('已複製：\n' + text);
     }
 
     function deleteRecord(id) {
@@ -1054,19 +1081,75 @@
         refreshViews();
     }
 
-    function exportCSV() {
-        if (!locations.length) return alert('無資料可匯出');
+    async function exportCSV() {
+        if (!locations.length) {
+            exportStatusMsg.textContent = '⚠️ 目前共有 0 筆紀錄，請先新增位置後再匯出。';
+            return;
+        }
         const headers = '時間,標籤,車格,地點名稱/備註,地址,緯度,經度,誤差(公尺),Google地圖連結';
         const rows = locations.map(x => {
             const q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
             return [q(x.timestamp), q(x.tag || '日常'), q(x.parkSlot || ''), q(x.note), q(x.address), x.lat, x.lng, x.accuracy, q(`https://www.google.com/maps?q=${x.lat},${x.lng}`)].join(',');
         });
-        downloadBlob('\uFEFF' + [headers, ...rows].join('\n'), `位置紀錄_${todayStr()}.csv`, 'text/csv;charset=utf-8;');
+        await deliverExportFile('\uFEFF' + [headers, ...rows].join('\n'), `位置紀錄_${todayStr()}.csv`, 'text/csv;charset=utf-8;');
     }
 
-    function exportJSON() {
-        if (!locations.length) return alert('無資料可備份');
-        downloadBlob(JSON.stringify(locations, null, 2), `位置備份_${todayStr()}.json`, 'application/json;charset=utf-8;');
+    async function exportJSON() {
+        if (!locations.length) {
+            exportStatusMsg.textContent = '⚠️ 目前共有 0 筆紀錄，請先新增位置後再匯出。';
+            return;
+        }
+        await deliverExportFile(JSON.stringify(locations, null, 2), `位置備份_${todayStr()}.json`, 'application/json;charset=utf-8;');
+    }
+
+    function copyJSONText() {
+        if (!locations.length) {
+            exportStatusMsg.textContent = '⚠️ 目前共有 0 筆紀錄可複製。';
+            return;
+        }
+        copyTextSafe(JSON.stringify(locations), `已複製全部 ${locations.length} 筆 JSON 備份文字，可貼到備忘錄或訊息保存`);
+    }
+
+    async function deliverExportFile(content, filename, mime) {
+        exportStatusMsg.textContent = `⏳ 正在產生 ${filename}...`;
+        const blob = new Blob([content], { type: mime });
+
+        // 1. 優先在支援檔案分享的手機瀏覽器（含 iOS Safari / 主畫面模式）呼叫系統分享選單
+        try {
+            const file = new File([blob], filename, { type: mime.split(';')[0] });
+            if (navigator.canShare && navigator.canShare({ files: [file] })) {
+                await navigator.share({
+                    files: [file],
+                    title: filename
+                });
+                exportStatusMsg.textContent = `✅ 已開啟系統分享選單（${filename}），請選「儲存到檔案」或傳送保存。`;
+                return;
+            }
+        } catch (err) {
+            if (err && err.name === 'AbortError') {
+                exportStatusMsg.textContent = '已取消分享。';
+                return;
+            }
+            // 若系統分享不支援或失敗，繼續執行標準下載
+        }
+
+        // 2. 標準瀏覽器下載備援
+        try {
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            a.style.display = 'none';
+            document.body.appendChild(a);
+            a.click();
+            setTimeout(() => {
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+            }, 1500);
+            exportStatusMsg.textContent = `✅ 已觸發下載「${filename}」（請查看瀏覽器下載清單；若 iPhone 桌面捷徑無反應，請點「複製 JSON 文字」）。`;
+        } catch (e) {
+            exportStatusMsg.textContent = '❌ 裝置不支援直接下載檔案，請改點「📋 複製 JSON 文字」備份。';
+        }
     }
 
     function importJSON(e) {
@@ -1074,30 +1157,38 @@
         if (!file) return;
         const reader = new FileReader();
         reader.onload = () => {
-            try {
-                const parsed = JSON.parse(String(reader.result || '[]'));
-                if (!Array.isArray(parsed)) throw new Error('格式錯誤');
-                const merge = locations.length > 0 && confirm('是否與現有紀錄合併？（按「取消」則以備份檔覆蓋）');
-                locations = merge ? [...parsed, ...locations] : parsed;
-                saveData();
-                refreshViews();
-                alert(`✅ 已匯入 ${parsed.length} 筆紀錄`);
-            } catch (err) {
-                alert('❌ JSON 檔案格式不正確');
-            }
+            applyImportedJsonString(String(reader.result || '[]'));
             e.target.value = '';
         };
         reader.readAsText(file);
     }
 
+    function importJSONFromText() {
+        const raw = document.getElementById('pasteJsonInput').value.trim();
+        if (!raw) {
+            exportStatusMsg.textContent = '請先在上方文字框貼上 JSON 備份內容再按還原。';
+            return;
+        }
+        applyImportedJsonString(raw);
+        document.getElementById('pasteJsonInput').value = '';
+    }
+
+    function applyImportedJsonString(jsonStr) {
+        try {
+            const parsed = JSON.parse(jsonStr);
+            if (!Array.isArray(parsed)) throw new Error('格式錯誤');
+            const merge = locations.length > 0 && confirm('是否與現有紀錄合併？（按「取消」則以備份檔覆蓋）');
+            locations = merge ? [...parsed, ...locations] : parsed;
+            saveData();
+            refreshViews();
+            exportStatusMsg.textContent = `✅ 已成功還原 ${parsed.length} 筆紀錄！`;
+        } catch (err) {
+            exportStatusMsg.textContent = '❌ JSON 格式不正確，請確認貼上的是完整的備份內容。';
+        }
+    }
+
     function downloadBlob(content, filename, mime) {
-        const blob = new Blob([content], { type: mime });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = filename;
-        a.click();
-        URL.revokeObjectURL(url);
+        deliverExportFile(content, filename, mime);
     }
 
     function todayStr() {
