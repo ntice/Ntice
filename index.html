@@ -150,7 +150,7 @@
         .banner-geo { background: #ecfdf5; border: 1px solid #a7f3d0; color: #065f46; }
         .banner-btns { display: flex; gap: 5px; flex-shrink: 0; }
 
-        body.selecting #toast { bottom: calc(82px + env(safe-area-inset-bottom, 0px)); }
+        body.selecting #toast { bottom: calc(84px + env(safe-area-inset-bottom, 0px)); }
         .tag-chip { flex-shrink: 0; background: #f1f5f9; border: 1px solid #cbd5e1; color: #334155; padding: 4px 10px; font-size: 0.75rem; border-radius: 999px; font-weight: 600; display: inline-flex; align-items: center; gap: 3px; }
         .tag-chip.active { background: var(--primary) !important; border-color: var(--primary) !important; color: #fff !important; }
         .tag-chip.arch-chip.active { background: #475569 !important; border-color: #475569 !important; color: #fff !important; }
@@ -166,7 +166,7 @@
         .select-bar.show { display: flex; }
         .select-bar .sel-all { font-size: 0.78rem; display: flex; align-items: center; gap: 4px; margin-right: auto; cursor: pointer; }
         .select-bar button { padding: 7px 9px; font-size: 0.76rem; }
-        body.selecting { padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
+        body.selecting { padding-bottom: calc(80px + env(safe-area-inset-bottom, 0px)); }
 
         .sheet-backdrop { align-items: flex-end; padding: 0; }
         .sheet-card { background: #fff; width: 100%; max-width: 700px; border-radius: 14px 14px 0 0; padding: 14px 14px calc(14px + env(safe-area-inset-bottom, 0px)); max-height: 85dvh; overflow-y: auto; }
@@ -251,19 +251,22 @@
             <div class="scroll-bar" id="quickPresetBar">
                 <button type="button" class="preset-chip" data-preset="住家" data-tag="日常">住家</button>
                 <button type="button" class="preset-chip" data-preset="公司" data-tag="工作">公司</button>
-                <button type="button" class="preset-chip" data-preset="路邊停車" data-tag="停車">路邊停車</button>
-                <button type="button" class="preset-chip" data-preset="地下停車場" data-tag="停車">地下停車場</button>
+                <button type="button" class="preset-chip" data-preset="停車" data-tag="停車">🅿️ 停車</button>
                 <button type="button" class="preset-chip" data-preset="客戶拜訪" data-tag="工作">客戶拜訪</button>
                 <button type="button" class="preset-chip" data-preset="集合點" data-tag="行程">集合點</button>
             </div>
             <div id="parkingBox" class="parking-box">
                 <div class="grid-2" style="margin-bottom: 0;">
-                    <input type="text" id="parkSlotInput" placeholder="車格／樓層（例：B2-148）">
+                    <input type="text" id="parkSlotInput" placeholder="車格／樓層／路段（例：B2-148）">
                     <input type="number" id="parkMinsInput" placeholder="預計停幾分（例：60）" min="1" max="1440">
                 </div>
             </div>
             <div class="input-row">
                 <button id="recordBtn" class="btn-primary" style="width: 100%;" type="button">📍 取得目前位置並紀錄（含地址）</button>
+            </div>
+            <div class="grid-2" style="margin-top: 6px; margin-bottom: 0;">
+                <button id="nearParkingBtn" class="btn-outline btn-xs" type="button">🅿️ 附近停車推薦</button>
+                <button id="nearToiletBtn" class="btn-outline btn-xs" type="button">🚻 附近廁所推薦</button>
             </div>
             <div id="statusMsg" class="status">準備就緒</div>
         </div>
@@ -405,6 +408,7 @@
 <div id="selectBar" class="select-bar">
     <label class="sel-all"><input type="checkbox" id="selectAllChk"> 全選</label>
     <button id="openRouteOrderBtn" class="btn-success" type="button">↕️ 排路線(0)</button>
+    <button id="batchTagBtn" class="btn-outline" type="button" disabled>🏷️ 改標籤(0)</button>
     <button id="batchArchiveBtn" class="btn-outline" type="button" disabled>封存(0)</button>
     <button id="batchDelBtn" class="btn-danger-solid" type="button" disabled>刪除(0)</button>
     <button id="exitSelectBtn" class="btn-outline" type="button">完成</button>
@@ -415,6 +419,22 @@
 </div>
 
 <div id="toast"><span id="toastText"></span><button id="toastAction" type="button" style="display:none;"></button></div>
+
+<!-- 批次修改標籤視窗 -->
+<div id="batchTagModal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-card">
+        <div id="batchTagTitle" class="modal-title">🏷️ 批次修改標籤</div>
+        <div class="field-box">
+            <label class="field-label" for="batchTagInput">選擇既有標籤或輸入新標籤名稱</label>
+            <input type="text" id="batchTagInput" list="tagSuggestions" placeholder="例如：日常、停車、客戶、露營" maxlength="16">
+        </div>
+        <div class="scroll-bar" id="batchTagQuickChips" style="margin-bottom: 10px;"></div>
+        <div class="input-row" style="justify-content: flex-end;">
+            <button id="cancelBatchTagBtn" class="btn-outline" type="button">取消</button>
+            <button id="confirmBatchTagBtn" class="btn-primary" type="button">套用至已勾選項目</button>
+        </div>
+    </div>
+</div>
 
 <!-- 維護編輯視窗 -->
 <div id="editModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="editModalTitle">
@@ -609,12 +629,14 @@
     const radiusChips = document.getElementById('radiusChips');
     const loadMoreBox = document.getElementById('loadMoreBox');
     const openRouteOrderBtn = document.getElementById('openRouteOrderBtn');
+    const batchTagBtn = document.getElementById('batchTagBtn');
     const batchArchiveBtn = document.getElementById('batchArchiveBtn');
     const batchDelBtn = document.getElementById('batchDelBtn');
     const selectAllChk = document.getElementById('selectAllChk');
     const toggleMapBtn = document.getElementById('toggleMapBtn');
     const mapPanel = document.getElementById('mapPanel');
     const editModal = document.getElementById('editModal');
+    const batchTagModal = document.getElementById('batchTagModal');
     const routeOrderModal = document.getElementById('routeOrderModal');
     const tagStyleModal = document.getElementById('tagStyleModal');
     const dupModal = document.getElementById('dupModal');
@@ -719,6 +741,106 @@
         tagStyleModal.classList.remove('show');
         refreshViews();
         showToast(`✅ 已更新「${t}」標籤樣式`);
+    });
+
+    // ---------- 批次修改標籤 ----------
+    function openBatchTagModal() {
+        const cnt = selectedIds.size;
+        if (!cnt) return;
+        document.getElementById('batchTagTitle').textContent = `🏷️ 批次修改標籤（已選 ${cnt} 筆）`;
+        const input = document.getElementById('batchTagInput');
+        input.value = '';
+        const chips = document.getElementById('batchTagQuickChips');
+        chips.innerHTML = getAllKnownTags().map(t => {
+            const st = getTagStyle(t);
+            return `<button type="button" class="preset-chip" data-btag="${esc(t)}">${esc(st.icon)} ${esc(t)}</button>`;
+        }).join('');
+        batchTagModal.classList.add('show');
+        input.focus();
+    }
+
+    document.getElementById('batchTagQuickChips').addEventListener('click', e => {
+        const t = e.target.getAttribute('data-btag');
+        if (!t) return;
+        document.getElementById('batchTagInput').value = t;
+    });
+
+    document.getElementById('cancelBatchTagBtn').addEventListener('click', () => batchTagModal.classList.remove('show'));
+    batchTagModal.addEventListener('click', e => { if (e.target === batchTagModal) batchTagModal.classList.remove('show'); });
+
+    document.getElementById('confirmBatchTagBtn').addEventListener('click', () => {
+        const newTag = document.getElementById('batchTagInput').value.trim();
+        if (!newTag) {
+            showToast('請輸入或選擇標籤名稱');
+            return;
+        }
+        const cnt = selectedIds.size;
+        if (!cnt) return;
+
+        saveAutoSnapshot('批次修改標籤前');
+        const snap = snapshotForUndo();
+        locations.forEach(item => {
+            if (selectedIds.has(item.id)) {
+                item.tag = newTag;
+                if (newTag === '停車' && !item.parkStartMs) item.parkStartMs = Date.now();
+            }
+        });
+        batchTagModal.classList.remove('show');
+        saveData();
+        refreshViews();
+        offerUndo(`🏷️ 已將 ${cnt} 筆標籤改為「${newTag}」`, snap);
+    });
+
+    // ---------- 停車推薦與附近廁所推薦 ----------
+    function openExternalSearchForTarget(lat, lng, queryText, kindLabel) {
+        const hasPt = Number.isFinite(parseFloat(lat)) && Number.isFinite(parseFloat(lng)) && !(parseFloat(lat) === 0 && parseFloat(lng) === 0);
+        if (hasPt) {
+            const q = encodeURIComponent(`${queryText} 靠近 ${parseFloat(lat).toFixed(6)},${parseFloat(lng).toFixed(6)}`);
+            window.open(`https://www.google.com/maps/search/?api=1&query=${q}`, '_blank', 'noopener');
+        } else if (queryText) {
+            window.open(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(queryText)}`, '_blank', 'noopener');
+        } else {
+            showToast(`無法取得位置，無法搜尋${kindLabel}`);
+        }
+    }
+
+    function recommendNearPoint(lat, lng, addrOrNote, mode) {
+        const isParking = mode === 'parking';
+        const keyword = isParking ? '停車場' : '公共廁所';
+        const label = isParking ? '停車推薦' : '廁所推薦';
+
+        // 同時檢查已存紀錄中是否有符合的點位（1km 內）
+        const latNum = parseFloat(lat);
+        const lngNum = parseFloat(lng);
+        if (Number.isFinite(latNum) && Number.isFinite(lngNum) && !(latNum === 0 && lngNum === 0)) {
+            const savedMatches = locations
+                .filter(x => !x.archived && hasValidCoords(x.lat, x.lng))
+                .filter(x => isParking ? x.tag === '停車' : (x.tag === '廁所' || /廁所|洗手間|公廁/.test(x.note + x.tag)))
+                .map(x => ({ item: x, dist: calcDistanceMeters(latNum, lngNum, parseFloat(x.lat), parseFloat(x.lng)) }))
+                .filter(d => d.dist <= 1000)
+                .sort((a, b) => a.dist - b.dist);
+
+            if (savedMatches.length > 0) {
+                const top = savedMatches[0];
+                showToast(`已存 1km 內有「${top.item.note}」（${Math.round(top.dist)}m），並開啟地圖${label}`, null, null, 3200);
+            }
+        }
+        const searchQuery = (addrOrNote && !String(addrOrNote).startsWith('（')) ? `${addrOrNote} ${keyword}` : keyword;
+        openExternalSearchForTarget(lat, lng, searchQuery, label);
+    }
+
+    document.getElementById('nearParkingBtn').addEventListener('click', () => {
+        ensureCurrentCoords(
+            ref => recommendNearPoint(ref.lat, ref.lng, '附近 停車場', 'parking'),
+            () => openExternalSearchForTarget(null, null, '附近 停車場', '停車推薦')
+        );
+    });
+
+    document.getElementById('nearToiletBtn').addEventListener('click', () => {
+        ensureCurrentCoords(
+            ref => recommendNearPoint(ref.lat, ref.lng, '附近 公共廁所', 'toilet'),
+            () => openExternalSearchForTarget(null, null, '附近 公共廁所', '廁所推薦')
+        );
     });
 
     // ---------- 常用地點快速捷徑 ----------
@@ -1009,6 +1131,7 @@
         if (e.target.getAttribute('data-more')) { pageLimit += PAGE_SIZE; renderMainList(); }
     });
     openRouteOrderBtn.addEventListener('click', openRouteOrderModal);
+    batchTagBtn.addEventListener('click', openBatchTagModal);
     batchArchiveBtn.addEventListener('click', batchToggleArchiveSelected);
     batchDelBtn.addEventListener('click', batchDeleteSelected);
     selectAllChk.addEventListener('change', toggleSelectAllFiltered);
@@ -1206,6 +1329,8 @@
         const cnt = selectedIds.size;
         openRouteOrderBtn.textContent = `↕️ 排路線(${cnt})`;
         openRouteOrderBtn.disabled = cnt < 2;
+        batchTagBtn.textContent = `🏷️ 改標籤(${cnt})`;
+        batchTagBtn.disabled = cnt === 0;
         batchArchiveBtn.textContent = activeTag === 'ARCHIVED' ? `解除封存(${cnt})` : `封存(${cnt})`;
         batchArchiveBtn.disabled = cnt === 0;
         batchDelBtn.textContent = `刪除(${cnt})`;
@@ -1321,7 +1446,7 @@
         window.open(`https://maps.apple.com/?saddr=${encodeURIComponent(origin)}&daddr=${encodeURIComponent(dest)}&dirflg=d`, '_blank', 'noopener');
     });
 
-    // ---------- 單筆動作選單與備援地圖連結 ----------
+    // ---------- 單筆動作選單 ----------
     function getItemNavAndMapLinks(item) {
         const valid = hasValidCoords(item.lat, item.lng);
         const encLat = encodeURIComponent(item.lat);
@@ -1343,6 +1468,8 @@
         sheetBody.innerHTML = `
             <div class="sheet-title">${esc(item.note)}</div>
             <div class="sheet-sub">${valid ? esc(item.lat) + ', ' + esc(item.lng) : '無座標'}</div>
+            <button class="sheet-item" type="button" data-sheet="nearPark">🅿️ 查詢此點附近停車</button>
+            <button class="sheet-item" type="button" data-sheet="nearToilet">🚻 查詢此點附近廁所</button>
             <button class="sheet-item" type="button" data-sheet="relocate">🎯 原地重新定位（更新座標與地址）</button>
             <button class="sheet-item" type="button" data-sheet="share">📤 分享地點（LINE／訊息／連結）</button>
             <a class="sheet-item" href="${mapHref}" target="_blank" rel="noopener">🗺️ 在 Google 地圖開啟</a>
@@ -1370,6 +1497,9 @@
         const id = actionSheetId;
         closeActionSheet();
         if (!id || act === 'close') return;
+        const item = locations.find(x => x.id === id);
+        if (act === 'nearPark' && item) recommendNearPoint(item.lat, item.lng, item.address || item.note, 'parking');
+        if (act === 'nearToilet' && item) recommendNearPoint(item.lat, item.lng, item.address || item.note, 'toilet');
         if (act === 'relocate') relocateRecordInPlace(id, false);
         if (act === 'share') shareSingleRecord(id);
         if (act === 'pin') togglePin(id);
@@ -1379,14 +1509,10 @@
         if (act === 'delete') deleteRecord(id);
     }
 
-    // ---------- 一鍵原地重新定位 ----------
     function relocateRecordInPlace(id, fillModalOnly) {
         const item = locations.find(x => x.id === id);
         if (!item) return;
-        if (!navigator.geolocation) {
-            showToast('此瀏覽器不支援定位');
-            return;
-        }
+        if (!navigator.geolocation) { showToast('此瀏覽器不支援定位'); return; }
         showToast('🎯 重新定位中...');
         navigator.geolocation.getCurrentPosition(
             async pos => {
@@ -1781,16 +1907,10 @@
 
     function scanDuplicateLocations() {
         const n = locations.length;
-        if (n < 2) {
-            showToast('紀錄不足 2 筆，無需比對');
-            return;
-        }
+        if (n < 2) { showToast('紀錄不足 2 筆，無需比對'); return; }
         const parent = Array.from({ length: n }, (_, i) => i);
         const find = i => (parent[i] === i ? i : (parent[i] = find(parent[i])));
-        const union = (a, b) => {
-            const ra = find(a), rb = find(b);
-            if (ra !== rb) parent[rb] = ra;
-        };
+        const union = (a, b) => { const ra = find(a), rb = find(b); if (ra !== rb) parent[rb] = ra; };
         const normText = s => String(s || '').trim().toLowerCase().replace(/\s+/g, '');
 
         for (let i = 0; i < n; i++) {
@@ -1818,10 +1938,8 @@
             groupsMap.get(root).push(locations[i]);
         }
         pendingDupGroups = Array.from(groupsMap.values()).filter(g => g.length > 1);
-        if (!pendingDupGroups.length) {
-            showToast('✨ 沒有發現重複的地點');
-            return;
-        }
+        if (!pendingDupGroups.length) { showToast('✨ 沒有發現重複的地點'); return; }
+
         const body = document.getElementById('dupListBody');
         body.innerHTML = pendingDupGroups.map((g, idx) => {
             const itemsHtml = g.map(x => `<div>• <b>${esc(x.note)}</b> [${esc(x.tag)}] — ${esc(x.address || '無地址')} (${esc(x.timestamp)})</div>`).join('');
