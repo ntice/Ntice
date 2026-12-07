@@ -7,6 +7,34 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="mobile-web-app-capable" content="yes">
     <title>位置紀錄多頁整合工作台</title>
+    <script>
+    (function () {
+        window.__nticeBoot = false;
+        function bar(msg) {
+            var d = document.getElementById('bootErr');
+            if (!d) {
+                d = document.createElement('div');
+                d.id = 'bootErr';
+                d.style.cssText = 'position:fixed;left:0;right:0;top:0;z-index:99999;background:#b91c1c;color:#fff;padding:8px 12px;font-size:13px;line-height:1.45;white-space:pre-wrap;word-break:break-all;cursor:pointer';
+                d.onclick = function () { d.style.display = 'none'; };
+                (document.body || document.documentElement).appendChild(d);
+            }
+            d.style.display = 'block';
+            d.textContent = msg + '\n（點一下關閉）';
+        }
+        window.addEventListener('error', function (e) {
+            if (!e || !e.message || e.message === 'Script error.') return;
+            bar('⚠️ 程式發生錯誤：' + e.message + (e.lineno ? '（第 ' + e.lineno + ' 行）' : ''));
+        });
+        window.addEventListener('load', function () {
+            setTimeout(function () {
+                if (!window.__nticeBoot) {
+                    bar('⚠️ 主程式沒有啟動，所以按鈕都沒反應。常見原因：檔案上傳時被轉成其他編碼（請用 UTF-8）、網站空間自動壓縮／插入廣告程式碼、檔案內容不完整，或瀏覽器版本太舊。');
+                }
+            }, 1000);
+        });
+    })();
+    </script>
     <link rel="manifest" href="manifest.webmanifest">
     <link rel="icon" href="icon.svg" type="image/svg+xml">
     <link rel="apple-touch-icon" href="icon.svg">
@@ -304,6 +332,10 @@
         </span>
     </div>
 
+    <div id="envBanner" class="banner" style="background: var(--red-bg); border-color: transparent; color: var(--red-fg);">
+        <span id="envBannerText"></span>
+    </div>
+
     <div class="nav-tabs" role="tablist">
         <button class="tab-btn active" type="button" data-page="page-record">① 紀錄與搜尋</button>
         <button class="tab-btn" type="button" data-page="page-list">② 維護列表</button>
@@ -459,6 +491,11 @@
                     <input type="text" id="newTagInput" placeholder="新增自訂標籤（最多 12 字）" maxlength="12">
                     <button id="addTagBtn" class="btn-outline" type="button">新增</button>
                 </div>
+            </div>
+
+            <div class="divider">
+                <button id="diagBtn" class="btn-outline btn-xs" style="width: 100%;" type="button">🩺 環境診斷（定位或儲存有問題時按這裡）</button>
+                <pre id="diagBox" class="export-msg" style="display: none; white-space: pre-wrap; word-break: break-all;"></pre>
             </div>
 
             <div class="divider">
@@ -672,7 +709,10 @@
         }));
     }
     async function storageInit() {
-        try { dbPromise = idbOpen(); await dbPromise; } catch (e) { useLocalFallback = true; }
+        try {
+            dbPromise = idbOpen();
+            await Promise.race([dbPromise, new Promise((_, rej) => setTimeout(() => rej(new Error('idb timeout')), 2500))]);
+        } catch (e) { useLocalFallback = true; }
     }
     async function storageGet(key, lsKey) {
         if (!useLocalFallback) {
@@ -1188,52 +1228,71 @@
     }
 
     // ====================== 新增紀錄 ======================
-    function recordCurrentLocation() {
-        if (!navigator.geolocation) {
-            statusMsg.textContent = '❌ 瀏覽器不支援定位';
-            return;
-        }
+    function getPosition(opts) {
+        return new Promise((resolve, reject) => {
+            if (!navigator.geolocation) return reject({ code: -1 });
+            navigator.geolocation.getCurrentPosition(resolve, reject, opts);
+        });
+    }
+
+    // 錯誤代碼 1（權限被拒）其實有很多種原因：非 HTTPS、被嵌在 iframe、App 內建瀏覽器、權限被封鎖…逐一檢查
+    async function explainGeoError(err) {
+        const code = err && err.code;
+        if (code === -1) return '❌ 這個瀏覽器不支援定位，請改用「③ 補登」貼上座標。';
+        if (code === 2) return '❌ 無法偵測目前位置：請確認手機已開啟定位服務（GPS），或換到訊號較好的地方。';
+        if (code === 3) return '❌ 定位逾時，請稍後重試（室內請靠近窗邊）。';
+        if (!window.isSecureContext) return '❌ 目前網址不是 HTTPS，瀏覽器會直接封鎖定位。請改用 https:// 開頭的網址（網站空間需啟用 SSL 憑證）。';
+        let embedded = false;
+        try { embedded = window.self !== window.top; } catch (e) { embedded = true; }
+        if (embedded) return '❌ 此頁面被嵌在其他網頁（iframe）裡，定位被封鎖。請直接開啟網址；若要嵌入，iframe 需加上 allow="geolocation"。';
+        if (/Line\/|FBAN|FBAV|Instagram|MicroMessenger/i.test(navigator.userAgent)) return '❌ App 內建瀏覽器常會封鎖定位，請改用 Safari／Chrome 開啟這個網址。';
+        let state = '';
+        try {
+            if (navigator.permissions && navigator.permissions.query) state = (await navigator.permissions.query({ name: 'geolocation' })).state;
+        } catch (e) {}
+        if (state === 'denied') return '❌ 此網站的位置權限被設為「封鎖」。請點網址列左側圖示 → 網站設定 → 位置 → 允許，再重新整理。iPhone：設定 → 隱私權與安全性 → 定位服務 → Safari 網站 → 使用 App 期間。';
+        return '❌ 未取得位置權限。請在跳出的詢問視窗選「允許」；若沒有跳出視窗，請到瀏覽器的網站設定開啟位置權限。';
+    }
+
+    async function recordCurrentLocation() {
         recordBtn.disabled = true;
         statusMsg.textContent = '⏳ 定位中...';
 
-        navigator.geolocation.getCurrentPosition(
-            async pos => {
-                const lat = pos.coords.latitude.toFixed(6);
-                const lng = pos.coords.longitude.toFixed(6);
-                const acc = Math.round(pos.coords.accuracy);
-                currentRefCoords = { lat: parseFloat(lat), lng: parseFloat(lng) };
+        let pos;
+        try {
+            pos = await getPosition({ enableHighAccuracy: true, timeout: 12000, maximumAge: 0 });
+        } catch (err) {
+            recordBtn.disabled = false;
+            statusMsg.textContent = await explainGeoError(err);
+            return;
+        }
 
-                statusMsg.textContent = '🔍 查詢地址中...';
-                const geo = await reverseGeocode(lat, lng);
-                const custom = noteInput.value.trim();
-                const tag = tagInput.value || '日常';
-                const finalNote = custom || buildSmartDefaultName(geo, tag);
-                const isPark = tag === '停車';
+        const lat = pos.coords.latitude.toFixed(6);
+        const lng = pos.coords.longitude.toFixed(6);
+        const acc = Math.round(pos.coords.accuracy);
+        currentRefCoords = { lat: parseFloat(lat), lng: parseFloat(lng) };
 
-                locations.unshift(makeRecord({
-                    note: finalNote, tag,
-                    parkSlot: isPark ? $('parkSlotInput').value.trim() : '',
-                    parkStartMs: isPark ? Date.now() : 0,
-                    parkMins: isPark ? (parseInt($('parkMinsInput').value, 10) || 60) : 0,
-                    address: geo.address, lat, lng, accuracy: acc
-                }));
+        statusMsg.textContent = '🔍 查詢地址中...';
+        const geo = await reverseGeocode(lat, lng);
+        const custom = noteInput.value.trim();
+        const tag = tagInput.value || '日常';
+        const finalNote = custom || buildSmartDefaultName(geo, tag);
+        const isPark = tag === '停車';
 
-                saveData();
-                refreshViews();
-                noteInput.value = '';
-                $('parkSlotInput').value = '';
-                recordBtn.disabled = false;
-                statusMsg.textContent = `✅ 已紀錄「${finalNote}」（±${acc}m）`;
-            },
-            err => {
-                recordBtn.disabled = false;
-                if (err.code === 1) statusMsg.textContent = '❌ 請允許瀏覽器位置權限';
-                else if (err.code === 2) statusMsg.textContent = '❌ 無法偵測目前位置';
-                else if (err.code === 3) statusMsg.textContent = '❌ 定位逾時，請重試';
-                else statusMsg.textContent = '❌ 定位失敗';
-            },
-            { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 }
-        );
+        locations.unshift(makeRecord({
+            note: finalNote, tag,
+            parkSlot: isPark ? $('parkSlotInput').value.trim() : '',
+            parkStartMs: isPark ? Date.now() : 0,
+            parkMins: isPark ? (parseInt($('parkMinsInput').value, 10) || 60) : 0,
+            address: geo.address, lat, lng, accuracy: acc
+        }));
+
+        saveData();
+        refreshViews();
+        noteInput.value = '';
+        $('parkSlotInput').value = '';
+        recordBtn.disabled = false;
+        statusMsg.textContent = `✅ 已紀錄「${finalNote}」（±${acc}m）`;
     }
 
     async function parseCoordsOrUrl() {
@@ -2116,74 +2175,4 @@
         selectedIds.clear();
         ensureTagsFromRecords();
         saveData();
-        refreshViews();
-        const note = `✅ ${label}匯入完成：新增 ${added} 筆${merge && added < parsed.length ? `（略過 ${parsed.length - added} 筆重複）` : ''}${skipped ? `，${skipped} 筆缺少座標與地址未匯入` : ''}`;
-        exportStatusMsg.textContent = note;
-        offerUndo(note.replace('✅ ', ''), snap);
-    }
-
-    function importFromText(raw, fileName) {
-        const text = raw.replace(/^\uFEFF/, '').trim();
-        const looksJson = /^[\[{]/.test(text) || /\.json$/i.test(fileName || '');
-        if (looksJson) {
-            try {
-                let data = JSON.parse(text);
-                if (data && !Array.isArray(data) && Array.isArray(data.records)) data = data.records;
-                const parsed = normalizeRecords(data);
-                applyImportedRecords(parsed, 'JSON ', 0);
-            } catch (err) {
-                exportStatusMsg.textContent = '❌ JSON 格式不正確，請確認是完整的備份內容。';
-            }
-        } else {
-            const { records, skipped } = csvToRecords(text);
-            applyImportedRecords(normalizeRecords(records), 'CSV ', skipped);
-        }
-    }
-
-    function importFileChange(e) {
-        const file = e.target.files && e.target.files[0];
-        if (!file) return;
-        const reader = new FileReader();
-        reader.onload = () => {
-            importFromText(String(reader.result || ''), file.name);
-            e.target.value = '';
-        };
-        reader.readAsText(file);
-    }
-
-    function importJSONFromText() {
-        const raw = $('pasteJsonInput').value.trim();
-        if (!raw) {
-            exportStatusMsg.textContent = '請先在上方文字框貼上 JSON 備份內容再按還原。';
-            return;
-        }
-        importFromText(raw, 'paste.json');
-        $('pasteJsonInput').value = '';
-    }
-
-    // ====================== 事件繫結 ======================
-    tagInput.addEventListener('change', () => {
-        parkingBox.classList.toggle('show', tagInput.value === '停車');
-    });
-
-    $('quickPresetBar').addEventListener('click', e => {
-        const preset = e.target.getAttribute('data-preset');
-        const targetTag = e.target.getAttribute('data-tag');
-        if (!preset) return;
-        noteInput.value = preset;
-        if (targetTag && allTags().includes(targetTag)) {
-            tagInput.value = targetTag;
-            parkingBox.classList.toggle('show', targetTag === '停車');
-        }
-    });
-
-    recordBtn.addEventListener('click', recordCurrentLocation);
-    placeSearchBtn.addEventListener('click', searchPlaceCandidates);
-    placeQueryInput.addEventListener('keydown', e => { if (e.key === 'Enter') searchPlaceCandidates(); });
-
-    placeResultsBox.addEventListener('click', e => {
-        const idxStr = e.target.getAttribute('data-cand-idx');
-        if (idxStr === null) return;
-        const cand = lastSearchCandidates[parseInt(idxStr, 10)];
-        if (!cand) return;
-        locations.unshift(makeRecor
+        
