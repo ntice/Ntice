@@ -67,7 +67,9 @@
         .btn-outline { background: #f8fafc; border: 1px solid var(--border); color: var(--text); }
         .btn-xs { padding: 3px 6px; font-size: 0.72rem; border-radius: 5px; }
 
-        .preset-bar { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 6px; }
+        .preset-bar { display: flex; flex-wrap: nowrap; overflow-x: auto; gap: 4px; margin-bottom: 6px; padding-bottom: 2px; scrollbar-width: none; }
+        .preset-bar::-webkit-scrollbar { display: none; }
+        .preset-chip { flex-shrink: 0; white-space: nowrap; }
         .preset-chip { background: #f1f5f9; border: 1px solid #cbd5e1; color: #334155; padding: 3px 7px; font-size: 0.72rem; border-radius: 999px; font-weight: 600; }
         .preset-chip:active { background: #dbeafe; border-color: var(--primary); color: var(--primary); }
 
@@ -129,6 +131,28 @@
 
         #toast { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); background: rgba(15,23,42,0.92); color: #fff; padding: 8px 14px; border-radius: 999px; font-size: 0.8rem; z-index: 2000; opacity: 0; pointer-events: none; transition: opacity .2s; max-width: 90%; text-align: center; }
         #toast.show { opacity: 1; }
+        body.selecting #toast { bottom: 80px; }
+
+        /* 精簡列表：每筆只留「導航」＋「⋯」，其他動作收進底部選單 */
+        .record-actions { gap: 6px; }
+        .more-btn { padding: 3px 11px; font-size: 0.95rem; line-height: 1; background: #f1f5f9; border: 1px solid var(--border); color: var(--text); }
+        .record-coords { font-family: inherit; font-size: 0.72rem; }
+
+        /* 選取模式的底部操作列 */
+        .select-bar { display: none; position: fixed; left: 0; right: 0; bottom: 0; background: #fff; border-top: 1px solid var(--border); box-shadow: 0 -4px 12px rgba(0,0,0,0.08); padding: 8px 12px calc(8px + env(safe-area-inset-bottom, 0px)); z-index: 900; align-items: center; gap: 8px; justify-content: flex-end; }
+        .select-bar.show { display: flex; }
+        .select-bar .sel-all { font-size: 0.78rem; display: flex; align-items: center; gap: 4px; margin-right: auto; cursor: pointer; }
+        .select-bar button { padding: 7px 11px; font-size: 0.78rem; }
+        body.selecting { padding-bottom: 68px; }
+
+        /* 單筆動作的底部選單 */
+        .sheet-backdrop { align-items: flex-end; padding: 0; }
+        .sheet-card { background: #fff; width: 100%; max-width: 700px; border-radius: 14px 14px 0 0; padding: 12px 14px calc(12px + env(safe-area-inset-bottom, 0px)); }
+        .sheet-title { font-weight: 700; font-size: 0.95rem; color: #0f172a; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .sheet-sub { font-family: monospace; font-size: 0.72rem; color: var(--muted); margin: 2px 0 10px; word-break: break-all; }
+        .sheet-item { display: block; width: 100%; text-align: left; background: #f8fafc; border: 1px solid var(--border); color: var(--text); padding: 11px 12px; border-radius: 8px; font-size: 0.9rem; font-weight: 600; margin-bottom: 6px; text-decoration: none; white-space: normal; }
+        .sheet-item.danger { color: var(--danger); background: #fef2f2; border-color: #fecaca; }
+        .sheet-item.cancel { text-align: center; color: var(--muted); margin-bottom: 0; }
     </style>
 </head>
 <body>
@@ -208,19 +232,12 @@
                     <option value="工作">工作</option>
                 </select>
             </div>
-            <div class="input-row" style="justify-content: space-between; align-items: center; flex-wrap: wrap;">
-                <div style="display: flex; align-items: center; gap: 6px;">
-                    <label style="font-size: 0.75rem; color: var(--muted); display: flex; align-items: center; gap: 3px; cursor: pointer;">
-                        <input type="checkbox" id="selectAllChk"> 全選
-                    </label>
-                    <span id="filterCount" style="font-size: 0.75rem; color: var(--muted);">顯示 0 筆</span>
-                </div>
-                <div style="display: flex; gap: 4px; flex-wrap: wrap;">
-                    <button id="sortDistBtn" class="btn-outline btn-xs" type="button">依距離排序</button>
-                    <button id="routeBtn" class="btn-success btn-xs" type="button">串聯路線(0)</button>
-                    <button id="toggleMapBtn" class="btn-outline btn-xs" type="button">分布地圖</button>
-                    <button id="batchDelBtn" class="btn-danger-solid btn-xs" type="button" disabled>批次刪除(0)</button>
-                    <button id="clearBtn" class="btn-danger btn-xs" type="button">清空</button>
+            <div class="input-row" style="justify-content: space-between;">
+                <span id="filterCount" style="font-size: 0.75rem; color: var(--muted);">顯示 0 筆</span>
+                <div style="display: flex; gap: 4px;">
+                    <button id="sortDistBtn" class="btn-outline btn-xs" type="button">📍 距離排序</button>
+                    <button id="toggleMapBtn" class="btn-outline btn-xs" type="button">🗺️ 地圖</button>
+                    <button id="selectModeBtn" class="btn-outline btn-xs" type="button">☑️ 選取</button>
                 </div>
             </div>
             <div id="mapPanel">
@@ -295,9 +312,21 @@
                     <textarea id="pasteJsonInput" rows="2" placeholder="若是用複製文字備份，可在此貼上 JSON 文字還原..."></textarea>
                 </div>
                 <button id="importTextBtn" class="btn-outline btn-xs" style="width: 100%;" type="button">貼上 JSON 文字還原</button>
+                <button id="clearBtn" class="btn-danger btn-xs" style="width: 100%; margin-top: 10px;" type="button">🗑️ 清空全部紀錄（無法復原）</button>
             </div>
         </div>
     </section>
+</div>
+
+<div id="selectBar" class="select-bar">
+    <label class="sel-all"><input type="checkbox" id="selectAllChk"> 全選</label>
+    <button id="routeBtn" class="btn-success" type="button">串聯路線(0)</button>
+    <button id="batchDelBtn" class="btn-danger-solid" type="button" disabled>刪除(0)</button>
+    <button id="exitSelectBtn" class="btn-outline" type="button">完成</button>
+</div>
+
+<div id="actionSheet" class="modal-backdrop sheet-backdrop">
+    <div class="sheet-card" id="sheetBody"></div>
 </div>
 
 <div id="toast"></div>
@@ -367,6 +396,8 @@
     let sortByDistance = false;
     let selectedIds = new Set();
     let editingId = null;
+    let selectMode = false;
+    let actionSheetId = null;
     let currentFilteredIds = [];
     let lastSearchCandidates = [];
     let leafletMap = null;
@@ -400,6 +431,10 @@
     const mapPanel = document.getElementById('mapPanel');
     const editModal = document.getElementById('editModal');
     const exportStatusMsg = document.getElementById('exportStatusMsg');
+    const selectBar = document.getElementById('selectBar');
+    const selectModeBtn = document.getElementById('selectModeBtn');
+    const actionSheet = document.getElementById('actionSheet');
+    const sheetBody = document.getElementById('sheetBody');
     const exportFallback = document.getElementById('exportFallback');
     const fbLink = document.getElementById('fbLink');
     const fbTitle = document.getElementById('fbTitle');
@@ -427,6 +462,7 @@
             document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
             btn.classList.add('active');
             document.getElementById(targetId).classList.add('active');
+            if (targetId !== 'page-list' && selectMode) setSelectMode(false);
             refreshViews();
         });
     });
@@ -471,6 +507,9 @@
     batchDelBtn.addEventListener('click', batchDeleteSelected);
     selectAllChk.addEventListener('change', toggleSelectAllFiltered);
     toggleMapBtn.addEventListener('click', toggleMapPanel);
+    selectModeBtn.addEventListener('click', () => setSelectMode(!selectMode));
+    document.getElementById('exitSelectBtn').addEventListener('click', () => setSelectMode(false));
+    actionSheet.addEventListener('click', handleSheetClick);
     document.getElementById('clearBtn').addEventListener('click', clearAll);
     document.getElementById('parseBtn').addEventListener('click', parseCoordsOrUrl);
     document.getElementById('addManualBtn').addEventListener('click', addManualRecord);
@@ -498,6 +537,7 @@
             const id = e.target.getAttribute('data-id');
             const action = e.target.getAttribute('data-action');
             if (!id || !action) return;
+            if (action === 'more') openActionSheet(id);
             if (action === 'pin') togglePin(id);
             if (action === 'edit') openEditModal(id);
             if (action === 'copy') copyRecord(id);
@@ -585,6 +625,61 @@
         }
         renderMainList();
         updateSelectionButtons();
+    }
+
+    function setSelectMode(on) {
+        selectMode = !!on;
+        selectBar.classList.toggle('show', selectMode);
+        document.body.classList.toggle('selecting', selectMode);
+        selectModeBtn.textContent = selectMode ? '✕ 結束選取' : '☑️ 選取';
+        if (!selectMode) selectedIds.clear();
+        renderMainList();
+        updateSelectionButtons();
+    }
+
+    function getItemLinks(item) {
+        const valid = hasValidCoords(item.lat, item.lng);
+        const mapHref = valid
+            ? `https://www.google.com/maps?q=${encodeURIComponent(item.lat)},${encodeURIComponent(item.lng)}`
+            : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(item.address || item.note || '')}`;
+        return { valid, mapHref };
+    }
+
+    function openActionSheet(id) {
+        const item = locations.find(x => x.id === id);
+        if (!item) return;
+        actionSheetId = id;
+        const { valid, mapHref } = getItemLinks(item);
+        sheetBody.innerHTML = `
+            <div class="sheet-title">${esc(item.note)}</div>
+            <div class="sheet-sub">${valid ? esc(item.lat) + ', ' + esc(item.lng) : '無座標'}</div>
+            <a class="sheet-item" href="${mapHref}" target="_blank" rel="noopener">🗺️ 在 Google 地圖開啟</a>
+            <button class="sheet-item" type="button" data-sheet="pin">${item.pinned ? '📌 取消置頂' : '⭐ 置頂釘選'}</button>
+            <button class="sheet-item" type="button" data-sheet="edit">✏️ 編輯</button>
+            <button class="sheet-item" type="button" data-sheet="copy">📋 複製資訊</button>
+            <button class="sheet-item danger" type="button" data-sheet="delete">🗑️ 刪除</button>
+            <button class="sheet-item cancel" type="button" data-sheet="close">取消</button>
+        `;
+        actionSheet.classList.add('show');
+    }
+
+    function closeActionSheet() {
+        actionSheetId = null;
+        actionSheet.classList.remove('show');
+    }
+
+    function handleSheetClick(e) {
+        if (e.target === actionSheet) return closeActionSheet();
+        if (e.target.closest('a.sheet-item')) { setTimeout(closeActionSheet, 0); return; }
+        const act = e.target.getAttribute('data-sheet');
+        if (!act) return;
+        const id = actionSheetId;
+        closeActionSheet();
+        if (!id || act === 'close') return;
+        if (act === 'pin') togglePin(id);
+        if (act === 'edit') openEditModal(id);
+        if (act === 'copy') copyRecord(id);
+        if (act === 'delete') deleteRecord(id);
     }
 
     function nowTimeStr() {
@@ -954,7 +1049,7 @@
         // 已開啟排序時，再按一次直接關閉，不必重新定位
         if (sortByDistance) {
             sortByDistance = false;
-            sortDistBtn.textContent = '依距離排序';
+            sortDistBtn.textContent = '📍 距離排序';
             renderMainList();
             return;
         }
@@ -970,7 +1065,7 @@
             },
             () => {
                 sortDistBtn.disabled = false;
-                sortDistBtn.textContent = '依距離排序';
+                sortDistBtn.textContent = '📍 距離排序';
                 showToast('無法取得定位');
             },
             { enableHighAccuracy: true, timeout: 8000 }
@@ -1036,10 +1131,14 @@
         const encLng = encodeURIComponent(item.lng);
         const mapHref = valid ? `https://www.google.com/maps?q=${encLat},${encLng}` : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(item.address || item.note || '')}`;
         const navHref = valid ? `https://www.google.com/maps/dir/?api=1&destination=${encLat},${encLng}&travelmode=driving` : `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(item.address || item.note || '')}`;
-        const chkHtml = showCheckbox ? `<input type="checkbox" class="route-chk" data-id="${esc(item.id)}" ${selectedIds.has(item.id) ? 'checked' : ''} style="margin:0 2px 0 0;">` : '';
+        const chkHtml = (showCheckbox && selectMode) ? `<input type="checkbox" class="route-chk" data-id="${esc(item.id)}" ${selectedIds.has(item.id) ? 'checked' : ''} style="margin:0 2px 0 0;">` : '';
         const pinBadge = item.pinned ? '<span class="pill pin-pill">⭐置頂</span>' : '';
         const parkBadge = getParkingBadge(item);
-        const distBadge = distText ? ` · 距 ${distText}` : '';
+        const metaParts = [];
+        if (Number(item.accuracy) > 0) metaParts.push(`±${item.accuracy}m`);
+        if (distText) metaParts.push(`距 ${distText}`);
+        if (!valid) metaParts.push('無座標');
+        const metaText = metaParts.join(' · ');
 
         return `
             <div class="record-item">
@@ -1055,14 +1154,10 @@
                 </div>
                 <div class="record-address">${esc(item.address || '無地址資料')}</div>
                 <div class="record-bottom">
-                    <span class="record-coords">${esc(item.lat)}, ${esc(item.lng)} (±${esc(item.accuracy)}m${esc(distBadge)})</span>
+                    <span class="record-coords">${esc(metaText)}</span>
                     <div class="record-actions">
-                        <a class="nav-link" href="${navHref}" target="_blank" rel="noopener">導航</a>
-                        <a class="map-link" href="${mapHref}" target="_blank" rel="noopener">地圖</a>
-                        <button class="btn-warn btn-xs" type="button" data-action="pin" data-id="${esc(item.id)}">${item.pinned ? '取消' : '釘選'}</button>
-                        <button class="btn-outline btn-xs" type="button" data-action="edit" data-id="${esc(item.id)}">編輯</button>
-                        <button class="btn-outline btn-xs" type="button" data-action="copy" data-id="${esc(item.id)}">複製</button>
-                        <button class="btn-danger btn-xs" type="button" data-action="delete" data-id="${esc(item.id)}">刪除</button>
+                        <a class="nav-link" href="${navHref}" target="_blank" rel="noopener">🧭 導航</a>
+                        <button class="more-btn" type="button" data-action="more" data-id="${esc(item.id)}" aria-label="更多動作">⋯</button>
                     </div>
                 </div>
             </div>
