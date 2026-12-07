@@ -67,6 +67,10 @@
         .btn-outline { background: #f8fafc; border: 1px solid var(--border); color: var(--text); }
         .btn-xs { padding: 3px 6px; font-size: 0.72rem; border-radius: 5px; }
 
+        .preset-bar { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 6px; }
+        .preset-chip { background: #f1f5f9; border: 1px solid #cbd5e1; color: #334155; padding: 3px 7px; font-size: 0.72rem; border-radius: 999px; font-weight: 600; }
+        .preset-chip:active { background: #dbeafe; border-color: var(--primary); color: var(--primary); }
+
         .parking-box { display: none; background: #fffbeb; border: 1px solid #fde68a; border-radius: 6px; padding: 6px 8px; margin-bottom: 6px; }
         .parking-box.show { display: block; }
 
@@ -130,12 +134,12 @@
         <button class="tab-btn" type="button" data-page="page-tools">③ 補登與備份</button>
     </div>
 
-    <!-- 頁面 1：即時定位、地點搜尋加入備用導航、最近紀錄 -->
+    <!-- 頁面 1：即時定位、快捷預設名稱、地點搜尋加入備用導航、最近紀錄 -->
     <section id="page-record" class="page active">
         <div class="card">
             <div class="section-title">📍 紀錄目前位置</div>
             <div class="input-row">
-                <input type="text" id="noteInput" placeholder="備註／地點名稱（留空自動抓地標）">
+                <input type="text" id="noteInput" placeholder="名稱／備註（留空自動帶地標或路名）">
                 <select id="tagInput" style="max-width: 98px;">
                     <option value="日常">日常</option>
                     <option value="備用導航">備用導航</option>
@@ -143,6 +147,14 @@
                     <option value="行程">行程</option>
                     <option value="工作">工作</option>
                 </select>
+            </div>
+            <div class="preset-bar" id="quickPresetBar">
+                <button type="button" class="preset-chip" data-preset="住家" data-tag="日常">住家</button>
+                <button type="button" class="preset-chip" data-preset="公司" data-tag="工作">公司</button>
+                <button type="button" class="preset-chip" data-preset="路邊停車" data-tag="停車">路邊停車</button>
+                <button type="button" class="preset-chip" data-preset="地下停車場" data-tag="停車">地下停車場</button>
+                <button type="button" class="preset-chip" data-preset="客戶拜訪" data-tag="工作">客戶拜訪</button>
+                <button type="button" class="preset-chip" data-preset="集合點" data-tag="行程">集合點</button>
             </div>
             <div id="parkingBox" class="parking-box">
                 <div class="grid-2" style="margin-bottom: 0;">
@@ -246,7 +258,7 @@
         </div>
 
         <div class="card">
-            <div class="section-title">匯出備份與還原（支援 iOS 分享與文字貼上）</div>
+            <div class="section-title">匯出備份與還原（英文檔名 NticeLoc_日期時間_筆數）</div>
             <div class="grid-2">
                 <button id="exportCsvBtn" class="btn-success" type="button">📥 匯出 CSV</button>
                 <button id="exportJsonBtn" class="btn-primary" type="button">📥 匯出 JSON</button>
@@ -367,6 +379,18 @@
         parkingBox.classList.toggle('show', tagInput.value === '停車');
     });
 
+    // 快捷預設名稱按鈕點擊：自動帶入名稱並切換分類標籤
+    document.getElementById('quickPresetBar').addEventListener('click', e => {
+        const preset = e.target.getAttribute('data-preset');
+        const targetTag = e.target.getAttribute('data-tag');
+        if (!preset) return;
+        noteInput.value = preset;
+        if (targetTag) {
+            tagInput.value = targetTag;
+            parkingBox.classList.toggle('show', targetTag === '停車');
+        }
+    });
+
     document.querySelectorAll('.tab-btn').forEach(btn => {
         btn.addEventListener('click', () => {
             const targetId = btn.getAttribute('data-page');
@@ -461,7 +485,7 @@
         document.getElementById('totalBadge').textContent = `共 ${locations.length} 筆`;
         if (exportStatusMsg) {
             exportStatusMsg.textContent = locations.length
-                ? `目前共有 ${locations.length} 筆紀錄可匯出備份。`
+                ? `目前共有 ${locations.length} 筆紀錄可匯出（預設檔名：NticeLoc_${exportStampStr()}_${locations.length}items）。`
                 : '⚠️ 目前此瀏覽器分頁共有 0 筆紀錄（若在 iOS 加入主畫面或不同瀏覽器，資料不會共用）。';
         }
         updateSelectionButtons();
@@ -492,6 +516,30 @@
         const now = new Date();
         const pad = n => String(n).padStart(2, '0');
         return `${now.getFullYear()}/${pad(now.getMonth()+1)}/${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}`;
+    }
+
+    function exportStampStr() {
+        const d = new Date();
+        const pad = n => String(n).padStart(2, '0');
+        return `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}_${pad(d.getHours())}${pad(d.getMinutes())}`;
+    }
+
+    // 智慧自動命名規則：地標名稱 -> 鄉鎮+路名 -> 標籤_月/日 時:分
+    function buildSmartDefaultName(geo, tag) {
+        if (geo && geo.placeName && geo.placeName !== '未命名地點') {
+            return geo.placeName;
+        }
+        if (geo && geo.shortRoad) {
+            return geo.shortRoad;
+        }
+        const addr = (geo && geo.address) || '';
+        const cleaned = addr.replace(/^.*?(縣|市)/, '').replace(/\d+(?:[-之]\d+)?\s*號.*$/, '').trim();
+        if (cleaned && !cleaned.startsWith('（') && !cleaned.startsWith('無法')) {
+            return cleaned;
+        }
+        const d = new Date();
+        const pad = n => String(n).padStart(2, '0');
+        return `${tag || '日常'}_${pad(d.getMonth() + 1)}/${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
     }
 
     function formatTwAddress(addrObj, fallbackDisplay) {
@@ -639,12 +687,14 @@
             const data = await res.json();
             const addr = data.address || {};
             const address = formatTwAddress(addr, data.display_name);
+            const district = addr.town || addr.suburb || addr.district || addr.city_district || '';
             const road = addr.road || addr.pedestrian || addr.neighbourhood || '';
-            const placeName = data.name || addr.amenity || addr.shop || addr.building || road || '未命名地點';
-            return { address, placeName };
+            const shortRoad = [district, road].filter(Boolean).join('');
+            const placeName = data.name || addr.amenity || addr.shop || addr.building || '';
+            return { address, shortRoad, placeName };
         } catch (err) {
             clearTimeout(timer);
-            return { address: '（未取得地址，已保留座標）', placeName: '未命名地點' };
+            return { address: '（未取得地址，已保留座標）', shortRoad: '', placeName: '' };
         }
     }
 
@@ -667,12 +717,13 @@
                 const geo = await reverseGeocode(lat, lng);
                 const custom = noteInput.value.trim();
                 const tag = tagInput.value || '日常';
+                const finalNote = custom || buildSmartDefaultName(geo, tag);
                 const parkSlot = tag === '停車' ? document.getElementById('parkSlotInput').value.trim() : '';
                 const parkMins = tag === '停車' ? (parseInt(document.getElementById('parkMinsInput').value, 10) || 60) : 0;
 
                 locations.unshift({
                     id: `${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
-                    note: custom || geo.placeName,
+                    note: finalNote,
                     tag,
                     pinned: false,
                     parkSlot,
@@ -690,7 +741,7 @@
                 noteInput.value = '';
                 document.getElementById('parkSlotInput').value = '';
                 recordBtn.disabled = false;
-                statusMsg.textContent = `✅ 已紀錄（±${acc}m）`;
+                statusMsg.textContent = `✅ 已紀錄「${finalNote}」（±${acc}m）`;
             },
             err => {
                 recordBtn.disabled = false;
@@ -723,8 +774,9 @@
         msgEl.textContent = '🔍 已解析座標，正在查詢地址...';
 
         const geo = await reverseGeocode(lat, lng);
+        const manualTagVal = document.getElementById('manualTag').value || '備用導航';
         if (!document.getElementById('manualNote').value.trim()) {
-            document.getElementById('manualNote').value = geo.placeName;
+            document.getElementById('manualNote').value = buildSmartDefaultName(geo, manualTagVal);
         }
         if (!document.getElementById('manualAddress').value.trim()) {
             document.getElementById('manualAddress').value = geo.address;
@@ -746,16 +798,18 @@
         const lat = Number.isFinite(rawLat) ? rawLat.toFixed(6) : '0.000000';
         const lng = Number.isFinite(rawLng) ? rawLng.toFixed(6) : '0.000000';
         const tag = tagEl.value || '備用導航';
+        const addrText = addrEl.value.trim();
+        const fallbackNote = buildSmartDefaultName({ address: addrText }, tag);
 
         locations.unshift({
             id: `${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
-            note: noteEl.value.trim() || '手動補登地點',
+            note: noteEl.value.trim() || fallbackNote,
             tag,
             pinned: false,
             parkSlot: slotEl.value.trim(),
             parkStartMs: tag === '停車' ? Date.now() : 0,
             parkMins: tag === '停車' ? 60 : 0,
-            address: addrEl.value.trim() || '（手動補登）',
+            address: addrText || '（手動補登）',
             lat,
             lng,
             accuracy: 0,
@@ -999,7 +1053,7 @@
         const rawLat = parseFloat(document.getElementById('editLat').value.trim());
         const rawLng = parseFloat(document.getElementById('editLng').value.trim());
 
-        item.note = document.getElementById('editNote').value.trim() || '未命名地點';
+        item.note = document.getElementById('editNote').value.trim() || buildSmartDefaultName({ address: document.getElementById('editAddress').value.trim() }, newTag);
         item.tag = newTag;
         item.address = document.getElementById('editAddress').value.trim();
         item.parkSlot = document.getElementById('editSlot').value.trim();
@@ -1091,7 +1145,8 @@
             const q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
             return [q(x.timestamp), q(x.tag || '日常'), q(x.parkSlot || ''), q(x.note), q(x.address), x.lat, x.lng, x.accuracy, q(`https://www.google.com/maps?q=${x.lat},${x.lng}`)].join(',');
         });
-        await deliverExportFile('\uFEFF' + [headers, ...rows].join('\n'), `位置紀錄_${todayStr()}.csv`, 'text/csv;charset=utf-8;');
+        const fname = `NticeLoc_${exportStampStr()}_${locations.length}items.csv`;
+        await deliverExportFile('\uFEFF' + [headers, ...rows].join('\n'), fname, 'text/csv;charset=utf-8;');
     }
 
     async function exportJSON() {
@@ -1099,7 +1154,8 @@
             exportStatusMsg.textContent = '⚠️ 目前共有 0 筆紀錄，請先新增位置後再匯出。';
             return;
         }
-        await deliverExportFile(JSON.stringify(locations, null, 2), `位置備份_${todayStr()}.json`, 'application/json;charset=utf-8;');
+        const fname = `NticeLoc_${exportStampStr()}_${locations.length}items.json`;
+        await deliverExportFile(JSON.stringify(locations, null, 2), fname, 'application/json;charset=utf-8;');
     }
 
     function copyJSONText() {
@@ -1114,7 +1170,6 @@
         exportStatusMsg.textContent = `⏳ 正在產生 ${filename}...`;
         const blob = new Blob([content], { type: mime });
 
-        // 1. 優先在支援檔案分享的手機瀏覽器（含 iOS Safari / 主畫面模式）呼叫系統分享選單
         try {
             const file = new File([blob], filename, { type: mime.split(';')[0] });
             if (navigator.canShare && navigator.canShare({ files: [file] })) {
@@ -1130,10 +1185,8 @@
                 exportStatusMsg.textContent = '已取消分享。';
                 return;
             }
-            // 若系統分享不支援或失敗，繼續執行標準下載
         }
 
-        // 2. 標準瀏覽器下載備援
         try {
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
@@ -1185,14 +1238,6 @@
         } catch (err) {
             exportStatusMsg.textContent = '❌ JSON 格式不正確，請確認貼上的是完整的備份內容。';
         }
-    }
-
-    function downloadBlob(content, filename, mime) {
-        deliverExportFile(content, filename, mime);
-    }
-
-    function todayStr() {
-        return new Date().toISOString().slice(0, 10);
     }
 
     function saveData() {
