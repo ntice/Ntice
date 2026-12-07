@@ -10,26 +10,29 @@
     <script>
     (function () {
         window.__nticeBoot = false;
-        function bar(msg) {
+        var msgs = [];
+        function show() {
             var d = document.getElementById('bootErr');
             if (!d) {
                 d = document.createElement('div');
                 d.id = 'bootErr';
-                d.style.cssText = 'position:fixed;left:0;right:0;top:0;z-index:99999;background:#b91c1c;color:#fff;padding:8px 12px;font-size:13px;line-height:1.45;white-space:pre-wrap;word-break:break-all;cursor:pointer';
+                d.style.cssText = 'position:fixed;left:0;right:0;top:0;z-index:99999;background:#b91c1c;color:#fff;padding:8px 12px;font-size:13px;line-height:1.45;white-space:pre-wrap;word-break:break-all;cursor:pointer;max-height:60vh;overflow:auto';
                 d.onclick = function () { d.style.display = 'none'; };
                 (document.body || document.documentElement).appendChild(d);
             }
             d.style.display = 'block';
-            d.textContent = msg + '\n（點一下關閉）';
+            d.textContent = msgs.join('\n') + '\n瀏覽器：' + navigator.userAgent + '\n（點一下關閉）';
         }
         window.addEventListener('error', function (e) {
             if (!e || !e.message || e.message === 'Script error.') return;
-            bar('⚠️ 程式發生錯誤：' + e.message + (e.lineno ? '（第 ' + e.lineno + ' 行）' : ''));
+            msgs.push('⚠️ 程式錯誤：' + e.message + (e.lineno ? '（第 ' + e.lineno + ' 行）' : ''));
+            show();
         });
         window.addEventListener('load', function () {
             setTimeout(function () {
                 if (!window.__nticeBoot) {
-                    bar('⚠️ 主程式沒有啟動，所以按鈕都沒反應。常見原因：檔案上傳時被轉成其他編碼（請用 UTF-8）、網站空間自動壓縮／插入廣告程式碼、檔案內容不完整，或瀏覽器版本太舊。');
+                    msgs.push('⚠️ 主程式沒有啟動，所以按鈕都沒反應。可能原因：瀏覽器版本太舊、檔案編碼不是 UTF-8、檔案不完整，或網站空間改動了程式碼。');
+                    show();
                 }
             }, 1000);
         });
@@ -270,7 +273,7 @@
         #mapContainer { height: 240px; width: 100%; border-radius: 7px; border: 1px solid var(--border); z-index: 1; }
         .num-pin { background: var(--primary); color: #fff; border-radius: 50%; width: 24px; height: 24px; line-height: 20px; text-align: center; font-size: 0.75rem; font-weight: 700; border: 2px solid #fff; box-shadow: 0 1px 4px rgba(0,0,0,0.4); }
 
-        .modal-backdrop { display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55); z-index: 999; align-items: center; justify-content: center; padding: 12px; }
+        .modal-backdrop { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(15, 23, 42, 0.55); z-index: 999; align-items: center; justify-content: center; padding: 12px; }
         .modal-backdrop.show { display: flex; }
         .modal-card { background: var(--card); color: var(--text); width: 100%; max-width: 440px; border-radius: 10px; padding: 12px 14px; box-shadow: 0 10px 25px rgba(0,0,0,0.25); border: 1px solid var(--border); }
         .modal-title { font-size: 0.95rem; font-weight: 700; margin: 0 0 8px 0; color: var(--strong); }
@@ -758,7 +761,7 @@
     }
 
     function esc(s) {
-        return String(s ?? '').replace(/[&<>'"]/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;' }[c]));
+        return String((s == null ? '' : s)).replace(/[&<>'"]/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;' }[c]));
     }
 
     function pad2(n) { return String(n).padStart(2, '0'); }
@@ -835,18 +838,18 @@
             seen.add(id);
             out.push({
                 id,
-                note: String(x.note ?? ''),
+                note: String((x.note == null ? '' : x.note)),
                 tag: String(x.tag || '日常'),
                 pinned: !!x.pinned,
                 archived: !!x.archived,
-                parkSlot: String(x.parkSlot ?? ''),
+                parkSlot: String((x.parkSlot == null ? '' : x.parkSlot)),
                 parkStartMs: Number(x.parkStartMs) || 0,
                 parkMins: Number(x.parkMins) || 0,
-                address: String(x.address ?? ''),
-                lat: String(x.lat ?? '0.000000'),
-                lng: String(x.lng ?? '0.000000'),
+                address: String((x.address == null ? '' : x.address)),
+                lat: String((x.lat == null ? '0.000000' : x.lat)),
+                lng: String((x.lng == null ? '0.000000' : x.lng)),
                 accuracy: Number(x.accuracy) || 0,
-                timestamp: String(x.timestamp ?? '')
+                timestamp: String((x.timestamp == null ? '' : x.timestamp))
             });
         });
         return out;
@@ -1477,7 +1480,7 @@
         list.sort((a, b) => {
             const pinDiff = (b.item.pinned ? 1 : 0) - (a.item.pinned ? 1 : 0);
             if (pinDiff !== 0) return pinDiff;
-            if (sortMode === 'dist' && currentRefCoords) return (a.distMeters ?? Infinity) - (b.distMeters ?? Infinity);
+            if (sortMode === 'dist' && currentRefCoords) return ((a.distMeters == null ? Infinity : a.distMeters)) - ((b.distMeters == null ? Infinity : b.distMeters));
             if (sortMode === 'old') return b.idx - a.idx;
             if (sortMode === 'name') return String(a.item.note || '').localeCompare(String(b.item.note || ''), 'zh-Hant');
             return a.idx - b.idx;
@@ -1987,7 +1990,7 @@
     }
 
     function csvCell(v) {
-        let s = String(v ?? '');
+        let s = String((v == null ? '' : v));
         if (/^[=+\-@]/.test(s) && !/^-?\d+(\.\d+)?$/.test(s)) s = "'" + s;
         return '"' + s.replace(/"/g, '""') + '"';
     }
@@ -2128,7 +2131,7 @@
             rows[r].forEach((v, i) => {
                 const key = cols[i];
                 if (!key) return;
-                let val = String(v ?? '').trim();
+                let val = String((v == null ? '' : v)).trim();
                 if (/^'[=+\-@]/.test(val)) val = val.slice(1);
                 o[key] = val;
             });
@@ -2164,15 +2167,4 @@
         let added = 0;
         if (merge) {
             const ids = new Set(locations.map(x => x.id));
-            const sigs = new Set(locations.map(recSig));
-            const extra = parsed.filter(x => !ids.has(x.id) && !sigs.has(recSig(x)));
-            locations = [...extra, ...locations];
-            added = extra.length;
-        } else {
-            locations = parsed;
-            added = parsed.length;
-        }
-        selectedIds.clear();
-        ensureTagsFromRecords();
-        saveData();
-        
+            const sigs = new Set(locations
