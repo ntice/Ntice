@@ -2,7 +2,7 @@
 <html lang="zh-TW">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>位置紀錄多頁整合工作台</title>
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
     <style>
@@ -17,8 +17,8 @@
             --muted: #64748b;
             --border: #e2e8f0;
         }
-        * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-        body { background: var(--bg); color: var(--text); margin: 0; padding: 8px; display: flex; justify-content: center; }
+        * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
+        body { background: var(--bg); color: var(--text); margin: 0; padding: 8px 8px calc(16px + env(safe-area-inset-bottom, 0px)); display: flex; justify-content: center; min-height: 100dvh; }
         .container { width: 100%; max-width: 700px; }
 
         .top-bar { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
@@ -26,51 +26,57 @@
         .count-badge { font-size: 0.74rem; color: var(--muted); background: #e2e8f0; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
 
         .nav-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; background: #e2e8f0; padding: 3px; border-radius: 8px; margin-bottom: 8px; }
-        .tab-btn { border: none; background: transparent; color: var(--text); padding: 6px 4px; border-radius: 6px; font-size: 0.82rem; font-weight: 600; cursor: pointer; white-space: nowrap; }
+        .tab-btn { border: none; background: transparent; color: var(--text); padding: 7px 4px; border-radius: 6px; font-size: 0.82rem; font-weight: 600; cursor: pointer; white-space: nowrap; }
         .tab-btn.active { background: var(--card); color: var(--primary); box-shadow: 0 1px 2px rgba(0,0,0,0.08); }
 
         .page { display: none; }
         .page.active { display: block; }
 
-        .card { background: var(--card); border-radius: 9px; padding: 9px 11px; margin-bottom: 8px; border: 1px solid var(--border); }
-        .section-title { font-size: 0.84rem; font-weight: 700; margin: 0 0 6px 0; color: #0f172a; }
+        .card { background: var(--card); border-radius: 9px; padding: 10px 11px; margin-bottom: 8px; border: 1px solid var(--border); }
+        .section-title { font-size: 0.85rem; font-weight: 700; margin: 0 0 7px 0; color: #0f172a; }
 
         .input-row { display: flex; gap: 6px; margin-bottom: 6px; align-items: center; }
         .input-row:last-child { margin-bottom: 0; }
         .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 6px; }
         .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; margin-bottom: 6px; }
 
+        /* 手機瀏覽器輸入框字體設為 16px 避免 iOS Safari 自動放大頁面 */
         input[type="text"], input[type="number"], select, textarea {
             padding: 7px 9px;
             border: 1px solid var(--border);
             border-radius: 6px;
-            font-size: 0.84rem;
+            font-size: 16px;
             width: 100%;
             min-width: 0;
             background: #fff;
+            color: var(--text);
         }
+        @media (min-width: 600px) {
+            input[type="text"], input[type="number"], select, textarea { font-size: 0.86rem; }
+        }
+
         button {
-            padding: 7px 10px;
+            padding: 8px 10px;
             border: none;
             border-radius: 6px;
-            font-size: 0.8rem;
+            font-size: 0.82rem;
             font-weight: 600;
             cursor: pointer;
             white-space: nowrap;
+            touch-action: manipulation;
         }
         button:disabled { opacity: 0.5; cursor: not-allowed; }
         .btn-primary { background: var(--primary); color: #fff; flex-shrink: 0; }
         .btn-success { background: var(--success); color: #fff; }
-        .btn-warn { background: #fef3c7; color: #92400e; }
+        .btn-warn { background: #fef3c7; color: #92400e; border: 1px solid #fde68a; }
         .btn-danger { background: #fee2e2; color: var(--danger); }
         .btn-danger-solid { background: var(--danger); color: #fff; }
         .btn-outline { background: #f8fafc; border: 1px solid var(--border); color: var(--text); }
-        .btn-xs { padding: 3px 6px; font-size: 0.72rem; border-radius: 5px; }
+        .btn-xs { padding: 4px 7px; font-size: 0.74rem; border-radius: 5px; }
 
-        .preset-bar { display: flex; flex-wrap: nowrap; overflow-x: auto; gap: 4px; margin-bottom: 6px; padding-bottom: 2px; scrollbar-width: none; }
+        .preset-bar { display: flex; flex-wrap: nowrap; overflow-x: auto; gap: 5px; margin-bottom: 6px; padding-bottom: 3px; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
         .preset-bar::-webkit-scrollbar { display: none; }
-        .preset-chip { flex-shrink: 0; white-space: nowrap; }
-        .preset-chip { background: #f1f5f9; border: 1px solid #cbd5e1; color: #334155; padding: 3px 7px; font-size: 0.72rem; border-radius: 999px; font-weight: 600; }
+        .preset-chip { flex-shrink: 0; white-space: nowrap; background: #f1f5f9; border: 1px solid #cbd5e1; color: #334155; padding: 4px 8px; font-size: 0.74rem; border-radius: 999px; font-weight: 600; }
         .preset-chip:active { background: #dbeafe; border-color: var(--primary); color: var(--primary); }
 
         .parking-box { display: none; background: #fffbeb; border: 1px solid #fde68a; border-radius: 6px; padding: 6px 8px; margin-bottom: 6px; }
@@ -81,83 +87,91 @@
         .place-candidate { display: flex; justify-content: space-between; align-items: center; gap: 6px; padding: 6px 0; border-bottom: 1px dashed var(--border); }
         .place-candidate:last-child { border-bottom: none; padding-bottom: 2px; }
         .place-info { min-width: 0; flex: 1; }
-        .place-name { font-size: 0.85rem; font-weight: 700; color: #0f172a; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-        .place-sub { font-size: 0.74rem; color: var(--muted); line-height: 1.25; }
+        .place-name { font-size: 0.86rem; font-weight: 700; color: #0f172a; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .place-sub { font-size: 0.74rem; color: var(--muted); line-height: 1.3; }
         .place-btns { display: flex; gap: 4px; flex-shrink: 0; }
 
-        .status { margin-top: 5px; font-size: 0.76rem; color: var(--muted); text-align: center; }
-        .help-text { font-size: 0.74rem; color: var(--muted); line-height: 1.35; margin-top: 4px; }
-        .export-msg { font-size: 0.76rem; color: #0f172a; background: #f8fafc; border: 1px solid var(--border); border-radius: 6px; padding: 6px 8px; margin-top: 6px; line-height: 1.35; }
+        .status { margin-top: 6px; font-size: 0.78rem; color: var(--muted); text-align: center; }
+        .help-text { font-size: 0.75rem; color: var(--muted); line-height: 1.4; margin-top: 4px; }
+        .export-msg { font-size: 0.78rem; color: #0f172a; background: #f8fafc; border: 1px solid var(--border); border-radius: 6px; padding: 7px 9px; margin-top: 6px; line-height: 1.4; }
 
         .export-fallback { display: none; margin-top: 6px; background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 6px; padding: 7px 8px; }
         .export-fallback.show { display: block; }
         .export-fallback .fb-title { font-size: 0.76rem; font-weight: 700; color: #1e3a8a; margin-bottom: 5px; line-height: 1.35; }
         .export-fallback .fb-actions { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 6px; }
         .export-fallback a.fb-link { text-decoration: none; background: var(--primary); color: #fff; padding: 6px 10px; border-radius: 6px; font-size: 0.78rem; font-weight: 600; }
-        .export-fallback textarea { font-family: monospace; font-size: 0.7rem; }
+        .export-fallback textarea { font-family: monospace; font-size: 0.72rem; }
 
-        .record-item { border-bottom: 1px solid var(--border); padding: 7px 0; display: flex; flex-direction: column; gap: 2px; }
+        .record-item { border-bottom: 1px solid var(--border); padding: 8px 0; display: flex; flex-direction: column; gap: 3px; }
         .record-item:first-child { padding-top: 2px; }
         .record-item:last-child { border-bottom: none; padding-bottom: 2px; }
+        .record-item.is-archived { opacity: 0.78; background: #f8fafc; padding: 8px 6px; border-radius: 6px; margin-bottom: 4px; }
         .record-top { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; }
-        .record-title-wrap { display: flex; align-items: center; gap: 4px; min-width: 0; }
-        .record-title { font-weight: 700; font-size: 0.9rem; color: #0f172a; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-        .pill { font-size: 0.68rem; padding: 1px 5px; border-radius: 4px; font-weight: 600; flex-shrink: 0; }
+        .record-title-wrap { display: flex; align-items: center; gap: 4px; min-width: 0; flex-wrap: wrap; }
+        .record-title { font-weight: 700; font-size: 0.92rem; color: #0f172a; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+        .pill { font-size: 0.68rem; padding: 1px 6px; border-radius: 4px; font-weight: 600; flex-shrink: 0; }
         .tag-pill { background: #eff6ff; color: var(--primary); }
         .tag-nav { background: #f3e8ff; color: #7e22ce; }
+        .tag-custom { background: #ecfdf5; color: #047857; }
         .pin-pill { background: #fef3c7; color: #b45309; font-weight: 700; }
+        .arch-pill { background: #e2e8f0; color: #475569; }
         .park-pill { background: #dcfce7; color: #166534; }
         .park-over { background: #fee2e2; color: #b91c1c; }
         .record-time { font-size: 0.71rem; color: #94a3b8; white-space: nowrap; flex-shrink: 0; }
-        .record-address { font-size: 0.79rem; color: #334155; line-height: 1.25; }
+        .record-address { font-size: 0.8rem; color: #334155; line-height: 1.3; word-break: break-word; }
         .record-bottom { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-top: 2px; flex-wrap: wrap; }
-        .record-coords { font-family: monospace; font-size: 0.72rem; color: var(--muted); }
-        .record-actions { display: flex; gap: 3px; align-items: center; flex-wrap: wrap; }
-        .empty-state { text-align: center; color: #94a3b8; padding: 16px 0; font-size: 0.82rem; }
-        a.map-link, a.nav-link { text-decoration: none; padding: 3px 6px; border-radius: 5px; font-size: 0.72rem; font-weight: 600; white-space: nowrap; }
-        a.map-link { background: #e0f2fe; color: #0369a1; }
-        a.nav-link { background: #dcfce7; color: #15803d; }
+        .record-coords { font-size: 0.73rem; color: var(--muted); }
+        .record-actions { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+        .empty-state { text-align: center; color: #94a3b8; padding: 18px 0; font-size: 0.84rem; }
+        a.nav-link { text-decoration: none; padding: 4px 8px; border-radius: 5px; font-size: 0.75rem; font-weight: 600; white-space: nowrap; background: #dcfce7; color: #15803d; }
 
         #mapPanel { display: none; margin-top: 6px; }
         #mapPanel.show { display: block; }
         #mapContainer { height: 240px; width: 100%; border-radius: 7px; border: 1px solid var(--border); z-index: 1; }
 
-        .modal-backdrop { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(15, 23, 42, 0.5); z-index: 999; align-items: center; justify-content: center; padding: 12px; }
+        .modal-backdrop { display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.5); z-index: 999; align-items: center; justify-content: center; padding: 12px; }
         .modal-backdrop.show { display: flex; }
-        .modal-card { background: #fff; width: 100%; max-width: 440px; border-radius: 10px; padding: 12px 14px; box-shadow: 0 10px 25px rgba(0,0,0,0.2); border: 1px solid var(--border); }
-        .modal-title { font-size: 0.95rem; font-weight: 700; margin: 0 0 8px 0; }
-        .field-label { font-size: 0.74rem; color: var(--muted); margin-bottom: 2px; display: block; }
-        .field-box { margin-bottom: 6px; }
+        .modal-card { background: #fff; width: 100%; max-width: 440px; border-radius: 10px; padding: 14px; box-shadow: 0 10px 25px rgba(0,0,0,0.2); border: 1px solid var(--border); max-height: 90dvh; overflow-y: auto; }
+        .modal-title { font-size: 0.96rem; font-weight: 700; margin: 0 0 8px 0; }
+        .field-label { font-size: 0.75rem; color: var(--muted); margin-bottom: 3px; display: block; }
+        .field-box { margin-bottom: 8px; }
 
-        #toast { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); background: rgba(15,23,42,0.92); color: #fff; padding: 8px 14px; border-radius: 999px; font-size: 0.8rem; z-index: 2000; opacity: 0; pointer-events: none; transition: opacity .2s; max-width: 90%; text-align: center; }
+        #toast { display: flex; align-items: center; justify-content: center; gap: 10px; position: fixed; left: 50%; bottom: calc(22px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); background: rgba(15,23,42,0.94); color: #fff; padding: 9px 15px; border-radius: 999px; font-size: 0.82rem; z-index: 2000; opacity: 0; pointer-events: none; transition: opacity .2s; max-width: 92%; text-align: center; box-shadow: 0 4px 12px rgba(0,0,0,0.25); }
         #toast.show { opacity: 1; }
-        body.selecting #toast { bottom: 80px; }
-        .tag-chip { flex-shrink: 0; background: #f1f5f9; border: 1px solid #cbd5e1; color: #334155; padding: 3px 9px; font-size: 0.74rem; border-radius: 999px; font-weight: 600; }
+        #toast.has-action { pointer-events: auto; }
+        #toast button { background: #3b82f6; color: #fff; padding: 4px 11px; border-radius: 999px; font-size: 0.78rem; }
+        .banner { display: none; align-items: center; justify-content: space-between; gap: 8px; background: #fffbeb; border: 1px solid #fde68a; color: #92400e; border-radius: 8px; padding: 8px 10px; margin-bottom: 8px; font-size: 0.78rem; line-height: 1.35; }
+        .banner.show { display: flex; }
+        .banner-btns { display: flex; gap: 5px; flex-shrink: 0; }
+        body.selecting #toast { bottom: calc(80px + env(safe-area-inset-bottom, 0px)); }
+        .tag-chip { flex-shrink: 0; background: #f1f5f9; border: 1px solid #cbd5e1; color: #334155; padding: 4px 10px; font-size: 0.75rem; border-radius: 999px; font-weight: 600; }
         .tag-chip.active { background: var(--primary); border-color: var(--primary); color: #fff; }
+        .tag-chip.arch-chip.active { background: #475569; border-color: #475569; }
         .load-more { width: 100%; margin-top: 8px; padding: 9px; }
-        .list-end { text-align: center; font-size: 0.72rem; color: #94a3b8; margin-top: 8px; }
+        .list-end { text-align: center; font-size: 0.73rem; color: #94a3b8; margin-top: 8px; }
         .num-pin { background: var(--primary); color: #fff; border-radius: 50%; width: 24px; height: 24px; line-height: 20px; text-align: center; font-size: 0.75rem; font-weight: 700; border: 2px solid #fff; box-shadow: 0 1px 4px rgba(0,0,0,0.4); }
 
-        /* 精簡列表：每筆只留「導航」＋「⋯」，其他動作收進底部選單 */
-        .record-actions { gap: 6px; }
-        .more-btn { padding: 3px 11px; font-size: 0.95rem; line-height: 1; background: #f1f5f9; border: 1px solid var(--border); color: var(--text); }
-        .record-coords { font-family: inherit; font-size: 0.72rem; }
+        .more-btn { padding: 4px 12px; font-size: 0.95rem; line-height: 1; background: #f1f5f9; border: 1px solid var(--border); color: var(--text); }
 
         /* 選取模式的底部操作列 */
-        .select-bar { display: none; position: fixed; left: 0; right: 0; bottom: 0; background: #fff; border-top: 1px solid var(--border); box-shadow: 0 -4px 12px rgba(0,0,0,0.08); padding: 8px 12px calc(8px + env(safe-area-inset-bottom, 0px)); z-index: 900; align-items: center; gap: 8px; justify-content: flex-end; }
+        .select-bar { display: none; position: fixed; left: 0; right: 0; bottom: 0; background: #fff; border-top: 1px solid var(--border); box-shadow: 0 -4px 12px rgba(0,0,0,0.08); padding: 8px 12px calc(8px + env(safe-area-inset-bottom, 0px)); z-index: 900; align-items: center; gap: 6px; justify-content: flex-end; flex-wrap: wrap; }
         .select-bar.show { display: flex; }
         .select-bar .sel-all { font-size: 0.78rem; display: flex; align-items: center; gap: 4px; margin-right: auto; cursor: pointer; }
-        .select-bar button { padding: 7px 11px; font-size: 0.78rem; }
-        body.selecting { padding-bottom: 68px; }
+        .select-bar button { padding: 7px 10px; font-size: 0.78rem; }
+        body.selecting { padding-bottom: calc(74px + env(safe-area-inset-bottom, 0px)); }
 
         /* 單筆動作的底部選單 */
         .sheet-backdrop { align-items: flex-end; padding: 0; }
-        .sheet-card { background: #fff; width: 100%; max-width: 700px; border-radius: 14px 14px 0 0; padding: 12px 14px calc(12px + env(safe-area-inset-bottom, 0px)); }
-        .sheet-title { font-weight: 700; font-size: 0.95rem; color: #0f172a; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-        .sheet-sub { font-family: monospace; font-size: 0.72rem; color: var(--muted); margin: 2px 0 10px; word-break: break-all; }
+        .sheet-card { background: #fff; width: 100%; max-width: 700px; border-radius: 14px 14px 0 0; padding: 14px 14px calc(14px + env(safe-area-inset-bottom, 0px)); max-height: 85dvh; overflow-y: auto; }
+        .sheet-title { font-weight: 700; font-size: 0.96rem; color: #0f172a; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .sheet-sub { font-family: monospace; font-size: 0.73rem; color: var(--muted); margin: 2px 0 10px; word-break: break-all; }
         .sheet-item { display: block; width: 100%; text-align: left; background: #f8fafc; border: 1px solid var(--border); color: var(--text); padding: 11px 12px; border-radius: 8px; font-size: 0.9rem; font-weight: 600; margin-bottom: 6px; text-decoration: none; white-space: normal; }
         .sheet-item.danger { color: var(--danger); background: #fef2f2; border-color: #fecaca; }
         .sheet-item.cancel { text-align: center; color: var(--muted); margin-bottom: 0; }
+
+        /* 重複合併預覽清單 */
+        .dup-group { border: 1px solid var(--border); border-radius: 7px; padding: 8px; margin-bottom: 8px; background: #f8fafc; font-size: 0.8rem; }
+        .dup-group-title { font-weight: 700; color: var(--primary); margin-bottom: 4px; }
     </style>
 </head>
 <body>
@@ -165,6 +179,14 @@
     <div class="top-bar">
         <h1>📍 位置紀錄工作台</h1>
         <span id="totalBadge" class="count-badge">共 0 筆</span>
+    </div>
+
+    <div id="backupBanner" class="banner">
+        <span id="bannerText"></span>
+        <span class="banner-btns">
+            <button id="bannerBackupBtn" class="btn-primary btn-xs" type="button">立即備份</button>
+            <button id="bannerSnoozeBtn" class="btn-outline btn-xs" type="button">明天再說</button>
+        </span>
     </div>
 
     <div class="nav-tabs" role="tablist">
@@ -179,13 +201,17 @@
             <div class="section-title">📍 紀錄目前位置</div>
             <div class="input-row">
                 <input type="text" id="noteInput" placeholder="名稱／備註（留空自動帶地標或路名）">
-                <select id="tagInput" style="max-width: 98px;">
+                <select id="tagInput" style="max-width: 112px;">
                     <option value="日常">日常</option>
                     <option value="備用導航">備用導航</option>
                     <option value="停車">停車</option>
                     <option value="行程">行程</option>
                     <option value="工作">工作</option>
+                    <option value="__CUSTOM__">＋自訂標籤</option>
                 </select>
+            </div>
+            <div id="customTagBox" class="input-row" style="display: none;">
+                <input type="text" id="customTagInput" placeholder="輸入自訂標籤名稱（例如：美食、露營、客戶）" maxlength="16">
             </div>
             <div class="preset-bar" id="quickPresetBar">
                 <button type="button" class="preset-chip" data-preset="住家" data-tag="日常">住家</button>
@@ -218,7 +244,7 @@
         </div>
 
         <div class="card">
-            <div class="section-title">最近 5 筆紀錄</div>
+            <div class="section-title">最近 5 筆活躍紀錄</div>
             <div id="recentList"></div>
         </div>
     </section>
@@ -227,7 +253,7 @@
     <section id="page-list" class="page">
         <div class="card">
             <div class="input-row">
-                <input type="text" id="searchInput" placeholder="搜尋名稱、車格、地址或時間...">
+                <input type="text" id="searchInput" placeholder="搜尋名稱、標籤、車格、地址...">
                 <select id="sortSelect" style="max-width: 108px;">
                     <option value="new">最新優先</option>
                     <option value="old">最舊優先</option>
@@ -265,13 +291,8 @@
             </div>
             <div class="grid-2">
                 <input type="text" id="manualNote" placeholder="地點名稱／備註">
-                <select id="manualTag">
-                    <option value="備用導航">備用導航</option>
-                    <option value="日常">日常</option>
-                    <option value="停車">停車</option>
-                    <option value="行程">行程</option>
-                    <option value="工作">工作</option>
-                </select>
+                <input type="text" id="manualTag" list="tagSuggestions" value="備用導航" placeholder="選擇或輸入自訂標籤">
+                <datalist id="tagSuggestions"></datalist>
             </div>
             <div class="input-row">
                 <input type="text" id="manualAddress" placeholder="地址（可選填，解析後自動帶入）">
@@ -284,23 +305,34 @@
             <div class="input-row">
                 <button id="addManualBtn" class="btn-primary" style="width: 100%;" type="button">➕ 新增補登紀錄</button>
             </div>
-            <div id="manualStatus" class="help-text">可先貼上座標或地圖連結按「解析」，也可直接手動輸入存檔。</div>
+            <div id="manualStatus" class="help-text">標籤欄位可直接輸入任何自訂分類名稱。</div>
+        </div>
+
+        <div class="card">
+            <div class="section-title">🧹 資料整理與重複地點合併</div>
+            <div class="help-text" style="margin-top: 0; margin-bottom: 8px;">自動掃描座標相近（約 30 公尺內）或名稱／地址相同的紀錄，整併標籤與備註並保留最新時間。</div>
+            <button id="scanDupBtn" class="btn-warn" style="width: 100%;" type="button">🔍 掃描並合併重複地點</button>
         </div>
 
         <div class="card">
             <div class="section-title">匯出備份與還原（檔名 NticeLoc_日期時間_筆數）</div>
+            <div id="backupInfo" class="help-text" style="margin: 0 0 8px;"></div>
             <div class="grid-2">
                 <button id="exportCsvBtn" class="btn-success" type="button">📥 匯出 CSV</button>
                 <button id="exportJsonBtn" class="btn-primary" type="button">📥 匯出 JSON</button>
             </div>
-            <div class="grid-2" style="margin-bottom: 0;">
-                <button id="copyJsonBtn" class="btn-outline" type="button">📋 複製 JSON 文字</button>
+            <div class="grid-2">
+                <button id="importCsvBtn" class="btn-outline" type="button">📤 匯入 CSV 檔案</button>
                 <button id="importJsonBtn" class="btn-outline" type="button">📤 匯入 JSON 檔案</button>
+                <input type="file" id="csvFileInput" accept=".csv,text/csv,text/plain" style="display:none;">
                 <input type="file" id="jsonFileInput" accept=".json,application/json,text/plain" style="display:none;">
+            </div>
+            <div class="input-row" style="margin-bottom: 0;">
+                <button id="copyJsonBtn" class="btn-outline" style="width: 100%;" type="button">📋 複製 JSON 備份文字</button>
             </div>
             <div id="exportStatusMsg" class="export-msg">目前共有 0 筆可匯出資料。</div>
 
-            <!-- 匯出備援區：下載沒反應時可再試、分享或直接複製文字 -->
+            <!-- 匯出備援區 -->
             <div id="exportFallback" class="export-fallback">
                 <div class="fb-title" id="fbTitle">備援選項</div>
                 <div class="fb-actions">
@@ -316,7 +348,7 @@
                     <textarea id="pasteJsonInput" rows="2" placeholder="若是用複製文字備份，可在此貼上 JSON 文字還原..."></textarea>
                 </div>
                 <button id="importTextBtn" class="btn-outline btn-xs" style="width: 100%;" type="button">貼上 JSON 文字還原</button>
-                <button id="clearBtn" class="btn-danger btn-xs" style="width: 100%; margin-top: 10px;" type="button">🗑️ 清空全部紀錄（無法復原）</button>
+                <button id="clearBtn" class="btn-danger btn-xs" style="width: 100%; margin-top: 10px;" type="button">🗑️ 清空全部紀錄（8 秒內可復原）</button>
             </div>
         </div>
     </section>
@@ -324,7 +356,8 @@
 
 <div id="selectBar" class="select-bar">
     <label class="sel-all"><input type="checkbox" id="selectAllChk"> 全選</label>
-    <button id="routeBtn" class="btn-success" type="button">串聯路線(0)</button>
+    <button id="routeBtn" class="btn-success" type="button">路線(0)</button>
+    <button id="batchArchiveBtn" class="btn-outline" type="button" disabled>封存(0)</button>
     <button id="batchDelBtn" class="btn-danger-solid" type="button" disabled>刪除(0)</button>
     <button id="exitSelectBtn" class="btn-outline" type="button">完成</button>
 </div>
@@ -333,7 +366,7 @@
     <div class="sheet-card" id="sheetBody"></div>
 </div>
 
-<div id="toast"></div>
+<div id="toast"><span id="toastText"></span><button id="toastAction" type="button" style="display:none;"></button></div>
 
 <!-- 維護編輯視窗 -->
 <div id="editModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="editModalTitle">
@@ -345,14 +378,8 @@
                 <input type="text" id="editNote">
             </div>
             <div class="field-box" style="margin-bottom:0;">
-                <label class="field-label" for="editTag">分類標籤</label>
-                <select id="editTag">
-                    <option value="日常">日常</option>
-                    <option value="備用導航">備用導航</option>
-                    <option value="停車">停車</option>
-                    <option value="行程">行程</option>
-                    <option value="工作">工作</option>
-                </select>
+                <label class="field-label" for="editTag">分類標籤（可自訂輸入）</label>
+                <input type="text" id="editTag" list="tagSuggestions" maxlength="16">
             </div>
         </div>
         <div class="field-box">
@@ -379,9 +406,12 @@
                 <input type="text" id="editLng">
             </div>
         </div>
-        <div class="field-box">
-            <label style="font-size: 0.76rem; display: flex; align-items: center; gap: 5px; cursor: pointer;">
-                <input type="checkbox" id="resetParkTimerChk"> 停車計時從「現在」重新開始
+        <div class="field-box" style="display:flex; gap:14px; flex-wrap:wrap; margin-top:4px;">
+            <label style="font-size: 0.78rem; display: flex; align-items: center; gap: 5px; cursor: pointer;">
+                <input type="checkbox" id="resetParkTimerChk"> 停車計時重設
+            </label>
+            <label style="font-size: 0.78rem; display: flex; align-items: center; gap: 5px; cursor: pointer;">
+                <input type="checkbox" id="editArchivedChk"> 封存此地點
             </label>
         </div>
         <div class="input-row" style="justify-content: flex-end; margin-top: 8px;">
@@ -391,14 +421,27 @@
     </div>
 </div>
 
+<!-- 重複地點合併視窗 -->
+<div id="dupModal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-card">
+        <div class="modal-title">🧹 發現重複地點群組</div>
+        <div id="dupListBody" style="max-height: 55dvh; overflow-y: auto; margin-bottom: 10px;"></div>
+        <div class="input-row" style="justify-content: flex-end;">
+            <button id="cancelDupBtn" class="btn-outline" type="button">取消</button>
+            <button id="confirmDupBtn" class="btn-primary" type="button">全部合併（可復原）</button>
+        </div>
+    </div>
+</div>
+
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 <script>
 (function() {
     const STORAGE_KEY = 'saved_locations_v2';
+    const BASE_TAGS = ['日常', '備用導航', '停車', '行程', '工作'];
     let locations = [];
     let currentRefCoords = null;
     let sortMode = 'new';
-    let activeTag = 'ALL';
+    let activeTag = 'ALL'; // 'ALL' | 'ARCHIVED' | 標籤名
     const PAGE_SIZE = 30;
     let pageLimit = PAGE_SIZE;
     let searchTimer = null;
@@ -411,11 +454,18 @@
     let actionSheetId = null;
     let currentFilteredIds = [];
     let lastSearchCandidates = [];
+    let pendingDupGroups = [];
     let leafletMap = null;
     let mapLayerGroup = null;
-    let lastExport = null;   // { blob, filename, content, type }
+    let lastExport = null;
     let lastBlobUrl = null;
     let toastTimer = null;
+    let toastActionFn = null;
+    const SETTINGS_KEY = 'ntice_settings_v1';
+    const BACKUP_DAYS = 7;
+    const BACKUP_CHANGES = 20;
+    let settings = loadSettings();
+    persistSettings();
 
     try {
         locations = normalizeRecords(JSON.parse(localStorage.getItem(STORAGE_KEY) || localStorage.getItem('saved_locations_v1') || '[]') || []);
@@ -424,6 +474,8 @@
     }
 
     const tagInput = document.getElementById('tagInput');
+    const customTagBox = document.getElementById('customTagBox');
+    const customTagInput = document.getElementById('customTagInput');
     const parkingBox = document.getElementById('parkingBox');
     const recordBtn = document.getElementById('recordBtn');
     const noteInput = document.getElementById('noteInput');
@@ -437,11 +489,13 @@
     const tagChips = document.getElementById('tagChips');
     const loadMoreBox = document.getElementById('loadMoreBox');
     const routeBtn = document.getElementById('routeBtn');
+    const batchArchiveBtn = document.getElementById('batchArchiveBtn');
     const batchDelBtn = document.getElementById('batchDelBtn');
     const selectAllChk = document.getElementById('selectAllChk');
     const toggleMapBtn = document.getElementById('toggleMapBtn');
     const mapPanel = document.getElementById('mapPanel');
     const editModal = document.getElementById('editModal');
+    const dupModal = document.getElementById('dupModal');
     const exportStatusMsg = document.getElementById('exportStatusMsg');
     const selectBar = document.getElementById('selectBar');
     const selectModeBtn = document.getElementById('selectModeBtn');
@@ -452,9 +506,32 @@
     const fbTitle = document.getElementById('fbTitle');
     const fbText = document.getElementById('fbText');
 
-    tagInput.addEventListener('change', () => {
-        parkingBox.classList.toggle('show', tagInput.value === '停車');
-    });
+    function syncRecordTagUI() {
+        const val = tagInput.value;
+        parkingBox.classList.toggle('show', val === '停車');
+        customTagBox.style.display = val === '__CUSTOM__' ? 'flex' : 'none';
+        if (val === '__CUSTOM__') customTagInput.focus();
+    }
+    tagInput.addEventListener('change', syncRecordTagUI);
+
+    function getAllKnownTags() {
+        const set = new Set(BASE_TAGS);
+        locations.forEach(x => { if (x.tag) set.add(x.tag); });
+        return Array.from(set);
+    }
+
+    function syncTagSelectsAndDatalist() {
+        const allTags = getAllKnownTags();
+        const curVal = tagInput.value;
+        tagInput.innerHTML = allTags.map(t => `<option value="${esc(t)}">${esc(t)}</option>`).join('') +
+            '<option value="__CUSTOM__">＋自訂標籤</option>';
+        if (allTags.includes(curVal) || curVal === '__CUSTOM__') tagInput.value = curVal;
+
+        const dl = document.getElementById('tagSuggestions');
+        if (dl) {
+            dl.innerHTML = allTags.map(t => `<option value="${esc(t)}">`).join('');
+        }
+    }
 
     document.getElementById('quickPresetBar').addEventListener('click', e => {
         const preset = e.target.getAttribute('data-preset');
@@ -463,7 +540,7 @@
         noteInput.value = preset;
         if (targetTag) {
             tagInput.value = targetTag;
-            parkingBox.classList.toggle('show', targetTag === '停車');
+            syncRecordTagUI();
         }
     });
 
@@ -477,6 +554,25 @@
             if (targetId !== 'page-list' && selectMode) setSelectMode(false);
             refreshViews();
         });
+    });
+
+    document.getElementById('toastAction').addEventListener('click', () => {
+        const fn = toastActionFn;
+        toastActionFn = null;
+        const t = document.getElementById('toast');
+        t.classList.remove('show');
+        t.classList.remove('has-action');
+        if (fn) fn();
+    });
+    document.getElementById('bannerBackupBtn').addEventListener('click', () => {
+        const tab = document.querySelector('[data-page="page-tools"]');
+        if (tab) tab.click();
+        exportJSON();
+    });
+    document.getElementById('bannerSnoozeBtn').addEventListener('click', () => {
+        settings.snoozeUntil = Date.now() + 24 * 3600 * 1000;
+        persistSettings();
+        updateBackupUI();
     });
 
     recordBtn.addEventListener('click', recordCurrentLocation);
@@ -496,6 +592,7 @@
             note: cand.name,
             tag: '備用導航',
             pinned: false,
+            archived: false,
             parkSlot: '',
             parkStartMs: 0,
             parkMins: 0,
@@ -537,12 +634,14 @@
         if (!t) return;
         activeTag = t;
         pageLimit = PAGE_SIZE;
+        selectedIds.clear();
         renderMainList();
     });
     loadMoreBox.addEventListener('click', e => {
         if (e.target.getAttribute('data-more')) { pageLimit += PAGE_SIZE; renderMainList(); }
     });
     routeBtn.addEventListener('click', openMultiStopRoute);
+    batchArchiveBtn.addEventListener('click', batchToggleArchiveSelected);
     batchDelBtn.addEventListener('click', batchDeleteSelected);
     selectAllChk.addEventListener('change', toggleSelectAllFiltered);
     toggleMapBtn.addEventListener('click', toggleMapPanel);
@@ -552,9 +651,14 @@
     document.getElementById('clearBtn').addEventListener('click', clearAll);
     document.getElementById('parseBtn').addEventListener('click', parseCoordsOrUrl);
     document.getElementById('addManualBtn').addEventListener('click', addManualRecord);
+    document.getElementById('scanDupBtn').addEventListener('click', scanDuplicateLocations);
+    document.getElementById('cancelDupBtn').addEventListener('click', () => dupModal.classList.remove('show'));
+    document.getElementById('confirmDupBtn').addEventListener('click', executeMergeDuplicates);
     document.getElementById('exportCsvBtn').addEventListener('click', exportCSV);
     document.getElementById('exportJsonBtn').addEventListener('click', exportJSON);
     document.getElementById('copyJsonBtn').addEventListener('click', copyJSONText);
+    document.getElementById('importCsvBtn').addEventListener('click', () => document.getElementById('csvFileInput').click());
+    document.getElementById('csvFileInput').addEventListener('change', importCSV);
     document.getElementById('importJsonBtn').addEventListener('click', () => document.getElementById('jsonFileInput').click());
     document.getElementById('jsonFileInput').addEventListener('change', importJSON);
     document.getElementById('importTextBtn').addEventListener('click', importJSONFromText);
@@ -569,6 +673,9 @@
     editModal.addEventListener('click', e => {
         if (e.target === editModal) closeEditModal();
     });
+    dupModal.addEventListener('click', e => {
+        if (e.target === dupModal) dupModal.classList.remove('show');
+    });
 
     ['recentList', 'recordList'].forEach(listId => {
         const el = document.getElementById(listId);
@@ -577,10 +684,6 @@
             const action = e.target.getAttribute('data-action');
             if (!id || !action) return;
             if (action === 'more') openActionSheet(id);
-            if (action === 'pin') togglePin(id);
-            if (action === 'edit') openEditModal(id);
-            if (action === 'copy') copyRecord(id);
-            if (action === 'delete') deleteRecord(id);
         });
         el.addEventListener('change', e => {
             if (e.target.classList.contains('route-chk')) {
@@ -601,15 +704,93 @@
         return `${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
     }
 
-    function showToast(msg) {
+    function showToast(msg, actionLabel, actionFn, ms) {
         const t = document.getElementById('toast');
-        t.textContent = msg;
+        document.getElementById('toastText').textContent = msg;
+        const btn = document.getElementById('toastAction');
+        toastActionFn = null;
+        if (actionLabel && actionFn) {
+            btn.textContent = actionLabel;
+            btn.style.display = '';
+            toastActionFn = actionFn;
+            t.classList.add('has-action');
+        } else {
+            btn.style.display = 'none';
+            t.classList.remove('has-action');
+        }
         t.classList.add('show');
         clearTimeout(toastTimer);
-        toastTimer = setTimeout(() => t.classList.remove('show'), 2200);
+        toastTimer = setTimeout(() => {
+            t.classList.remove('show');
+            t.classList.remove('has-action');
+            toastActionFn = null;
+        }, ms || (actionFn ? 8000 : 2200));
     }
 
-    // 匯入／讀取時統一欄位格式，避免舊資料或手改 JSON 造成畫面錯誤
+    // ---------- 設定、復原、備份提醒 ----------
+    function loadSettings() {
+        const d = { lastBackupMs: 0, baselineMs: 0, changes: 0, snoozeUntil: 0 };
+        try {
+            const o = JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}') || {};
+            Object.keys(d).forEach(k => { if (typeof o[k] === 'number') d[k] = o[k]; });
+        } catch (e) {}
+        if (!d.baselineMs) d.baselineMs = Date.now();
+        return d;
+    }
+
+    function persistSettings() {
+        try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch (e) {}
+    }
+
+    function snapshotForUndo() {
+        return JSON.parse(JSON.stringify(locations));
+    }
+
+    function offerUndo(msg, snap) {
+        showToast(msg, '復原', () => {
+            locations = snap;
+            selectedIds.clear();
+            saveData();
+            refreshViews();
+            showToast('↩️ 已復原');
+        }, 8000);
+    }
+
+    function fmtDate(ms) {
+        const d = new Date(ms);
+        const pad = n => String(n).padStart(2, '0');
+        return `${d.getFullYear()}/${pad(d.getMonth() + 1)}/${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    }
+
+    function markBackedUp() {
+        settings.lastBackupMs = Date.now();
+        settings.changes = 0;
+        settings.snoozeUntil = 0;
+        persistSettings();
+        updateBackupUI();
+    }
+
+    function updateBackupUI() {
+        const info = document.getElementById('backupInfo');
+        const banner = document.getElementById('backupBanner');
+        if (!info || !banner) return;
+        info.textContent = settings.lastBackupMs
+            ? `上次完整備份：${fmtDate(settings.lastBackupMs)}（之後有 ${settings.changes} 次變更）`
+            : `尚未做過完整備份（已累積 ${settings.changes} 次變更）。資料只存在這個瀏覽器內。`;
+
+        const base = settings.lastBackupMs || settings.baselineMs || Date.now();
+        const days = Math.floor((Date.now() - base) / 86400000);
+        const need = locations.length > 0 && Date.now() > settings.snoozeUntil &&
+            (days >= BACKUP_DAYS || settings.changes >= BACKUP_CHANGES);
+        banner.classList.toggle('show', need);
+        if (need) {
+            const reasons = [];
+            if (days >= BACKUP_DAYS) reasons.push(settings.lastBackupMs ? `已 ${days} 天沒備份` : `已使用 ${days} 天且尚未備份`);
+            if (settings.changes >= BACKUP_CHANGES) reasons.push(`累積 ${settings.changes} 次變更`);
+            document.getElementById('bannerText').textContent = `💾 ${reasons.join('、')}（共 ${locations.length} 筆）。`;
+        }
+    }
+
     function normalizeRecords(arr) {
         if (!Array.isArray(arr)) return [];
         const seen = new Set();
@@ -621,24 +802,31 @@
             seen.add(id);
             out.push({
                 id,
-                note: String((x.note == null ? '' : x.note)),
-                tag: String(x.tag || '日常'),
+                note: String(x.note == null ? '' : x.note).trim() || '未命名地點',
+                tag: String(x.tag || '日常').trim() || '日常',
                 pinned: !!x.pinned,
-                parkSlot: String((x.parkSlot == null ? '' : x.parkSlot)),
+                archived: !!x.archived,
+                parkSlot: String(x.parkSlot == null ? '' : x.parkSlot),
                 parkStartMs: Number(x.parkStartMs) || 0,
                 parkMins: Number(x.parkMins) || 0,
-                address: String((x.address == null ? '' : x.address)),
-                lat: String((x.lat == null ? '0.000000' : x.lat)),
-                lng: String((x.lng == null ? '0.000000' : x.lng)),
+                address: String(x.address == null ? '' : x.address),
+                lat: String(x.lat == null ? '0.000000' : x.lat),
+                lng: String(x.lng == null ? '0.000000' : x.lng),
                 accuracy: Number(x.accuracy) || 0,
-                timestamp: String((x.timestamp == null ? '' : x.timestamp))
+                timestamp: String(x.timestamp == null ? nowTimeStr() : x.timestamp)
             });
         });
         return out;
     }
 
     function refreshViews() {
-        document.getElementById('totalBadge').textContent = `共 ${locations.length} 筆`;
+        const activeCount = locations.filter(x => !x.archived).length;
+        const archCount = locations.length - activeCount;
+        document.getElementById('totalBadge').textContent = archCount > 0
+            ? `活躍 ${activeCount} / 封存 ${archCount}`
+            : `共 ${locations.length} 筆`;
+        syncTagSelectsAndDatalist();
+        updateBackupUI();
         if (exportStatusMsg && !lastExport) {
             exportStatusMsg.textContent = locations.length
                 ? `目前共有 ${locations.length} 筆紀錄可匯出（預設檔名：NticeLoc_${exportStampStr()}_${locations.length}items）。`
@@ -651,8 +839,10 @@
 
     function updateSelectionButtons() {
         const cnt = selectedIds.size;
-        routeBtn.textContent = `串聯路線(${cnt})`;
-        batchDelBtn.textContent = `批次刪除(${cnt})`;
+        routeBtn.textContent = `路線(${cnt})`;
+        batchArchiveBtn.textContent = activeTag === 'ARCHIVED' ? `解除封存(${cnt})` : `封存(${cnt})`;
+        batchArchiveBtn.disabled = cnt === 0;
+        batchDelBtn.textContent = `刪除(${cnt})`;
         batchDelBtn.disabled = cnt === 0;
         selectAllChk.checked = currentFilteredIds.length > 0 && currentFilteredIds.every(id => selectedIds.has(id));
         scheduleMapUpdate();
@@ -694,11 +884,13 @@
         sheetBody.innerHTML = `
             <div class="sheet-title">${esc(item.note)}</div>
             <div class="sheet-sub">${valid ? esc(item.lat) + ', ' + esc(item.lng) : '無座標'}</div>
+            <button class="sheet-item" type="button" data-sheet="share">📤 分享地點（LINE／訊息／連結）</button>
             <a class="sheet-item" href="${mapHref}" target="_blank" rel="noopener">🗺️ 在 Google 地圖開啟</a>
             <button class="sheet-item" type="button" data-sheet="pin">${item.pinned ? '📌 取消置頂' : '⭐ 置頂釘選'}</button>
-            <button class="sheet-item" type="button" data-sheet="edit">✏️ 編輯</button>
-            <button class="sheet-item" type="button" data-sheet="copy">📋 複製資訊</button>
-            <button class="sheet-item danger" type="button" data-sheet="delete">🗑️ 刪除</button>
+            <button class="sheet-item" type="button" data-sheet="edit">✏️ 編輯內容與標籤</button>
+            <button class="sheet-item" type="button" data-sheet="archive">${item.archived ? '📤 解除封存（移回一般列表）' : '📦 封存此地點'}</button>
+            <button class="sheet-item" type="button" data-sheet="copy">📋 複製文字資訊</button>
+            <button class="sheet-item danger" type="button" data-sheet="delete">🗑️ 刪除（8 秒內可復原）</button>
             <button class="sheet-item cancel" type="button" data-sheet="close">取消</button>
         `;
         actionSheet.classList.add('show');
@@ -717,10 +909,57 @@
         const id = actionSheetId;
         closeActionSheet();
         if (!id || act === 'close') return;
+        if (act === 'share') shareSingleRecord(id);
         if (act === 'pin') togglePin(id);
         if (act === 'edit') openEditModal(id);
+        if (act === 'archive') toggleArchive(id);
         if (act === 'copy') copyRecord(id);
         if (act === 'delete') deleteRecord(id);
+    }
+
+    async function shareSingleRecord(id) {
+        const item = locations.find(x => x.id === id);
+        if (!item) return;
+        const { mapHref } = getItemLinks(item);
+        const slotStr = item.parkSlot ? `（車格：${item.parkSlot}）` : '';
+        const text = `📍 ${item.note}${slotStr}\n標籤：${item.tag || '日常'}\n地址：${item.address || '無地址'}\n地圖：${mapHref}`;
+        if (navigator.share) {
+            try {
+                await navigator.share({ title: item.note, text, url: mapHref });
+                return;
+            } catch (err) {
+                if (err && err.name === 'AbortError') return;
+            }
+        }
+        copyTextSafe(text, '已複製地點分享內容');
+    }
+
+    function toggleArchive(id) {
+        const item = locations.find(x => x.id === id);
+        if (!item) return;
+        const snap = snapshotForUndo();
+        item.archived = !item.archived;
+        if (item.archived) item.pinned = false;
+        saveData();
+        refreshViews();
+        offerUndo(item.archived ? `📦 已封存「${item.note}」` : `📤 已解除封存「${item.note}」`, snap);
+    }
+
+    function batchToggleArchiveSelected() {
+        const count = selectedIds.size;
+        if (!count) return;
+        const snap = snapshotForUndo();
+        const unarchive = activeTag === 'ARCHIVED';
+        locations.forEach(x => {
+            if (selectedIds.has(x.id)) {
+                x.archived = !unarchive;
+                if (x.archived) x.pinned = false;
+            }
+        });
+        selectedIds.clear();
+        saveData();
+        refreshViews();
+        offerUndo(unarchive ? `📤 已解除封存 ${count} 筆` : `📦 已封存 ${count} 筆`, snap);
     }
 
     function nowTimeStr() {
@@ -736,17 +975,11 @@
     }
 
     function buildSmartDefaultName(geo, tag) {
-        if (geo && geo.placeName && geo.placeName !== '未命名地點') {
-            return geo.placeName;
-        }
-        if (geo && geo.shortRoad) {
-            return geo.shortRoad;
-        }
+        if (geo && geo.placeName && geo.placeName !== '未命名地點') return geo.placeName;
+        if (geo && geo.shortRoad) return geo.shortRoad;
         const addr = (geo && geo.address) || '';
         const cleaned = addr.replace(/^.*?(縣|市)/, '').replace(/\d+(?:[-之]\d+)?\s*號.*$/, '').trim();
-        if (cleaned && !cleaned.startsWith('（') && !cleaned.startsWith('無法')) {
-            return cleaned;
-        }
+        if (cleaned && !cleaned.startsWith('（') && !cleaned.startsWith('無法')) return cleaned;
         const d = new Date();
         const pad = n => String(n).padStart(2, '0');
         return `${tag || '日常'}_${pad(d.getMonth() + 1)}/${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
@@ -767,26 +1000,19 @@
             const s = String(v || '').replace(/\s+/g, ' ').trim();
             if (s && !variants.includes(s)) variants.push(s);
         };
-
         add(rawQuery);
-
-        // 修正：原本 /[路口交叉口]/ 會把每個「路」字都換掉（例：大營路 → 大營 ），
-        // 改成只處理「路口／交叉口」這種詞
         const noZip = rawQuery
             .replace(/^\d{3,6}\s*/, '')
             .replace(/[\u4e00-\u9fa5]{1,4}[村里](?=\s|$|[\u4e00-\u9fa5])/g, '')
             .replace(/(?:交叉口|路口)/g, ' ')
             .replace(/\s*(?:與|和|及|跟)\s*/g, ' ');
         add(noZip);
-
         const noHouse = noZip
             .replace(/\d+(?:[-之]\d+)?\s*號(?:之\d+)?(?:\s*\d+\s*樓)?/g, '')
             .replace(/\s+\d+(?:[-之]\d+)?$/, '');
         add(noHouse);
-
         const spaced = noHouse.replace(/([縣市鄉鎮區])(?=[^\s])/g, '$1 ');
         add(spaced);
-
         return variants;
     }
 
@@ -805,7 +1031,6 @@
             placeSearchStatus.textContent = '請先輸入要搜尋的地點名稱或地址。';
             return;
         }
-
         placeSearchBtn.disabled = true;
         placeSearchStatus.textContent = `🔍 正在搜尋「${rawQ}」...`;
         placeResultsBox.innerHTML = '';
@@ -818,24 +1043,16 @@
             const variants = buildSlimQueryVariants(rawQ);
             let items = [];
             let matchedVariant = rawQ;
-
             for (let i = 0; i < variants.length; i++) {
-                if (i > 0) {
-                    placeSearchStatus.textContent = `🔍 精準比對無結果，改以「${variants[i]}」搜尋路段...`;
-                }
+                if (i > 0) placeSearchStatus.textContent = `🔍 精準比對無結果，改以「${variants[i]}」搜尋路段...`;
                 items = await fetchNominatimSearch(variants[i], true, controller.signal);
-                if (items.length > 0) {
-                    matchedVariant = variants[i];
-                    break;
-                }
+                if (items.length > 0) { matchedVariant = variants[i]; break; }
             }
-
             if (items.length === 0) {
                 const fallbackQ = variants[variants.length - 1] || rawQ;
                 items = await fetchNominatimSearch(fallbackQ, false, controller.signal);
                 matchedVariant = fallbackQ;
             }
-
             clearTimeout(timer);
 
             if (!items.length) {
@@ -850,13 +1067,7 @@
                 const parsedAddr = formatTwAddress(it.address, it.display_name);
                 const finalAddress = usedSlim ? rawQ : (parsedAddr || rawQ);
                 const finalName = usedSlim ? (rawQ.replace(/^\d{3,6}\s*/, '') || it.name || rawQ) : (it.name || rawQ);
-                return {
-                    name: finalName,
-                    address: finalAddress,
-                    matchedHint: parsedAddr,
-                    lat,
-                    lng
-                };
+                return { name: finalName, address: finalAddress, matchedHint: parsedAddr, lat, lng };
             });
 
             placeSearchStatus.textContent = usedSlim
@@ -915,6 +1126,17 @@
             statusMsg.textContent = '❌ 瀏覽器不支援定位';
             return;
         }
+        let chosenTag = tagInput.value;
+        if (chosenTag === '__CUSTOM__') {
+            chosenTag = customTagInput.value.trim();
+            if (!chosenTag) {
+                statusMsg.textContent = '⚠️ 請先輸入自訂標籤名稱';
+                customTagInput.focus();
+                return;
+            }
+        }
+        chosenTag = chosenTag || '日常';
+
         recordBtn.disabled = true;
         statusMsg.textContent = '⏳ 定位中...';
 
@@ -928,18 +1150,18 @@
                 statusMsg.textContent = '🔍 查詢地址中...';
                 const geo = await reverseGeocode(lat, lng);
                 const custom = noteInput.value.trim();
-                const tag = tagInput.value || '日常';
-                const finalNote = custom || buildSmartDefaultName(geo, tag);
-                const parkSlot = tag === '停車' ? document.getElementById('parkSlotInput').value.trim() : '';
-                const parkMins = tag === '停車' ? (parseInt(document.getElementById('parkMinsInput').value, 10) || 60) : 0;
+                const finalNote = custom || buildSmartDefaultName(geo, chosenTag);
+                const parkSlot = chosenTag === '停車' ? document.getElementById('parkSlotInput').value.trim() : '';
+                const parkMins = chosenTag === '停車' ? (parseInt(document.getElementById('parkMinsInput').value, 10) || 60) : 0;
 
                 locations.unshift({
                     id: newId(),
                     note: finalNote,
-                    tag,
+                    tag: chosenTag,
                     pinned: false,
+                    archived: false,
                     parkSlot,
-                    parkStartMs: tag === '停車' ? Date.now() : 0,
+                    parkStartMs: chosenTag === '停車' ? Date.now() : 0,
                     parkMins,
                     address: geo.address,
                     lat,
@@ -950,7 +1172,10 @@
 
                 saveData();
                 refreshViews();
+                tagInput.value = chosenTag;
+                syncRecordTagUI();
                 noteInput.value = '';
+                customTagInput.value = '';
                 document.getElementById('parkSlotInput').value = '';
                 recordBtn.disabled = false;
                 statusMsg.textContent = `✅ 已紀錄「${finalNote}」（±${acc}m）`;
@@ -973,7 +1198,6 @@
             msgEl.textContent = '請先貼上座標或 Google 地圖連結';
             return;
         }
-
         const match = raw.match(/(?:@|q=|ll=|destination=)?\s*(-?\d{1,2}\.\d+)\s*[,，]\s*(-?\d{1,3}\.\d+)/);
         if (!match) {
             msgEl.textContent = '❌ 無法從內容抓出經緯度，請確認格式如：24.687, 120.876';
@@ -986,7 +1210,7 @@
         msgEl.textContent = '🔍 已解析座標，正在查詢地址...';
 
         const geo = await reverseGeocode(lat, lng);
-        const manualTagVal = document.getElementById('manualTag').value || '備用導航';
+        const manualTagVal = document.getElementById('manualTag').value.trim() || '備用導航';
         if (!document.getElementById('manualNote').value.trim()) {
             document.getElementById('manualNote').value = buildSmartDefaultName(geo, manualTagVal);
         }
@@ -1010,7 +1234,6 @@
         const coordOk = Number.isFinite(rawLat) && Number.isFinite(rawLng);
         const addrText = addrEl.value.trim();
 
-        // 修正：座標與地址都沒填時不再默默存成 0,0
         if (!coordOk && !addrText) {
             msgEl.textContent = '❌ 請至少輸入「座標」或「地址」其中一項。';
             return;
@@ -1018,7 +1241,7 @@
 
         const lat = coordOk ? rawLat.toFixed(6) : '0.000000';
         const lng = coordOk ? rawLng.toFixed(6) : '0.000000';
-        const tag = tagEl.value || '備用導航';
+        const tag = tagEl.value.trim() || '備用導航';
         const fallbackNote = buildSmartDefaultName({ address: addrText }, tag);
 
         locations.unshift({
@@ -1026,6 +1249,7 @@
             note: noteEl.value.trim() || fallbackNote,
             tag,
             pinned: false,
+            archived: false,
             parkSlot: slotEl.value.trim(),
             parkStartMs: tag === '停車' ? Date.now() : 0,
             parkMins: tag === '停車' ? 60 : 0,
@@ -1045,6 +1269,102 @@
         lngEl.value = '';
         slotEl.value = '';
         msgEl.textContent = '✅ 已新增補登紀錄，可切到「② 維護列表」查看。';
+    }
+
+    // ---------- 重複地點偵測與合併 ----------
+    function scanDuplicateLocations() {
+        const n = locations.length;
+        if (n < 2) {
+            showToast('紀錄不足 2 筆，無需比對');
+            return;
+        }
+        const parent = Array.from({ length: n }, (_, i) => i);
+        const find = i => (parent[i] === i ? i : (parent[i] = find(parent[i])));
+        const union = (a, b) => {
+            const ra = find(a), rb = find(b);
+            if (ra !== rb) parent[rb] = ra;
+        };
+
+        const normText = s => String(s || '').trim().toLowerCase().replace(/\s+/g, '');
+
+        for (let i = 0; i < n; i++) {
+            for (let j = i + 1; j < n; j++) {
+                const a = locations[i], b = locations[j];
+                if (!!a.archived !== !!b.archived) continue; // 封存與活躍不混併
+
+                let isDup = false;
+                const validA = hasValidCoords(a.lat, a.lng);
+                const validB = hasValidCoords(b.lat, b.lng);
+
+                if (validA && validB) {
+                    const dist = calcDistanceMeters(parseFloat(a.lat), parseFloat(a.lng), parseFloat(b.lat), parseFloat(b.lng));
+                    if (dist <= 30) isDup = true;
+                }
+                if (!isDup) {
+                    const na = normText(a.note), nb = normText(b.note);
+                    const aa = normText(a.address), ab = normText(b.address);
+                    if (na && na === nb && !na.startsWith('日常_') && !na.startsWith('未命名')) isDup = true;
+                    else if (aa && aa.length >= 6 && !aa.startsWith('（') && aa === ab) isDup = true;
+                }
+                if (isDup) union(i, j);
+            }
+        }
+
+        const groupsMap = new Map();
+        for (let i = 0; i < n; i++) {
+            const root = find(i);
+            if (!groupsMap.has(root)) groupsMap.set(root, []);
+            groupsMap.get(root).push(locations[i]);
+        }
+
+        pendingDupGroups = Array.from(groupsMap.values()).filter(g => g.length > 1);
+        if (!pendingDupGroups.length) {
+            showToast('✨ 沒有發現重複的地點');
+            return;
+        }
+
+        const body = document.getElementById('dupListBody');
+        body.innerHTML = pendingDupGroups.map((g, idx) => {
+            const itemsHtml = g.map(x => `<div>• <b>${esc(x.note)}</b> [${esc(x.tag)}] — ${esc(x.address || '無地址')} (${esc(x.timestamp)})</div>`).join('');
+            return `<div class="dup-group"><div class="dup-group-title">重複群組 #${idx + 1}（共 ${g.length} 筆將合併為 1 筆）</div>${itemsHtml}</div>`;
+        }).join('');
+        dupModal.classList.add('show');
+    }
+
+    function executeMergeDuplicates() {
+        if (!pendingDupGroups.length) return;
+        const snap = snapshotForUndo();
+        const removeIds = new Set();
+        let mergedCount = 0;
+
+        pendingDupGroups.forEach(group => {
+            // 優先保留有有效座標、最新（陣列較前面）的那一筆作為主體
+            const primary = group.find(x => hasValidCoords(x.lat, x.lng)) || group[0];
+            const notes = Array.from(new Set(group.map(x => x.note).filter(Boolean)));
+            const slots = Array.from(new Set(group.map(x => x.parkSlot).filter(Boolean)));
+            const bestAddr = group.map(x => x.address).find(a => a && !a.startsWith('（')) || primary.address;
+            const anyPinned = group.some(x => x.pinned);
+
+            primary.note = notes.join(' / ');
+            primary.address = bestAddr;
+            primary.parkSlot = slots.join('、');
+            primary.pinned = anyPinned;
+
+            group.forEach(x => {
+                if (x.id !== primary.id) {
+                    removeIds.add(x.id);
+                    mergedCount++;
+                }
+            });
+        });
+
+        locations = locations.filter(x => !removeIds.has(x.id));
+        selectedIds.clear();
+        pendingDupGroups = [];
+        dupModal.classList.remove('show');
+        saveData();
+        refreshViews();
+        offerUndo(`🧹 已合併並精簡 ${mergedCount} 筆重複紀錄`, snap);
     }
 
     function getParkingBadge(item) {
@@ -1095,7 +1415,7 @@
             return a && !a.startsWith('（') ? encodeURIComponent(a) : null;
         }).filter(Boolean);
         if (stops.length < 2) {
-            alert('請先勾選至少 2 筆有座標或地址的地點再串聯路線');
+            showToast('請先勾選至少 2 筆有座標或地址的地點');
             return;
         }
         if (stops.length > 10) {
@@ -1186,16 +1506,14 @@
         const setHelp = extra => {
             if (token !== mapToken) return;
             helpEl.textContent = useSelected
-                ? `目前顯示已勾選的 ${source.length} 筆（依序編號，與「串聯路線」順序一致）。${extra || ''}`
+                ? `目前顯示已勾選的 ${source.length} 筆（依序編號，與「路線」順序一致）。${extra || ''}`
                 : '尚未勾選：顯示目前篩選結果（最多 300 筆）。按「☑️ 選取」勾選後，地圖只顯示勾選的地點。';
         };
 
         draw();
         setHelp('');
-
         if (!useSelected) return;
 
-        // 沒有座標但有地址的勾選項目：用地址即時定位（每秒約 1 筆，結果會暫存）
         const missing = entries.filter(en => en.lat === null && en.item.address && !String(en.item.address).startsWith('（'));
         let failed = 0;
         for (let i = 0; i < missing.length; i++) {
@@ -1217,20 +1535,25 @@
         const item = locations.find(x => x.id === id);
         if (!item) return;
         item.pinned = !item.pinned;
+        if (item.pinned) item.archived = false;
         saveData();
         refreshViews();
     }
 
     function renderItemHTML(item, distText, showCheckbox) {
         const tag = item.tag || '日常';
-        const tagClass = tag === '備用導航' ? 'tag-nav' : 'tag-pill';
+        const tagClass = tag === '備用導航' ? 'tag-nav' : (BASE_TAGS.includes(tag) ? 'tag-pill' : 'tag-custom');
         const valid = hasValidCoords(item.lat, item.lng);
         const encLat = encodeURIComponent(item.lat);
         const encLng = encodeURIComponent(item.lng);
-        const mapHref = valid ? `https://www.google.com/maps?q=${encLat},${encLng}` : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(item.address || item.note || '')}`;
-        const navHref = valid ? `https://www.google.com/maps/dir/?api=1&destination=${encLat},${encLng}&travelmode=driving` : `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(item.address || item.note || '')}`;
-        const chkHtml = (showCheckbox && selectMode) ? `<input type="checkbox" class="route-chk" data-id="${esc(item.id)}" ${selectedIds.has(item.id) ? 'checked' : ''} style="margin:0 2px 0 0;">` : '';
+        const navHref = valid
+            ? `https://www.google.com/maps/dir/?api=1&destination=${encLat},${encLng}&travelmode=driving`
+            : `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(item.address || item.note || '')}`;
+        const chkHtml = (showCheckbox && selectMode)
+            ? `<input type="checkbox" class="route-chk" data-id="${esc(item.id)}" ${selectedIds.has(item.id) ? 'checked' : ''} style="margin:0 3px 0 0; width:17px; height:17px;">`
+            : '';
         const pinBadge = item.pinned ? '<span class="pill pin-pill">⭐置頂</span>' : '';
+        const archBadge = item.archived ? '<span class="pill arch-pill">📦封存</span>' : '';
         const parkBadge = getParkingBadge(item);
         const metaParts = [];
         if (Number(item.accuracy) > 0) metaParts.push(`±${item.accuracy}m`);
@@ -1239,7 +1562,7 @@
         const metaText = metaParts.join(' · ');
 
         return `
-            <div class="record-item">
+            <div class="record-item ${item.archived ? 'is-archived' : ''}">
                 <div class="record-top">
                     <div class="record-title-wrap">
                         ${chkHtml}
@@ -1247,6 +1570,7 @@
                         <span class="pill ${tagClass}">${esc(tag)}</span>
                         ${parkBadge}
                         ${pinBadge}
+                        ${archBadge}
                     </div>
                     <span class="record-time">${esc(item.timestamp)}</span>
                 </div>
@@ -1264,23 +1588,29 @@
 
     function renderRecentList() {
         const recentEl = document.getElementById('recentList');
-        const ordered = [...locations].sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0));
+        const activeItems = locations.filter(x => !x.archived);
+        const ordered = [...activeItems].sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0));
         const top5 = ordered.slice(0, 5);
         recentEl.innerHTML = top5.length
             ? top5.map(item => renderItemHTML(item, '', false)).join('')
-            : '<div class="empty-state">尚無位置紀錄</div>';
+            : '<div class="empty-state">尚無活躍位置紀錄</div>';
     }
 
     function renderTagChips() {
-        const base = ['備用導航', '日常', '停車', '行程', '工作'];
+        const activeItems = locations.filter(x => !x.archived);
+        const archivedCount = locations.length - activeItems.length;
         const counts = {};
-        locations.forEach(x => { const t = x.tag || '日常'; counts[t] = (counts[t] || 0) + 1; });
-        const extra = Object.keys(counts).filter(t => !base.includes(t));
-        const tags = ['ALL', ...base, ...extra];
-        tagChips.innerHTML = tags.map(t => {
-            const c = t === 'ALL' ? locations.length : (counts[t] || 0);
+        activeItems.forEach(x => { const t = x.tag || '日常'; counts[t] = (counts[t] || 0) + 1; });
+        const extra = Object.keys(counts).filter(t => !BASE_TAGS.includes(t));
+        const tags = ['ALL', ...BASE_TAGS, ...extra];
+
+        let html = tags.map(t => {
+            const c = t === 'ALL' ? activeItems.length : (counts[t] || 0);
             return `<button type="button" class="tag-chip ${activeTag === t ? 'active' : ''}" data-tag="${esc(t)}">${t === 'ALL' ? '全部' : esc(t)} ${c}</button>`;
         }).join('');
+
+        html += `<button type="button" class="tag-chip arch-chip ${activeTag === 'ARCHIVED' ? 'active' : ''}" data-tag="ARCHIVED">📦 已封存 ${archivedCount}</button>`;
+        tagChips.innerHTML = html;
     }
 
     function renderMainList() {
@@ -1291,9 +1621,13 @@
         renderTagChips();
 
         let list = locations.map((item, idx) => ({ item, idx })).filter(({ item }) => {
-            const matchTag = activeTag === 'ALL' || (item.tag || '日常') === activeTag;
+            const matchArchive = activeTag === 'ARCHIVED' ? !!item.archived : !item.archived;
+            if (!matchArchive) return false;
+
+            const matchTag = activeTag === 'ALL' || activeTag === 'ARCHIVED' || (item.tag || '日常') === activeTag;
             const matchKw = !kw ||
                 String(item.note || '').toLowerCase().includes(kw) ||
+                String(item.tag || '').toLowerCase().includes(kw) ||
                 String(item.parkSlot || '').toLowerCase().includes(kw) ||
                 String(item.address || '').toLowerCase().includes(kw) ||
                 String(item.timestamp || '').toLowerCase().includes(kw);
@@ -1309,7 +1643,7 @@
         list.sort((a, b) => {
             const pinDiff = (b.item.pinned ? 1 : 0) - (a.item.pinned ? 1 : 0);
             if (pinDiff !== 0) return pinDiff;
-            if (sortMode === 'dist' && currentRefCoords) return ((a.distMeters == null ? Infinity : a.distMeters)) - ((b.distMeters == null ? Infinity : b.distMeters));
+            if (sortMode === 'dist' && currentRefCoords) return (a.distMeters == null ? Infinity : a.distMeters) - (b.distMeters == null ? Infinity : b.distMeters);
             if (sortMode === 'old') return b.idx - a.idx;
             if (sortMode === 'name') return String(a.item.note || '').localeCompare(String(b.item.note || ''), 'zh-Hant');
             return a.idx - b.idx;
@@ -1317,12 +1651,11 @@
 
         currentFilteredIds = list.map(x => x.item.id);
         const visible = list.slice(0, pageLimit);
-        countEl.textContent = list.length === locations.length
-            ? `顯示 ${visible.length} / ${locations.length} 筆`
-            : `顯示 ${visible.length} / 符合 ${list.length} 筆（共 ${locations.length}）`;
+        const scopeLabel = activeTag === 'ARCHIVED' ? '封存區' : '活躍區';
+        countEl.textContent = `${scopeLabel}顯示 ${visible.length} / 符合 ${list.length} 筆`;
         listEl.innerHTML = visible.length
             ? visible.map(({ item, distMeters }) => renderItemHTML(item, distMeters !== null ? formatDist(distMeters) : '', true)).join('')
-            : '<div class="empty-state">查無符合條件的紀錄</div>';
+            : `<div class="empty-state">${activeTag === 'ARCHIVED' ? '目前沒有已封存的地點' : '查無符合條件的紀錄'}</div>`;
 
         if (list.length > pageLimit) {
             loadMoreBox.innerHTML = `<button class="btn-outline load-more" type="button" data-more="1">載入更多（還剩 ${list.length - pageLimit} 筆）</button>`;
@@ -1346,6 +1679,7 @@
         document.getElementById('editLat').value = item.lat || '';
         document.getElementById('editLng').value = item.lng || '';
         document.getElementById('resetParkTimerChk').checked = false;
+        document.getElementById('editArchivedChk').checked = !!item.archived;
         editModal.classList.add('show');
     }
 
@@ -1359,16 +1693,19 @@
         const item = locations.find(x => x.id === editingId);
         if (!item) return closeEditModal();
 
-        const newTag = document.getElementById('editTag').value || '日常';
+        const newTag = document.getElementById('editTag').value.trim() || '日常';
         const newMins = parseInt(document.getElementById('editMins').value, 10) || 0;
         const rawLat = parseFloat(document.getElementById('editLat').value.trim());
         const rawLng = parseFloat(document.getElementById('editLng').value.trim());
+        const newArchived = document.getElementById('editArchivedChk').checked;
 
         item.note = document.getElementById('editNote').value.trim() || buildSmartDefaultName({ address: document.getElementById('editAddress').value.trim() }, newTag);
         item.tag = newTag;
         item.address = document.getElementById('editAddress').value.trim();
         item.parkSlot = document.getElementById('editSlot').value.trim();
         item.parkMins = newMins;
+        item.archived = newArchived;
+        if (newArchived) item.pinned = false;
         if (Number.isFinite(rawLat)) item.lat = rawLat.toFixed(6);
         if (Number.isFinite(rawLng)) item.lng = rawLng.toFixed(6);
 
@@ -1382,6 +1719,7 @@
         saveData();
         closeEditModal();
         refreshViews();
+        showToast('✅ 已儲存變更');
     }
 
     function copyRecord(id) {
@@ -1392,7 +1730,6 @@
         copyTextSafe(text, '已複製單筆紀錄');
     }
 
-    // 修正：複製結果同時以 toast 顯示（原本只寫在③頁的訊息框，在②頁看不到）
     function copyTextSafe(text, okLabel) {
         const done = () => {
             exportStatusMsg.textContent = `✅ ${okLabel}（共 ${text.length} 字元）`;
@@ -1424,36 +1761,43 @@
     }
 
     function deleteRecord(id) {
-        if (!confirm('確定刪除此筆紀錄？')) return;
+        const item = locations.find(x => x.id === id);
+        if (!item) return;
+        const snap = snapshotForUndo();
         locations = locations.filter(x => x.id !== id);
         selectedIds.delete(id);
         saveData();
         refreshViews();
+        offerUndo(`🗑️ 已刪除「${item.note}」`, snap);
     }
 
     function batchDeleteSelected() {
         const count = selectedIds.size;
         if (!count) return;
-        if (!confirm(`確定一次刪除已勾選的 ${count} 筆紀錄嗎？此動作無法復原。`)) return;
+        if (!confirm(`確定刪除已勾選的 ${count} 筆紀錄嗎？（刪除後 8 秒內可復原）`)) return;
+        const snap = snapshotForUndo();
         locations = locations.filter(x => !selectedIds.has(x.id));
         selectedIds.clear();
         saveData();
         refreshViews();
+        offerUndo(`🗑️ 已刪除 ${count} 筆`, snap);
     }
 
     function clearAll() {
         if (!locations.length) return;
-        if (!confirm('確定清空所有紀錄？此動作無法復原。')) return;
+        if (!confirm('確定清空所有紀錄？清空後 8 秒內可復原。')) return;
+        const snap = snapshotForUndo();
+        const n = locations.length;
         locations = [];
         selectedIds.clear();
         saveData();
         refreshViews();
+        offerUndo(`🗑️ 已清空 ${n} 筆`, snap);
     }
 
-    // ---------- 匯出 ----------
+    // ---------- 匯出與 CSV 匯入 ----------
     function csvCell(v) {
-        let s = String((v == null ? '' : v));
-        // 避免 Excel 把以 = + - @ 開頭的文字當成公式執行
+        let s = String(v == null ? '' : v);
         if (/^[=+\-@]/.test(s) && !/^-?\d+(\.\d+)?$/.test(s)) s = "'" + s;
         return '"' + s.replace(/"/g, '""') + '"';
     }
@@ -1463,14 +1807,126 @@
             exportStatusMsg.textContent = '⚠️ 目前共有 0 筆紀錄，請先新增位置後再匯出。';
             return;
         }
-        const headers = '時間,標籤,車格,地點名稱/備註,地址,緯度,經度,誤差(公尺),Google地圖連結';
+        const headers = '時間,標籤,車格,地點名稱/備註,地址,緯度,經度,誤差(公尺),狀態,Google地圖連結';
         const rows = locations.map(x => [
             csvCell(x.timestamp), csvCell(x.tag || '日常'), csvCell(x.parkSlot || ''),
             csvCell(x.note), csvCell(x.address), csvCell(x.lat), csvCell(x.lng), csvCell(x.accuracy),
+            csvCell(x.archived ? '封存' : '活躍'),
             csvCell(`https://www.google.com/maps?q=${x.lat},${x.lng}`)
         ].join(','));
         const fname = `NticeLoc_${exportStampStr()}_${locations.length}items.csv`;
         deliverExportFile('\uFEFF' + [headers, ...rows].join('\r\n'), fname, 'text/csv');
+    }
+
+    function parseCsvRows(text) {
+        const clean = text.replace(/^\uFEFF/, '');
+        const rows = [];
+        let row = [];
+        let cell = '';
+        let inQuotes = false;
+
+        for (let i = 0; i < clean.length; i++) {
+            const ch = clean[i];
+            if (inQuotes) {
+                if (ch === '"' && clean[i + 1] === '"') {
+                    cell += '"';
+                    i++;
+                } else if (ch === '"') {
+                    inQuotes = false;
+                } else {
+                    cell += ch;
+                }
+            } else {
+                if (ch === '"') {
+                    inQuotes = true;
+                } else if (ch === ',') {
+                    row.push(cell);
+                    cell = '';
+                } else if (ch === '\r' && clean[i + 1] === '\n') {
+                    row.push(cell);
+                    rows.push(row);
+                    row = [];
+                    cell = '';
+                    i++;
+                } else if (ch === '\n' || ch === '\r') {
+                    row.push(cell);
+                    rows.push(row);
+                    row = [];
+                    cell = '';
+                } else {
+                    cell += ch;
+                }
+            }
+        }
+        if (cell.length > 0 || row.length > 0) {
+            row.push(cell);
+            rows.push(row);
+        }
+        return rows.filter(r => r.some(c => c.trim() !== ''));
+    }
+
+    function importCSV(e) {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+            try {
+                const rows = parseCsvRows(String(reader.result || ''));
+                if (rows.length < 2) throw new Error('無有效資料列');
+                const header = rows[0].map(h => h.trim());
+                const findIdx = keys => header.findIndex(h => keys.some(k => h.includes(k)));
+
+                const idxTime = findIdx(['時間', 'time']);
+                const idxTag = findIdx(['標籤', 'tag']);
+                const idxSlot = findIdx(['車格', 'slot']);
+                const idxNote = findIdx(['名稱', '備註', 'note']);
+                const idxAddr = findIdx(['地址', 'address']);
+                const idxLat = findIdx(['緯度', 'lat']);
+                const idxLng = findIdx(['經度', 'lng', 'lon']);
+                const idxAcc = findIdx(['誤差', 'acc']);
+                const idxStatus = findIdx(['狀態', 'status']);
+
+                const stripFormulaQuote = s => String(s || '').replace(/^'(?=[=+\-@])/, '').trim();
+
+                const rawObjects = rows.slice(1).map(r => {
+                    const latVal = parseFloat(stripFormulaQuote(idxLat >= 0 ? r[idxLat] : r[5]));
+                    const lngVal = parseFloat(stripFormulaQuote(idxLng >= 0 ? r[idxLng] : r[6]));
+                    const statusVal = stripFormulaQuote(idxStatus >= 0 ? r[idxStatus] : '');
+                    return {
+                        timestamp: stripFormulaQuote(idxTime >= 0 ? r[idxTime] : r[0]) || nowTimeStr(),
+                        tag: stripFormulaQuote(idxTag >= 0 ? r[idxTag] : r[1]) || '日常',
+                        parkSlot: stripFormulaQuote(idxSlot >= 0 ? r[idxSlot] : r[2]),
+                        note: stripFormulaQuote(idxNote >= 0 ? r[idxNote] : r[3]) || '匯入地點',
+                        address: stripFormulaQuote(idxAddr >= 0 ? r[idxAddr] : r[4]),
+                        lat: Number.isFinite(latVal) ? latVal.toFixed(6) : '0.000000',
+                        lng: Number.isFinite(lngVal) ? lngVal.toFixed(6) : '0.000000',
+                        accuracy: parseInt(stripFormulaQuote(idxAcc >= 0 ? r[idxAcc] : r[7]), 10) || 0,
+                        archived: statusVal === '封存'
+                    };
+                });
+
+                const parsed = normalizeRecords(rawObjects);
+                if (!parsed.length) throw new Error('無有效紀錄');
+
+                const snap = snapshotForUndo();
+                const merge = locations.length > 0 && confirm(`CSV 讀取到 ${parsed.length} 筆紀錄。\n按「確定」與現有紀錄合併；按「取消」則以 CSV 覆蓋現有資料。`);
+                if (merge) {
+                    locations = [...parsed, ...locations];
+                } else {
+                    locations = parsed;
+                }
+                selectedIds.clear();
+                saveData();
+                refreshViews();
+                exportStatusMsg.textContent = `✅ 已成功從 CSV 匯入 ${parsed.length} 筆紀錄！`;
+                offerUndo(`✅ 已匯入 CSV（${parsed.length} 筆）`, snap);
+            } catch (err) {
+                exportStatusMsg.textContent = '❌ CSV 格式解析失敗，請確認檔案為 UTF-8 編碼且包含標題列。';
+            } finally {
+                e.target.value = '';
+            }
+        };
+        reader.readAsText(file);
     }
 
     function exportJSON() {
@@ -1480,6 +1936,7 @@
         }
         const fname = `NticeLoc_${exportStampStr()}_${locations.length}items.json`;
         deliverExportFile(JSON.stringify(locations, null, 2), fname, 'application/json');
+        markBackedUp();
     }
 
     function copyJSONText() {
@@ -1488,6 +1945,7 @@
             return;
         }
         copyTextSafe(JSON.stringify(locations), `已複製全部 ${locations.length} 筆 JSON 備份文字，可貼到備忘錄或訊息保存`);
+        markBackedUp();
     }
 
     function canShareFile(file) {
@@ -1513,16 +1971,12 @@
         } else if (navigator.share) {
             try {
                 await navigator.share({ title: lastExport.filename, text: lastExport.content });
-            } catch (err) { /* 使用者取消 */ }
+            } catch (err) {}
         } else {
             showToast('此瀏覽器不支援分享，請用「複製內容」');
         }
     }
 
-    // 修正重點：
-    // 1) 不再使用 data: URI 下載（iOS Safari／LINE 等內建瀏覽器／Chrome 大檔會顯示「網址無效」，
-    //    而且 a.click() 不會丟例外，原本的 try/catch 與後面的備援流程根本不會被執行）
-    // 2) 改用 Blob + object URL 下載（會保留檔名），並永遠提供備援區：再試一次、分享、複製文字
     function deliverExportFile(content, filename, mime) {
         const type = mime.split(';')[0];
         const blob = new Blob([content], { type: `${type};charset=utf-8` });
@@ -1531,14 +1985,12 @@
         lastBlobUrl = URL.createObjectURL(blob);
         lastExport = { blob, filename, content, type };
 
-        // 備援區
         fbLink.href = lastBlobUrl;
         fbLink.setAttribute('download', filename);
         fbTitle.textContent = `已產生「${filename}」。若沒有出現下載，請用下列方式取得備份：`;
         fbText.value = content;
         exportFallback.classList.add('show');
 
-        // iOS 主畫面獨立視窗不支援下載，直接開分享面板
         const isStandaloneIos = window.navigator.standalone === true;
         if (isStandaloneIos) {
             exportStatusMsg.textContent = `⏳ 正在開啟分享面板（${filename}）...`;
@@ -1587,6 +2039,7 @@
             const cleaned = jsonStr.replace(/^\uFEFF/, '');
             const parsed = normalizeRecords(JSON.parse(cleaned));
             if (!parsed.length) throw new Error('空資料');
+            const snap = snapshotForUndo();
             const merge = locations.length > 0 && confirm('是否與現有紀錄合併？（按「取消」則以備份檔覆蓋）');
             if (merge) {
                 const existing = new Set(locations.map(x => x.id));
@@ -1599,13 +2052,15 @@
             saveData();
             refreshViews();
             exportStatusMsg.textContent = `✅ 已成功還原 ${parsed.length} 筆紀錄！`;
-            showToast(`✅ 已還原 ${parsed.length} 筆`);
+            offerUndo(`✅ 已還原 ${parsed.length} 筆`, snap);
         } catch (err) {
             exportStatusMsg.textContent = '❌ JSON 格式不正確，請確認貼上的是完整的備份內容。';
         }
     }
 
     function saveData() {
+        settings.changes = (settings.changes || 0) + 1;
+        persistSettings();
         try {
             localStorage.setItem(STORAGE_KEY, JSON.stringify(locations));
         } catch (e) {
@@ -1614,7 +2069,7 @@
     }
 
     function esc(s) {
-        return String((s == null ? '' : s)).replace(/[&<>'"]/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;' }[c]));
+        return String(s == null ? '' : s).replace(/[&<>'"]/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;' }[c]));
     }
 })();
 </script>
