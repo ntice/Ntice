@@ -42,6 +42,11 @@
         .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 6px; }
         .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; margin-bottom: 6px; }
 
+        .search-wrap { position: relative; flex: 1; min-width: 0; display: flex; align-items: center; }
+        .search-wrap input { padding-right: 30px; }
+        .clear-search-btn { position: absolute; right: 6px; background: #e2e8f0; color: #475569; border-radius: 50%; width: 20px; height: 20px; padding: 0; font-size: 0.72rem; line-height: 20px; text-align: center; display: none; }
+        .clear-search-btn.show { display: inline-block; }
+
         input[type="text"], input[type="number"], select, textarea {
             padding: 8px 9px;
             border: 1px solid var(--border);
@@ -122,9 +127,11 @@
         .record-address { font-size: 0.8rem; color: #334155; line-height: 1.3; word-break: break-word; }
         .record-bottom { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-top: 2px; flex-wrap: wrap; }
         .record-coords { font-size: 0.73rem; color: var(--muted); }
-        .record-actions { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+        .record-actions { display: flex; gap: 5px; align-items: center; flex-wrap: wrap; }
         .empty-state { text-align: center; color: #94a3b8; padding: 18px 0; font-size: 0.84rem; }
         a.nav-link { text-decoration: none; padding: 4px 8px; border-radius: 6px; font-size: 0.75rem; font-weight: 600; white-space: nowrap; background: #dcfce7; color: #15803d; }
+        .quick-edit-btn { padding: 4px 8px; font-size: 0.75rem; border-radius: 6px; background: #eff6ff; border: 1px solid #bfdbfe; color: #1d4ed8; }
+        .more-btn { padding: 4px 10px; font-size: 0.9rem; line-height: 1; background: #f1f5f9; border: 1px solid var(--border); color: var(--text); }
 
         #mapPanel { display: none; margin-top: 6px; }
         #mapPanel.show { display: block; }
@@ -160,7 +167,6 @@
         .load-more { width: 100%; margin-top: 8px; padding: 9px; }
         .list-end { text-align: center; font-size: 0.73rem; color: #94a3b8; margin-top: 8px; }
         .num-pin { background: var(--primary); color: #fff; border-radius: 50%; width: 24px; height: 24px; line-height: 20px; text-align: center; font-size: 0.75rem; font-weight: 700; border: 2px solid #fff; box-shadow: 0 1px 4px rgba(0,0,0,0.4); }
-        .more-btn { padding: 4px 12px; font-size: 0.95rem; line-height: 1; background: #f1f5f9; border: 1px solid var(--border); color: var(--text); }
 
         .select-bar { display: none; position: fixed; left: 0; right: 0; bottom: 0; background: #fff; border-top: 1px solid var(--border); box-shadow: 0 -4px 12px rgba(0,0,0,0.08); padding: 8px 10px calc(8px + env(safe-area-inset-bottom, 0px)); z-index: 900; align-items: center; gap: 5px; justify-content: flex-end; flex-wrap: wrap; }
         .select-bar.show { display: flex; }
@@ -264,10 +270,6 @@
             <div class="input-row">
                 <button id="recordBtn" class="btn-primary" style="width: 100%;" type="button">📍 取得目前位置並紀錄（含地址）</button>
             </div>
-            <div class="grid-2" style="margin-top: 6px; margin-bottom: 0;">
-                <button id="nearParkingBtn" class="btn-outline btn-xs" type="button">🅿️ 附近停車推薦</button>
-                <button id="nearToiletBtn" class="btn-outline btn-xs" type="button">🚻 附近廁所推薦</button>
-            </div>
             <div id="statusMsg" class="status">準備就緒</div>
         </div>
 
@@ -291,7 +293,10 @@
     <section id="page-list" class="page">
         <div class="card">
             <div class="input-row">
-                <input type="text" id="searchInput" placeholder="搜尋名稱、標籤、車格、地址...">
+                <div class="search-wrap">
+                    <input type="text" id="searchInput" placeholder="搜尋名稱、標籤、車格、地址...">
+                    <button type="button" id="clearSearchBtn" class="clear-search-btn" aria-label="清除搜尋">✕</button>
+                </div>
                 <select id="sortSelect" style="max-width: 108px;">
                     <option value="new">最新優先</option>
                     <option value="old">最舊優先</option>
@@ -428,7 +433,12 @@
             <label class="field-label" for="batchTagInput">選擇既有標籤或輸入新標籤名稱</label>
             <input type="text" id="batchTagInput" list="tagSuggestions" placeholder="例如：日常、停車、客戶、露營" maxlength="16">
         </div>
-        <div class="scroll-bar" id="batchTagQuickChips" style="margin-bottom: 10px;"></div>
+        <div class="scroll-bar" id="batchTagQuickChips" style="margin-bottom: 8px;"></div>
+        <div class="field-box" style="margin-bottom: 10px;">
+            <label style="font-size: 0.78rem; display: flex; align-items: center; gap: 5px; cursor: pointer;">
+                <input type="checkbox" id="batchTagAutoClearChk" checked> 套用後自動取消勾選（避免連續分類時誤改）
+            </label>
+        </div>
         <div class="input-row" style="justify-content: flex-end;">
             <button id="cancelBatchTagBtn" class="btn-outline" type="button">取消</button>
             <button id="confirmBatchTagBtn" class="btn-primary" type="button">套用至已勾選項目</button>
@@ -624,6 +634,7 @@
     const placeSearchStatus = document.getElementById('placeSearchStatus');
     const placeResultsBox = document.getElementById('placeResultsBox');
     const searchInput = document.getElementById('searchInput');
+    const clearSearchBtn = document.getElementById('clearSearchBtn');
     const sortSelect = document.getElementById('sortSelect');
     const tagChips = document.getElementById('tagChips');
     const radiusChips = document.getElementById('radiusChips');
@@ -785,62 +796,13 @@
                 if (newTag === '停車' && !item.parkStartMs) item.parkStartMs = Date.now();
             }
         });
+        if (document.getElementById('batchTagAutoClearChk').checked) {
+            selectedIds.clear();
+        }
         batchTagModal.classList.remove('show');
         saveData();
         refreshViews();
         offerUndo(`🏷️ 已將 ${cnt} 筆標籤改為「${newTag}」`, snap);
-    });
-
-    // ---------- 停車推薦與附近廁所推薦 ----------
-    function openExternalSearchForTarget(lat, lng, queryText, kindLabel) {
-        const hasPt = Number.isFinite(parseFloat(lat)) && Number.isFinite(parseFloat(lng)) && !(parseFloat(lat) === 0 && parseFloat(lng) === 0);
-        if (hasPt) {
-            const q = encodeURIComponent(`${queryText} 靠近 ${parseFloat(lat).toFixed(6)},${parseFloat(lng).toFixed(6)}`);
-            window.open(`https://www.google.com/maps/search/?api=1&query=${q}`, '_blank', 'noopener');
-        } else if (queryText) {
-            window.open(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(queryText)}`, '_blank', 'noopener');
-        } else {
-            showToast(`無法取得位置，無法搜尋${kindLabel}`);
-        }
-    }
-
-    function recommendNearPoint(lat, lng, addrOrNote, mode) {
-        const isParking = mode === 'parking';
-        const keyword = isParking ? '停車場' : '公共廁所';
-        const label = isParking ? '停車推薦' : '廁所推薦';
-
-        // 同時檢查已存紀錄中是否有符合的點位（1km 內）
-        const latNum = parseFloat(lat);
-        const lngNum = parseFloat(lng);
-        if (Number.isFinite(latNum) && Number.isFinite(lngNum) && !(latNum === 0 && lngNum === 0)) {
-            const savedMatches = locations
-                .filter(x => !x.archived && hasValidCoords(x.lat, x.lng))
-                .filter(x => isParking ? x.tag === '停車' : (x.tag === '廁所' || /廁所|洗手間|公廁/.test(x.note + x.tag)))
-                .map(x => ({ item: x, dist: calcDistanceMeters(latNum, lngNum, parseFloat(x.lat), parseFloat(x.lng)) }))
-                .filter(d => d.dist <= 1000)
-                .sort((a, b) => a.dist - b.dist);
-
-            if (savedMatches.length > 0) {
-                const top = savedMatches[0];
-                showToast(`已存 1km 內有「${top.item.note}」（${Math.round(top.dist)}m），並開啟地圖${label}`, null, null, 3200);
-            }
-        }
-        const searchQuery = (addrOrNote && !String(addrOrNote).startsWith('（')) ? `${addrOrNote} ${keyword}` : keyword;
-        openExternalSearchForTarget(lat, lng, searchQuery, label);
-    }
-
-    document.getElementById('nearParkingBtn').addEventListener('click', () => {
-        ensureCurrentCoords(
-            ref => recommendNearPoint(ref.lat, ref.lng, '附近 停車場', 'parking'),
-            () => openExternalSearchForTarget(null, null, '附近 停車場', '停車推薦')
-        );
-    });
-
-    document.getElementById('nearToiletBtn').addEventListener('click', () => {
-        ensureCurrentCoords(
-            ref => recommendNearPoint(ref.lat, ref.lng, '附近 公共廁所', 'toilet'),
-            () => openExternalSearchForTarget(null, null, '附近 公共廁所', '廁所推薦')
-        );
     });
 
     // ---------- 常用地點快速捷徑 ----------
@@ -1056,9 +1018,22 @@
         placeSearchStatus.textContent = `✅ 已將「${cand.name}」加入備用導航地點！`;
     });
 
+    function syncClearSearchBtn() {
+        clearSearchBtn.classList.toggle('show', searchInput.value.length > 0);
+    }
+
     searchInput.addEventListener('input', () => {
+        syncClearSearchBtn();
         clearTimeout(searchTimer);
-        searchTimer = setTimeout(() => { pageLimit = PAGE_SIZE; renderMainList(); }, 200);
+        searchTimer = setTimeout(() => { pageLimit = PAGE_SIZE; renderMainList(); }, 180);
+    });
+
+    clearSearchBtn.addEventListener('click', () => {
+        searchInput.value = '';
+        syncClearSearchBtn();
+        pageLimit = PAGE_SIZE;
+        renderMainList();
+        searchInput.focus();
     });
 
     function ensureCurrentCoords(onReady, onFail) {
@@ -1173,6 +1148,7 @@
             const id = e.target.getAttribute('data-id');
             const action = e.target.getAttribute('data-action');
             if (!id || !action) return;
+            if (action === 'edit') openEditModal(id);
             if (action === 'more') openActionSheet(id);
         });
         el.addEventListener('change', e => {
@@ -1468,8 +1444,6 @@
         sheetBody.innerHTML = `
             <div class="sheet-title">${esc(item.note)}</div>
             <div class="sheet-sub">${valid ? esc(item.lat) + ', ' + esc(item.lng) : '無座標'}</div>
-            <button class="sheet-item" type="button" data-sheet="nearPark">🅿️ 查詢此點附近停車</button>
-            <button class="sheet-item" type="button" data-sheet="nearToilet">🚻 查詢此點附近廁所</button>
             <button class="sheet-item" type="button" data-sheet="relocate">🎯 原地重新定位（更新座標與地址）</button>
             <button class="sheet-item" type="button" data-sheet="share">📤 分享地點（LINE／訊息／連結）</button>
             <a class="sheet-item" href="${mapHref}" target="_blank" rel="noopener">🗺️ 在 Google 地圖開啟</a>
@@ -1497,9 +1471,6 @@
         const id = actionSheetId;
         closeActionSheet();
         if (!id || act === 'close') return;
-        const item = locations.find(x => x.id === id);
-        if (act === 'nearPark' && item) recommendNearPoint(item.lat, item.lng, item.address || item.note, 'parking');
-        if (act === 'nearToilet' && item) recommendNearPoint(item.lat, item.lng, item.address || item.note, 'toilet');
         if (act === 'relocate') relocateRecordInPlace(id, false);
         if (act === 'share') shareSingleRecord(id);
         if (act === 'pin') togglePin(id);
@@ -1978,14 +1949,19 @@
         offerUndo(`🧹 已合併並精簡 ${mergedCount} 筆重複紀錄`, snap);
     }
 
+    function getParkingRemainMins(item) {
+        if (item.tag !== '停車' || !item.parkStartMs || !(item.parkMins > 0)) return Infinity;
+        const elapsedMins = Math.floor((Date.now() - item.parkStartMs) / 60000);
+        return item.parkMins - elapsedMins;
+    }
+
     function getParkingBadge(item) {
         if (item.tag !== '停車') return '';
         const parts = [];
         if (item.parkSlot) parts.push(`格:${item.parkSlot}`);
         let isOver = false;
         if (item.parkStartMs && item.parkMins > 0) {
-            const elapsedMins = Math.floor((Date.now() - item.parkStartMs) / 60000);
-            const remainMins = item.parkMins - elapsedMins;
+            const remainMins = getParkingRemainMins(item);
             if (remainMins >= 0) parts.push(`剩${remainMins}分`);
             else { parts.push(`逾時${Math.abs(remainMins)}分`); isOver = true; }
         }
@@ -2097,7 +2073,9 @@
                 if (en.lat === null) return;
                 n++;
                 const opts = useSelected ? { icon: L.divIcon({ className: '', html: `<div class="num-pin">${n}</div>`, iconSize: [24, 24], iconAnchor: [12, 12] }) } : {};
-                L.marker([en.lat, en.lng], opts).bindPopup(`<b>${esc(en.item.note)}</b><br>${esc(en.item.address || '')}`).addTo(mapLayerGroup);
+                const navUrl = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(en.lat)},${encodeURIComponent(en.lng)}&travelmode=driving`;
+                const popupHtml = `<b>${esc(en.item.note)}</b><br>${esc(en.item.address || '')}<br><a href="${navUrl}" target="_blank" rel="noopener" style="display:inline-block;margin-top:4px;color:#2563eb;font-weight:700;text-decoration:none;">🧭 導航至此點</a>`;
+                L.marker([en.lat, en.lng], opts).bindPopup(popupHtml).addTo(mapLayerGroup);
                 latlngs.push([en.lat, en.lng]);
             });
             if (useSelected && latlngs.length > 1) {
@@ -2178,6 +2156,7 @@
                     <span class="record-coords">${esc(metaText)}</span>
                     <div class="record-actions">
                         <a class="nav-link" href="${navHref}" target="_blank" rel="noopener">🧭 導航</a>
+                        <button class="quick-edit-btn" type="button" data-action="edit" data-id="${esc(item.id)}">✏️ 編輯</button>
                         <button class="more-btn" type="button" data-action="more" data-id="${esc(item.id)}" aria-label="更多動作">⋯</button>
                     </div>
                 </div>
@@ -2251,6 +2230,11 @@
         list.sort((a, b) => {
             const pinDiff = (b.item.pinned ? 1 : 0) - (a.item.pinned ? 1 : 0);
             if (pinDiff !== 0) return pinDiff;
+            if (activeTag === '停車' && sortMode === 'new') {
+                const remA = getParkingRemainMins(a.item);
+                const remB = getParkingRemainMins(b.item);
+                if (remA !== remB) return remA - remB;
+            }
             if (sortMode === 'dist' && currentRefCoords) return (a.distMeters == null ? Infinity : a.distMeters) - (b.distMeters == null ? Infinity : b.distMeters);
             if (sortMode === 'old') return b.idx - a.idx;
             if (sortMode === 'name') return String(a.item.note || '').localeCompare(String(b.item.note || ''), 'zh-Hant');
