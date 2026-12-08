@@ -125,12 +125,14 @@
         .record-title-wrap { display: flex; align-items: center; gap: 4px; min-width: 0; flex-wrap: wrap; }
         .record-title { font-weight: 700; font-size: 0.9rem; color: #0f172a; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
         .pill { font-size: 0.68rem; padding: 1px 6px; border-radius: 5px; font-weight: 600; flex-shrink: 0; display: inline-flex; align-items: center; gap: 2px; }
+        .pill-clickable { cursor: pointer; }
         .pin-pill { background: #fef3c7; color: #b45309; font-weight: 700; }
         .arch-pill { background: #e2e8f0; color: #475569; }
         .park-pill { background: #dcfce7; color: #166534; }
         .park-over { background: #fee2e2; color: #b91c1c; }
         .record-time { font-size: 0.7rem; color: #94a3b8; white-space: nowrap; flex-shrink: 0; }
-        .record-address { font-size: 0.79rem; color: #334155; line-height: 1.28; word-break: break-word; }
+        .record-address { font-size: 0.79rem; color: #334155; line-height: 1.28; word-break: break-word; cursor: pointer; }
+        .record-address:active { color: var(--primary); }
         .record-bottom { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-top: 2px; }
         .record-coords { font-size: 0.72rem; color: var(--muted); }
         .record-actions { display: flex; gap: 5px; align-items: center; flex-shrink: 0; }
@@ -227,7 +229,6 @@
         </span>
     </div>
 
-    <!-- 精簡為雙主頁籤 -->
     <div class="nav-tabs" role="tablist">
         <button class="tab-btn active" type="button" data-page="page-record">① 紀錄與導航</button>
         <button class="tab-btn" type="button" data-page="page-manage">② 列表與工具</button>
@@ -275,16 +276,16 @@
             <div class="input-row">
                 <button id="recordBtn" class="btn-primary" style="width: 100%;" type="button">📍 取得目前位置並紀錄（含地址）</button>
             </div>
-            <div id="statusMsg" class="status">準備就緒</div>
+            <div id="statusMsg" class="status">準備就緒（停車紀錄將自動封存舊車位）</div>
         </div>
 
         <div class="card">
-            <div class="section-title">🔍 搜尋地點加入備用導航</div>
+            <div class="section-title">🔍 搜尋地點／貼上地圖連結或座標</div>
             <div class="input-row">
-                <input type="text" id="placeQueryInput" placeholder="輸入地點名稱、路段或地址搜尋">
+                <input type="text" id="placeQueryInput" placeholder="輸入地點、地址，或貼上座標／Google地圖連結">
                 <button id="placeSearchBtn" class="btn-primary" type="button">搜尋</button>
             </div>
-            <div id="placeSearchStatus" class="help-text">支援完整地址自動瘦身查路段並保留門牌號，可存為「備用導航」或直接導航。</div>
+            <div id="placeSearchStatus" class="help-text">支援地點關鍵字、完整地址，或直接貼上經緯度與 Google 地圖分享連結。</div>
             <div id="placeResultsBox" class="search-results"></div>
         </div>
 
@@ -297,7 +298,7 @@
         </div>
     </section>
 
-    <!-- 主頁 2：列表與工具（合併原列表頁與工具頁） -->
+    <!-- 主頁 2：列表與工具 -->
     <section id="page-manage" class="page">
         <div class="sub-tabs">
             <button id="subTabListBtn" class="sub-tab-btn active" type="button" data-sub="sub-list">📋 紀錄與地圖</button>
@@ -678,6 +679,14 @@
     const fbLink = document.getElementById('fbLink');
     const fbTitle = document.getElementById('fbTitle');
     const fbText = document.getElementById('fbText');
+
+    // 每分鐘刷新停車剩餘／逾時顯示
+    setInterval(() => {
+        if (locations.some(x => !x.archived && x.tag === '停車' && x.parkStartMs && x.parkMins > 0)) {
+            renderRecentList();
+            renderMainList();
+        }
+    }, 60000);
 
     // ---------- 頁籤與子面板切換 ----------
     function switchMainPage(pageId, subPanelId) {
@@ -1173,9 +1182,32 @@
     routeOrderModal.addEventListener('click', e => { if (e.target === routeOrderModal) routeOrderModal.classList.remove('show'); });
     document.getElementById('closeRouteOrderBtn').addEventListener('click', () => routeOrderModal.classList.remove('show'));
 
+    // 列表微互動：點更多、點地址一鍵複製、點標籤徽章直接篩選
     ['recentList', 'recordList'].forEach(listId => {
         const el = document.getElementById(listId);
         el.addEventListener('click', e => {
+            const addrEl = e.target.closest('.record-address');
+            if (addrEl) {
+                const addrText = addrEl.textContent.trim();
+                if (addrText && addrText !== '無地址資料') {
+                    copyTextSafe(addrText, '已複製地址');
+                }
+                return;
+            }
+
+            const tagPill = e.target.closest('[data-filter-tag]');
+            if (tagPill) {
+                const targetTag = tagPill.getAttribute('data-filter-tag');
+                if (targetTag) {
+                    activeTag = targetTag;
+                    pageLimit = PAGE_SIZE;
+                    selectedIds.clear();
+                    switchMainPage('page-manage', 'sub-list');
+                    showToast(`🏷️ 已篩選「${targetTag}」`);
+                }
+                return;
+            }
+
             const id = e.target.getAttribute('data-id');
             const action = e.target.getAttribute('data-action');
             if (!id || !action) return;
@@ -1657,17 +1689,40 @@
         return Array.isArray(arr) ? arr : [];
     }
 
+    // 首頁搜尋框智慧辨識：支援直接貼入經緯度或 Google 地圖連結，也支援地名／地址搜尋
     async function searchPlaceCandidates() {
         const rawQ = placeQueryInput.value.trim();
         if (!rawQ) {
-            placeSearchStatus.textContent = '請先輸入要搜尋的地點名稱或地址。';
+            placeSearchStatus.textContent = '請先輸入要搜尋的地點名稱、地址，或貼上座標／Google 地圖連結。';
             return;
         }
+
         placeSearchBtn.disabled = true;
-        placeSearchStatus.textContent = `🔍 正在搜尋「${rawQ}」...`;
         placeResultsBox.innerHTML = '';
         placeResultsBox.classList.remove('show');
 
+        // 偵測是否為座標或包含座標的 Google 地圖連結
+        const coordMatch = rawQ.match(/(?:@|q=|ll=|destination=)?\s*(-?\d{1,2}\.\d+)\s*[,，]\s*(-?\d{1,3}\.\d+)/);
+        if (coordMatch) {
+            const lat = parseFloat(coordMatch[1]).toFixed(6);
+            const lng = parseFloat(coordMatch[2]).toFixed(6);
+            placeSearchStatus.textContent = '🔍 偵測到座標／地圖連結，正在解析地址...';
+            const geo = await reverseGeocode(lat, lng);
+            const defaultName = buildSmartDefaultName(geo, '備用導航');
+            lastSearchCandidates = [{
+                name: defaultName,
+                address: geo.address,
+                matchedHint: '',
+                lat,
+                lng
+            }];
+            placeSearchStatus.textContent = '✅ 已從連結／座標解析出位置，可直接存為備用導航：';
+            renderSearchCandidates();
+            placeSearchBtn.disabled = false;
+            return;
+        }
+
+        placeSearchStatus.textContent = `🔍 正在搜尋「${rawQ}」...`;
         const controller = new AbortController();
         const timer = setTimeout(() => controller.abort(), 10000);
 
@@ -1688,7 +1743,7 @@
             clearTimeout(timer);
 
             if (!items.length) {
-                placeSearchStatus.textContent = `找不到「${rawQ}」的相關地點，可改用縣市鄉鎮＋路名搜尋或至「列表與工具 → 補登與備份」貼上座標解析。`;
+                placeSearchStatus.textContent = `找不到「${rawQ}」的相關地點，可改用縣市鄉鎮＋路名搜尋或至「列表與工具 → 補登與備份」手動輸入。`;
                 return;
             }
 
@@ -1706,29 +1761,33 @@
                 ? `已透過路段「${matchedVariant}」找到 ${lastSearchCandidates.length} 筆位置，存檔時會保留你的原始地址／門牌號：`
                 : `找到 ${lastSearchCandidates.length} 筆結果，點「存為備用導航」即可儲存：`;
 
-            placeResultsBox.innerHTML = lastSearchCandidates.map((c, idx) => {
-                const navHref = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(c.lat)},${encodeURIComponent(c.lng)}&travelmode=driving`;
-                const hintText = usedSlim && c.matchedHint && c.matchedHint !== c.address ? `（定位參考：${c.matchedHint}）` : '';
-                return `
-                    <div class="place-candidate">
-                        <div class="place-info">
-                            <div class="place-name">${esc(c.name)}</div>
-                            <div class="place-sub">${esc(c.address)}${esc(hintText)} (${esc(c.lat)}, ${esc(c.lng)})</div>
-                        </div>
-                        <div class="place-btns">
-                            <a class="nav-link" href="${navHref}" target="_blank" rel="noopener">導航</a>
-                            <button class="btn-primary btn-xs" type="button" data-cand-idx="${idx}">➕ 存為備用導航</button>
-                        </div>
-                    </div>
-                `;
-            }).join('');
-            placeResultsBox.classList.add('show');
+            renderSearchCandidates();
         } catch (err) {
             clearTimeout(timer);
             placeSearchStatus.textContent = '❌ 搜尋逾時或網路異常，請稍後再試。';
         } finally {
             placeSearchBtn.disabled = false;
         }
+    }
+
+    function renderSearchCandidates() {
+        placeResultsBox.innerHTML = lastSearchCandidates.map((c, idx) => {
+            const navHref = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(c.lat)},${encodeURIComponent(c.lng)}&travelmode=driving`;
+            const hintText = c.matchedHint && c.matchedHint !== c.address ? `（定位參考：${c.matchedHint}）` : '';
+            return `
+                <div class="place-candidate">
+                    <div class="place-info">
+                        <div class="place-name">${esc(c.name)}</div>
+                        <div class="place-sub">${esc(c.address)}${esc(hintText)} (${esc(c.lat)}, ${esc(c.lng)})</div>
+                    </div>
+                    <div class="place-btns">
+                        <a class="nav-link" href="${navHref}" target="_blank" rel="noopener">導航</a>
+                        <button class="btn-primary btn-xs" type="button" data-cand-idx="${idx}">➕ 存為備用導航</button>
+                    </div>
+                </div>
+            `;
+        }).join('');
+        placeResultsBox.classList.add('show');
     }
 
     async function reverseGeocode(lat, lng) {
@@ -1789,6 +1848,18 @@
                 const parkSlot = chosenTag === '停車' ? document.getElementById('parkSlotInput').value.trim() : '';
                 const parkMins = chosenTag === '停車' ? (parseInt(document.getElementById('parkMinsInput').value, 10) || 60) : 0;
 
+                // 模式 B：若本次紀錄為「停車」，自動將先前活躍的舊「停車」紀錄轉為已封存
+                let autoArchivedParkingCount = 0;
+                if (chosenTag === '停車') {
+                    locations.forEach(item => {
+                        if (!item.archived && item.tag === '停車') {
+                            item.archived = true;
+                            item.pinned = false;
+                            autoArchivedParkingCount++;
+                        }
+                    });
+                }
+
                 locations.unshift({
                     id: newId(),
                     note: finalNote,
@@ -1813,7 +1884,11 @@
                 customTagInput.value = '';
                 document.getElementById('parkSlotInput').value = '';
                 recordBtn.disabled = false;
-                statusMsg.textContent = `✅ 已紀錄「${finalNote}」（±${acc}m）`;
+
+                const archNote = autoArchivedParkingCount > 0
+                    ? `，並自動封存先前 ${autoArchivedParkingCount} 筆停車紀錄`
+                    : '';
+                statusMsg.textContent = `✅ 已紀錄「${finalNote}」（±${acc}m）${archNote}`;
             },
             err => {
                 recordBtn.disabled = false;
@@ -1878,6 +1953,15 @@
         const lng = coordOk ? rawLng.toFixed(6) : '0.000000';
         const tag = tagEl.value.trim() || '備用導航';
         const fallbackNote = buildSmartDefaultName({ address: addrText }, tag);
+
+        if (tag === '停車') {
+            locations.forEach(item => {
+                if (!item.archived && item.tag === '停車') {
+                    item.archived = true;
+                    item.pinned = false;
+                }
+            });
+        }
 
         locations.unshift({
             id: newId(),
@@ -1980,7 +2064,7 @@
     }
 
     function getParkingRemainMins(item) {
-        if (item.tag !== '停車' || !item.parkStartMs || !(item.parkMins > 0)) return Infinity;
+        if (item.archived || item.tag !== '停車' || !item.parkStartMs || !(item.parkMins > 0)) return Infinity;
         const elapsedMins = Math.floor((Date.now() - item.parkStartMs) / 60000);
         return item.parkMins - elapsedMins;
     }
@@ -1990,7 +2074,8 @@
         const parts = [];
         if (item.parkSlot) parts.push(`格:${item.parkSlot}`);
         let isOver = false;
-        if (item.parkStartMs && item.parkMins > 0) {
+        // 已封存的歷史停車紀錄不再顯示倒數或逾時紅燈
+        if (!item.archived && item.parkStartMs && item.parkMins > 0) {
             const remainMins = getParkingRemainMins(item);
             if (remainMins >= 0) parts.push(`剩${remainMins}分`);
             else { parts.push(`逾時${Math.abs(remainMins)}分`); isOver = true; }
@@ -2173,14 +2258,14 @@
                     <div class="record-title-wrap">
                         ${chkHtml}
                         <span class="record-title">${esc(item.note)}</span>
-                        <span class="pill" style="background:${st.bg}; color:${st.fg};">${esc(st.icon)} ${esc(tag)}</span>
+                        <span class="pill pill-clickable" data-filter-tag="${esc(tag)}" style="background:${st.bg}; color:${st.fg};" title="點此篩選此標籤">${esc(st.icon)} ${esc(tag)}</span>
                         ${parkBadge}
                         ${pinBadge}
                         ${archBadge}
                     </div>
                     <span class="record-time">${esc(item.timestamp)}</span>
                 </div>
-                <div class="record-address">${esc(item.address || '無地址資料')}</div>
+                <div class="record-address" title="點一下複製地址">${esc(item.address || '無地址資料')}</div>
                 <div class="record-bottom">
                     <span class="record-coords">${esc(metaText)}</span>
                     <div class="record-actions">
