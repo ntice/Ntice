@@ -167,7 +167,6 @@
         .field-label { font-size: 0.75rem; color: var(--muted); margin-bottom: 3px; display: block; }
         .field-box { margin-bottom: 8px; }
 
-        /* 大字全螢幕問路／給司機看看板 */
         .driver-board-backdrop { background: #0f172a; padding: 14px; }
         .driver-board-card { width: 100%; max-width: 680px; min-height: 82dvh; background: #0f172a; color: #f8fafc; border-radius: 16px; padding: 18px; display: flex; flex-direction: column; justify-content: space-between; gap: 14px; border: 1px solid #334155; }
         .driver-board-meta { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
@@ -823,15 +822,30 @@
         try { localStorage.setItem(TRIPS_KEY, JSON.stringify(state.trips)); } catch (e) {}
     }
 
-    function getAllKnownTrips() {
-        const set = new Set(state.trips.list);
+    // 移除已無任何紀錄點使用的團名
+    function pruneUnusedTrips() {
+        const activeTripNames = new Set(
+            state.locations.map(x => String(x.tripName || '').trim()).filter(Boolean)
+        );
+        const filteredList = state.trips.list.filter(t => activeTripNames.has(t));
+        const currentStillUsed = !state.trips.current || activeTripNames.has(state.trips.current);
+        const nextCurrent = currentStillUsed ? state.trips.current : '';
+        const changed = filteredList.length !== state.trips.list.length || nextCurrent !== state.trips.current;
+        state.trips.list = filteredList;
+        state.trips.current = nextCurrent;
+        if (changed) persistTripsData();
+    }
+
+    // 篩選與建議用：只取有紀錄點使用的團名（加上剛建好但尚無紀錄點的 current 團名）
+    function getActiveTripNames() {
+        const set = new Set();
         state.locations.forEach(x => { if (x.tripName) set.add(x.tripName); });
+        if (state.trips.current) set.add(state.trips.current);
         return Array.from(set);
     }
 
     function syncTripSelectors() {
-        const trips = getAllKnownTrips();
-        if (state.trips.current && !trips.includes(state.trips.current)) trips.unshift(state.trips.current);
+        const trips = getActiveTripNames();
 
         activeTripSelect.innerHTML = '<option value="">不指定團名（一般紀錄）</option>' +
             trips.map(t => `<option value="${esc(t)}">${esc(t)}</option>`).join('');
@@ -1550,6 +1564,10 @@
             });
         }
         const record = normalizeRecords([{ id: newId(), ...partial }])[0];
+        if (record.tripName && !state.trips.list.includes(record.tripName)) {
+            state.trips.list.unshift(record.tripName);
+            persistTripsData();
+        }
         state.locations.unshift(record);
         saveData({ trackChange: track });
         return { record, archivedOldParking };
@@ -1674,6 +1692,7 @@
     }
 
     function refreshViews() {
+        pruneUnusedTrips();
         const activeCount = state.locations.filter(x => !x.archived).length;
         const archCount = state.locations.length - activeCount;
         document.getElementById('totalBadge').textContent = archCount > 0
@@ -2250,10 +2269,6 @@
 
         const tag = tagEl.value.trim() || '想去';
         const tripName = tripEl.value.trim() || state.trips.current || '';
-        if (tripName && !state.trips.list.includes(tripName)) {
-            state.trips.list.unshift(tripName);
-            persistTripsData();
-        }
 
         prependRecord({
             note: noteEl.value.trim() || buildSmartDefaultName({ address: addrText }, tag),
