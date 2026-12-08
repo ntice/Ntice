@@ -2,7 +2,7 @@
 <html lang="zh-TW">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>位置紀錄工作台</title>
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
     <style>
@@ -18,7 +18,7 @@
             --border: #e2e8f0;
         }
         * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
-        body { background: var(--bg); color: var(--text); margin: 0; padding: 8px 8px calc(20px + env(safe-area-inset-bottom, 0px)); display: flex; justify-content: center; min-height: 100dvh; }
+        body { background: var(--bg); color: var(--text); margin: 0; padding: 8px 8px calc(24px + env(safe-area-inset-bottom, 0px)); display: flex; justify-content: center; min-height: 100dvh; }
         .container { width: 100%; max-width: 700px; }
 
         .top-bar { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
@@ -26,23 +26,17 @@
         .top-actions { display: flex; align-items: center; gap: 6px; }
         .count-badge { font-size: 0.72rem; color: var(--muted); background: #e2e8f0; padding: 3px 8px; border-radius: 999px; white-space: nowrap; font-weight: 600; }
 
-        .nav-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; background: #e2e8f0; padding: 3px; border-radius: 9px; margin-bottom: 8px; }
-        .tab-btn { border: none; background: transparent; color: var(--text); padding: 7px 6px; border-radius: 7px; font-size: 0.83rem; font-weight: 700; cursor: pointer; white-space: nowrap; }
+        .nav-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; background: #e2e8f0; padding: 3px; border-radius: 10px; margin-bottom: 8px; }
+        .tab-btn { border: none; background: transparent; color: var(--text); padding: 8px 6px; border-radius: 7px; font-size: 0.84rem; font-weight: 700; cursor: pointer; white-space: nowrap; }
         .tab-btn.active { background: var(--card); color: var(--primary); box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
-
-        .sub-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 8px; }
-        .sub-tab-btn { border: 1px solid var(--border); background: #f8fafc; color: var(--text); padding: 6px 8px; border-radius: 8px; font-size: 0.79rem; font-weight: 700; cursor: pointer; }
-        .sub-tab-btn.active { background: #eff6ff; border-color: #93c5fd; color: var(--primary); }
 
         .page { display: none; }
         .page.active { display: block; }
-        .sub-panel { display: none; }
-        .sub-panel.active { display: block; }
 
-        .card { background: var(--card); border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; border: 1px solid var(--border); box-shadow: 0 1px 2px rgba(15,23,42,0.03); }
+        .card { background: var(--card); border-radius: 11px; padding: 11px 12px; margin-bottom: 8px; border: 1px solid var(--border); box-shadow: 0 1px 2px rgba(15,23,42,0.03); }
         .danger-card { background: #fffafa; border-color: #fecaca; }
         .section-head { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 6px; }
-        .section-title { font-size: 0.85rem; font-weight: 700; margin: 0; color: #0f172a; }
+        .section-title { font-size: 0.86rem; font-weight: 700; margin: 0; color: #0f172a; }
 
         .input-row { display: flex; gap: 6px; margin-bottom: 6px; align-items: center; }
         .input-row:last-child { margin-bottom: 0; }
@@ -57,7 +51,7 @@
         input[type="text"], input[type="number"], select, textarea {
             padding: 8px 9px;
             border: 1px solid var(--border);
-            border-radius: 7px;
+            border-radius: 8px;
             font-size: 16px;
             width: 100%;
             min-width: 0;
@@ -71,7 +65,7 @@
         button {
             padding: 8px 10px;
             border: none;
-            border-radius: 7px;
+            border-radius: 8px;
             font-size: 0.82rem;
             font-weight: 600;
             cursor: pointer;
@@ -82,26 +76,17 @@
         .btn-primary { background: var(--primary); color: #fff; flex-shrink: 0; }
         .btn-record-hero {
             width: 100%;
-            min-height: 50px;
+            min-height: 52px;
             padding: 12px 14px;
             border-radius: 10px;
-            font-size: 0.95rem;
+            font-size: 0.96rem;
             font-weight: 700;
             letter-spacing: 0.01em;
             box-shadow: 0 3px 8px rgba(37, 99, 235, 0.24);
             transition: transform 0.08s ease, box-shadow 0.12s ease, background-color 0.15s ease;
         }
-        .btn-record-hero:active:not(:disabled) {
-            transform: scale(0.985);
-            box-shadow: 0 1px 4px rgba(37, 99, 235, 0.2);
-        }
-        .btn-record-hero.is-parking {
-            background: #0f766e;
-            box-shadow: 0 3px 8px rgba(15, 118, 110, 0.24);
-        }
-        .btn-record-hero.is-parking:active:not(:disabled) {
-            box-shadow: 0 1px 4px rgba(15, 118, 110, 0.2);
-        }
+        .btn-record-hero:active:not(:disabled) { transform: scale(0.985); }
+        .btn-record-hero.is-parking { background: #0f766e; box-shadow: 0 3px 8px rgba(15, 118, 110, 0.24); }
         .btn-success { background: var(--success); color: #fff; }
         .btn-warn { background: #fef3c7; color: #92400e; border: 1px solid #fde68a; }
         .btn-danger { background: #fee2e2; color: var(--danger); }
@@ -117,7 +102,7 @@
         .shortcut-chip { flex-shrink: 0; display: inline-flex; align-items: center; gap: 4px; text-decoration: none; background: #eff6ff; border: 1px solid #bfdbfe; color: #1d4ed8; padding: 5px 10px; font-size: 0.75rem; border-radius: 999px; font-weight: 700; white-space: nowrap; }
         .shortcut-chip:active { background: #dbeafe; }
 
-        .parking-box { display: none; background: #fffbeb; border: 1px solid #fde68a; border-radius: 7px; padding: 7px 8px; margin-bottom: 6px; }
+        .parking-box { display: none; background: #fffbeb; border: 1px solid #fde68a; border-radius: 8px; padding: 8px; margin-bottom: 6px; }
         .parking-box.show { display: block; }
 
         .search-results { display: none; border-top: 1px solid var(--border); margin-top: 6px; padding-top: 4px; }
@@ -130,10 +115,10 @@
         .place-btns { display: flex; gap: 4px; flex-shrink: 0; }
 
         .status { margin-top: 6px; font-size: 0.77rem; color: var(--muted); text-align: center; }
-        .help-text { font-size: 0.74rem; color: var(--muted); line-height: 1.4; margin-top: 4px; }
-        .export-msg { font-size: 0.77rem; color: #0f172a; background: #f8fafc; border: 1px solid var(--border); border-radius: 7px; padding: 7px 9px; margin-top: 6px; line-height: 1.4; }
+        .help-text { font-size: 0.74rem; color: var(--muted); line-height: 1.42; margin-top: 4px; }
+        .export-msg { font-size: 0.77rem; color: #0f172a; background: #f8fafc; border: 1px solid var(--border); border-radius: 8px; padding: 7px 9px; margin-top: 6px; line-height: 1.4; }
 
-        .export-fallback { display: none; margin-top: 6px; background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 7px; padding: 7px 8px; }
+        .export-fallback { display: none; margin-top: 6px; background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 8px; padding: 7px 8px; }
         .export-fallback.show { display: block; }
         .export-fallback .fb-title { font-size: 0.76rem; font-weight: 700; color: #1e3a8a; margin-bottom: 5px; line-height: 1.35; }
         .export-fallback .fb-actions { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 6px; }
@@ -143,7 +128,7 @@
         .record-item { border-bottom: 1px solid var(--border); padding: 7px 0; display: flex; flex-direction: column; gap: 2px; }
         .record-item:first-child { padding-top: 2px; }
         .record-item:last-child { border-bottom: none; padding-bottom: 2px; }
-        .record-item.is-archived { opacity: 0.8; background: #f8fafc; padding: 7px; border-radius: 7px; margin-bottom: 4px; }
+        .record-item.is-archived { opacity: 0.82; background: #f8fafc; padding: 7px; border-radius: 8px; margin-bottom: 4px; }
         .record-top { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; }
         .record-title-wrap { display: flex; align-items: center; gap: 4px; min-width: 0; flex-wrap: wrap; }
         .record-title { font-weight: 700; font-size: 0.9rem; color: #0f172a; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
@@ -165,13 +150,13 @@
 
         .collapsible-panel { display: none; margin-top: 6px; padding-top: 6px; border-top: 1px dashed var(--border); }
         .collapsible-panel.show { display: block; }
-        #mapContainer { height: 220px; width: 100%; border-radius: 8px; border: 1px solid var(--border); z-index: 1; margin-top: 6px; }
-        .offline-warn { display: none; margin-top: 6px; background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; border-radius: 7px; padding: 6px 8px; font-size: 0.74rem; line-height: 1.35; }
+        #mapContainer { height: 340px; width: 100%; border-radius: 9px; border: 1px solid var(--border); z-index: 1; margin-top: 6px; }
+        .offline-warn { display: none; margin-top: 6px; background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; border-radius: 8px; padding: 7px 9px; font-size: 0.75rem; line-height: 1.35; }
         .offline-warn.show { display: block; }
 
         .modal-backdrop { display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.52); z-index: 999; align-items: center; justify-content: center; padding: 12px; }
         .modal-backdrop.show { display: flex; }
-        .modal-card { background: #fff; width: 100%; max-width: 450px; border-radius: 11px; padding: 14px; box-shadow: 0 12px 28px rgba(0,0,0,0.22); border: 1px solid var(--border); max-height: 90dvh; overflow-y: auto; }
+        .modal-card { background: #fff; width: 100%; max-width: 450px; border-radius: 12px; padding: 14px; box-shadow: 0 12px 28px rgba(0,0,0,0.22); border: 1px solid var(--border); max-height: 90dvh; overflow-y: auto; }
         .modal-title { font-size: 0.96rem; font-weight: 700; margin: 0 0 8px 0; }
         .field-label { font-size: 0.75rem; color: var(--muted); margin-bottom: 3px; display: block; }
         .field-box { margin-bottom: 8px; }
@@ -181,13 +166,13 @@
         #toast.has-action { pointer-events: auto; }
         #toast button { background: #3b82f6; color: #fff; padding: 4px 11px; border-radius: 999px; font-size: 0.78rem; }
 
-        .banner { display: none; align-items: center; justify-content: space-between; gap: 8px; border-radius: 8px; padding: 7px 10px; margin-bottom: 8px; font-size: 0.77rem; line-height: 1.35; }
+        .banner { display: none; align-items: center; justify-content: space-between; gap: 8px; border-radius: 9px; padding: 7px 10px; margin-bottom: 8px; font-size: 0.77rem; line-height: 1.35; }
         .banner.show { display: flex; }
         .banner-warn { background: #fffbeb; border: 1px solid #fde68a; color: #92400e; }
         .banner-geo { background: #ecfdf5; border: 1px solid #a7f3d0; color: #065f46; }
         .banner-btns { display: flex; gap: 5px; flex-shrink: 0; }
 
-        body.selecting #toast { bottom: calc(84px + env(safe-area-inset-bottom, 0px)); }
+        body.selecting #toast { bottom: calc(74px + env(safe-area-inset-bottom, 0px)); }
         .tag-chip { flex-shrink: 0; background: #f1f5f9; border: 1px solid #cbd5e1; color: #334155; padding: 4px 10px; font-size: 0.74rem; border-radius: 999px; font-weight: 600; display: inline-flex; align-items: center; gap: 3px; }
         .tag-chip.active { background: var(--primary) !important; border-color: var(--primary) !important; color: #fff !important; }
         .tag-chip.arch-chip.active { background: #475569 !important; border-color: #475569 !important; color: #fff !important; }
@@ -198,11 +183,13 @@
         .list-end { text-align: center; font-size: 0.73rem; color: #94a3b8; margin-top: 8px; }
         .num-pin { background: var(--primary); color: #fff; border-radius: 50%; width: 24px; height: 24px; line-height: 20px; text-align: center; font-size: 0.75rem; font-weight: 700; border: 2px solid #fff; box-shadow: 0 1px 4px rgba(0,0,0,0.4); }
 
-        .select-bar { display: none; position: fixed; left: 0; right: 0; bottom: 0; background: #fff; border-top: 1px solid var(--border); box-shadow: 0 -4px 12px rgba(0,0,0,0.08); padding: 8px 10px calc(8px + env(safe-area-inset-bottom, 0px)); z-index: 900; align-items: center; gap: 5px; justify-content: flex-end; flex-wrap: wrap; }
+        /* 底部選取列：維持單行不換折，窄螢幕可橫向滑動 */
+        .select-bar { display: none; position: fixed; left: 0; right: 0; bottom: 0; background: #fff; border-top: 1px solid var(--border); box-shadow: 0 -4px 12px rgba(0,0,0,0.08); padding: 7px 10px calc(7px + env(safe-area-inset-bottom, 0px)); z-index: 900; align-items: center; gap: 6px; overflow-x: auto; flex-wrap: nowrap; scrollbar-width: none; }
+        .select-bar::-webkit-scrollbar { display: none; }
         .select-bar.show { display: flex; }
-        .select-bar .sel-all { font-size: 0.78rem; display: flex; align-items: center; gap: 4px; margin-right: auto; cursor: pointer; }
-        .select-bar button { padding: 7px 9px; font-size: 0.76rem; }
-        body.selecting { padding-bottom: calc(80px + env(safe-area-inset-bottom, 0px)); }
+        .select-bar .sel-all { font-size: 0.78rem; display: inline-flex; align-items: center; gap: 4px; margin-right: 4px; cursor: pointer; flex-shrink: 0; white-space: nowrap; }
+        .select-bar button { padding: 6px 9px; font-size: 0.75rem; flex-shrink: 0; }
+        body.selecting { padding-bottom: calc(68px + env(safe-area-inset-bottom, 0px)); }
 
         .sheet-backdrop { align-items: flex-end; padding: 0; }
         .sheet-card { background: #fff; width: 100%; max-width: 700px; border-radius: 14px 14px 0 0; padding: 14px 14px calc(14px + env(safe-area-inset-bottom, 0px)); max-height: 85dvh; overflow-y: auto; }
@@ -212,10 +199,10 @@
         .sheet-item.danger { color: var(--danger); background: #fef2f2; border-color: #fecaca; }
         .sheet-item.cancel { text-align: center; color: var(--muted); margin-bottom: 0; }
 
-        .dup-group { border: 1px solid var(--border); border-radius: 7px; padding: 8px; margin-bottom: 8px; background: #f8fafc; font-size: 0.8rem; }
+        .dup-group { border: 1px solid var(--border); border-radius: 8px; padding: 8px; margin-bottom: 8px; background: #f8fafc; font-size: 0.8rem; }
         .dup-group-title { font-weight: 700; color: var(--primary); margin-bottom: 4px; }
 
-        .route-order-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 7px 8px; border: 1px solid var(--border); border-radius: 7px; margin-bottom: 6px; background: #f8fafc; }
+        .route-order-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 7px 8px; border: 1px solid var(--border); border-radius: 8px; margin-bottom: 6px; background: #f8fafc; }
         .route-order-idx { width: 22px; height: 22px; border-radius: 50%; background: var(--primary); color: #fff; font-size: 0.75rem; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
         .route-order-info { flex: 1; min-width: 0; }
         .route-order-name { font-size: 0.84rem; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -234,7 +221,7 @@
     <div class="top-bar">
         <h1>📍 位置紀錄工作台</h1>
         <div class="top-actions">
-            <button id="openTagStyleBtn" class="btn-outline btn-xs" type="button">🏷️ 標籤樣式</button>
+            <button id="openToolsBtn" class="btn-outline btn-xs" type="button">🛠️ 備份與工具</button>
             <span id="totalBadge" class="count-badge">共 0 筆</span>
         </div>
     </div>
@@ -253,237 +240,143 @@
     </div>
 
     <div class="nav-tabs" role="tablist">
-        <button class="tab-btn active" type="button" data-page="page-record">① 紀錄與導航</button>
-        <button class="tab-btn" type="button" data-page="page-manage">② 列表與工具</button>
+        <button class="tab-btn active" type="button" data-page="page-record">① 紀錄</button>
+        <button class="tab-btn" type="button" data-page="page-list">② 列表</button>
+        <button class="tab-btn" type="button" data-page="page-map">③ 地圖</button>
     </div>
 
-    <!-- 主頁 1：紀錄與導航 -->
+    <!-- 分頁 1：紀錄 -->
     <section id="page-record" class="page active">
         <div class="card">
+            <div class="section-title">📍 記下現在位置</div>
+            <div class="input-row">
+                <input type="text" id="noteInput" placeholder="名稱或備註（不填自動帶路名或地標）">
+                <select id="tagInput" style="max-width: 128px;"></select>
+            </div>
+            <div id="customTagBox" class="input-row" style="display: none;">
+                <input type="text" id="customTagInput" placeholder="輸入新分類（例：美食、露營）" maxlength="16">
+            </div>
+            <div class="scroll-bar" id="quickPresetBar">
+                <button type="button" class="preset-chip" data-preset="住家" data-tag="日常">住家</button>
+                <button type="button" class="preset-chip" data-preset="公司" data-tag="工作">公司</button>
+                <button type="button" class="preset-chip" data-preset="停車" data-tag="停車">🅿️ 停車</button>
+                <button type="button" class="preset-chip" data-preset="想去" data-tag="想去">⭐ 想去</button>
+                <button type="button" class="preset-chip" data-preset="集合點" data-tag="行程">集合點</button>
+            </div>
+            <div id="parkingBox" class="parking-box">
+                <div class="scroll-bar" id="parkFloorChips" style="margin-bottom: 6px;">
+                    <button type="button" class="preset-chip" data-floor="B1 ">B1</button>
+                    <button type="button" class="preset-chip" data-floor="B2 ">B2</button>
+                    <button type="button" class="preset-chip" data-floor="B3 ">B3</button>
+                    <button type="button" class="preset-chip" data-floor="B4 ">B4</button>
+                    <button type="button" class="preset-chip" data-floor="戶外 ">戶外</button>
+                    <button type="button" class="preset-chip" data-floor="路邊 ">路邊</button>
+                </div>
+                <div class="grid-2" style="margin-bottom: 0;">
+                    <input type="text" id="parkSlotInput" placeholder="車格／柱號（例：B2 黃區 148）">
+                    <input type="number" id="parkMinsInput" placeholder="預計停幾分（例：60）" min="1" max="1440">
+                </div>
+            </div>
+            <div class="input-row" style="margin-top: 6px;">
+                <button id="recordBtn" class="btn-primary btn-record-hero" type="button">📍 紀錄目前位置</button>
+            </div>
+            <div id="statusMsg" class="status">準備就緒（記新車位時會自動收起舊車位）</div>
+        </div>
+
+        <div class="card">
+            <div class="section-head" style="margin-bottom:0;">
+                <div class="section-title">🔍 搜尋地點或貼上座標／連結</div>
+                <button id="toggleSearchCardBtn" class="btn-outline btn-xs" type="button">展開</button>
+            </div>
+            <div id="searchCardBody" class="collapsible-panel">
+                <div class="input-row">
+                    <input type="text" id="placeQueryInput" placeholder="輸入店名、地址，或貼上座標／Google 地圖連結">
+                    <button id="placeSearchBtn" class="btn-primary" type="button">搜尋</button>
+                </div>
+                <div id="placeSearchStatus" class="help-text">支援地點、地址、經緯度或 Google 地圖網址。</div>
+                <div id="placeResultsBox" class="search-results"></div>
+            </div>
+        </div>
+
+        <div class="card">
             <div class="section-head">
-                <div class="section-title">⚡ 常用地點快速捷徑</div>
+                <div class="section-title">⚡ 常用地點捷徑</div>
                 <span style="font-size:0.71rem; color:var(--muted);">點一下直接導航</span>
             </div>
             <div class="scroll-bar" id="quickShortcutsBar" style="margin-bottom:0;"></div>
         </div>
 
         <div class="card">
-            <div class="section-title">📍 紀錄目前位置</div>
-            <div class="input-row">
-                <input type="text" id="noteInput" placeholder="名稱／備註（留空自動帶地標或路名）">
-                <select id="tagInput" style="max-width: 122px;">
-                    <option value="日常">日常</option>
-                    <option value="備用導航">備用導航</option>
-                    <option value="停車">停車</option>
-                    <option value="行程">行程</option>
-                    <option value="工作">工作</option>
-                    <option value="__CUSTOM__">＋自訂標籤</option>
-                </select>
-            </div>
-            <div id="customTagBox" class="input-row" style="display: none;">
-                <input type="text" id="customTagInput" placeholder="輸入自訂標籤名稱（例如：美食、露營、客戶）" maxlength="16">
-            </div>
-            <div class="scroll-bar" id="quickPresetBar">
-                <button type="button" class="preset-chip" data-preset="住家" data-tag="日常">住家</button>
-                <button type="button" class="preset-chip" data-preset="公司" data-tag="工作">公司</button>
-                <button type="button" class="preset-chip" data-preset="停車" data-tag="停車">🅿️ 停車</button>
-                <button type="button" class="preset-chip" data-preset="客戶拜訪" data-tag="工作">客戶拜訪</button>
-                <button type="button" class="preset-chip" data-preset="集合點" data-tag="行程">集合點</button>
-            </div>
-            <div id="parkingBox" class="parking-box">
-                <div class="grid-2" style="margin-bottom: 0;">
-                    <input type="text" id="parkSlotInput" placeholder="車格／樓層／路段（例：B2-148）">
-                    <input type="number" id="parkMinsInput" placeholder="預計停幾分（例：60）" min="1" max="1440">
-                </div>
-            </div>
-            <div class="input-row" style="margin-top: 6px;">
-                <button id="recordBtn" class="btn-primary btn-record-hero" type="button">📍 紀錄目前位置（含地址）</button>
-            </div>
-            <div id="statusMsg" class="status">準備就緒（停車紀錄將自動封存舊車位）</div>
-        </div>
-
-        <div class="card">
-            <div class="section-title">🔍 搜尋地點／貼上地圖連結或座標</div>
-            <div class="input-row">
-                <input type="text" id="placeQueryInput" placeholder="輸入地點、地址，或貼上座標／Google地圖連結">
-                <button id="placeSearchBtn" class="btn-primary" type="button">搜尋</button>
-            </div>
-            <div id="placeSearchStatus" class="help-text">支援地點關鍵字、完整地址，或直接貼上經緯度與 Google 地圖分享連結。</div>
-            <div id="placeResultsBox" class="search-results"></div>
-        </div>
-
-        <div class="card">
             <div class="section-head">
-                <div class="section-title">🕒 剛才紀錄（最新 2 筆）</div>
-                <button id="jumpToAllListBtn" class="btn-outline btn-xs" type="button">查看全部 →</button>
+                <div class="section-title">🕒 最近紀錄（最新 2 筆）</div>
+                <button id="jumpToAllListBtn" class="btn-outline btn-xs" type="button">看全部 →</button>
             </div>
             <div id="recentList"></div>
         </div>
     </section>
 
-    <!-- 主頁 2：列表與工具 -->
-    <section id="page-manage" class="page">
-        <div class="sub-tabs">
-            <button id="subTabListBtn" class="sub-tab-btn active" type="button" data-sub="sub-list">📋 紀錄與地圖</button>
-            <button id="subTabToolsBtn" class="sub-tab-btn" type="button" data-sub="sub-tools">🛠️ 補登與備份</button>
-        </div>
-
-        <!-- 子面板 A：列表與地圖（篩選折疊化） -->
-        <div id="sub-list" class="sub-panel active">
-            <div class="card">
-                <div class="input-row">
-                    <div class="search-wrap">
-                        <input type="text" id="searchInput" placeholder="搜尋名稱、標籤、車格、地址...">
-                        <button type="button" id="clearSearchBtn" class="clear-search-btn" aria-label="清除搜尋">✕</button>
-                    </div>
-                    <select id="sortSelect" style="max-width: 104px;">
-                        <option value="new">最新優先</option>
-                        <option value="old">最舊優先</option>
-                        <option value="name">名稱排序</option>
-                        <option value="dist">離我最近</option>
-                    </select>
+    <!-- 分頁 2：列表 -->
+    <section id="page-list" class="page">
+        <div class="card">
+            <div class="input-row">
+                <div class="search-wrap">
+                    <input type="text" id="searchInput" placeholder="搜尋名稱、分類、車格、地址...">
+                    <button type="button" id="clearSearchBtn" class="clear-search-btn" aria-label="清除搜尋">✕</button>
                 </div>
-                <div class="scroll-bar" id="tagChips" style="margin-bottom: 6px;"></div>
-                <div class="input-row" style="justify-content: space-between; margin-bottom: 0;">
-                    <span id="filterCount" style="font-size: 0.75rem; color: var(--muted);">顯示 0 筆</span>
-                    <div style="display: flex; gap: 5px;">
-                        <button id="toggleFilterMapBtn" class="btn-outline btn-xs" type="button">🎛️ 半徑與地圖</button>
-                        <button id="selectModeBtn" class="btn-outline btn-xs" type="button">☑️ 選取</button>
-                    </div>
-                </div>
-
-                <!-- 折疊面板：半徑篩選 + 地圖 -->
-                <div id="filterMapPanel" class="collapsible-panel">
-                    <div class="scroll-bar" id="radiusChips" style="margin-bottom: 4px;">
-                        <button type="button" class="radius-chip active" data-radius="0">半徑：不限</button>
-                        <button type="button" class="radius-chip" data-radius="500">500m 內</button>
-                        <button type="button" class="radius-chip" data-radius="1000">1km 內</button>
-                        <button type="button" class="radius-chip" data-radius="3000">3km 內</button>
-                        <button type="button" class="radius-chip" data-radius="5000">5km 內</button>
-                    </div>
-                    <div id="mapContainer"></div>
-                    <div id="offlineTileWarn" class="offline-warn">
-                        ⚠️ 目前可能處於離線或網路不穩狀態，部分地圖圖磚未能載入。你仍可透過「⋯」選單使用 <b>Google 地圖</b> 或 <b>Apple 地圖</b> 開啟座標導航。
-                    </div>
-                    <div class="help-text" id="mapHelp"></div>
+                <select id="sortSelect" style="max-width: 104px;">
+                    <option value="new">最新優先</option>
+                    <option value="old">最舊優先</option>
+                    <option value="name">名稱排序</option>
+                    <option value="dist">離我最近</option>
+                </select>
+            </div>
+            <div class="scroll-bar" id="tagChips" style="margin-bottom: 6px;"></div>
+            <div class="input-row" style="justify-content: space-between; margin-bottom: 0;">
+                <span id="filterCount" style="font-size: 0.75rem; color: var(--muted);">顯示 0 筆</span>
+                <div style="display: flex; gap: 5px;">
+                    <button id="openRadiusModalBtn" class="btn-outline btn-xs" type="button">📏 附近半徑</button>
+                    <button id="selectModeBtn" class="btn-outline btn-xs" type="button">☑️ 選取</button>
                 </div>
             </div>
-
-            <div class="card">
-                <div id="recordList"></div>
-                <div id="loadMoreBox"></div>
+            <div id="radiusBarWrap" class="collapsible-panel">
+                <div class="scroll-bar" id="radiusChips" style="margin-bottom: 0;">
+                    <button type="button" class="radius-chip active" data-radius="0">半徑：不限</button>
+                    <button type="button" class="radius-chip" data-radius="500">500m 內</button>
+                    <button type="button" class="radius-chip" data-radius="1000">1km 內</button>
+                    <button type="button" class="radius-chip" data-radius="3000">3km 內</button>
+                    <button type="button" class="radius-chip" data-radius="5000">5km 內</button>
+                </div>
             </div>
         </div>
 
-        <!-- 子面板 B：補登、整理與備份（優化層級與折疊） -->
-        <div id="sub-tools" class="sub-panel">
-            <!-- 1. 匯出備份與還原（置頂優先） -->
-            <div class="card">
-                <div class="section-head">
-                    <div class="section-title">💾 匯出備份與還原</div>
-                    <span style="font-size:0.71rem; color:var(--muted);">NticeLoc_日期時間_筆數</span>
-                </div>
-                <div id="backupInfo" class="help-text" style="margin: 0 0 8px;"></div>
-                <div class="grid-2">
-                    <button id="exportCsvBtn" class="btn-success" type="button">📥 匯出 CSV</button>
-                    <button id="exportJsonBtn" class="btn-primary" type="button">📥 匯出 JSON</button>
-                </div>
-                <div class="grid-2">
-                    <button id="importCsvBtn" class="btn-outline" type="button">📤 匯入 CSV 檔案</button>
-                    <button id="importJsonBtn" class="btn-outline" type="button">📤 匯入 JSON 檔案</button>
-                    <input type="file" id="csvFileInput" accept=".csv,text/csv,text/plain" style="display:none;">
-                    <input type="file" id="jsonFileInput" accept=".json,application/json,text/plain" style="display:none;">
-                </div>
-                <div class="input-row" style="margin-bottom: 0;">
-                    <button id="copyJsonBtn" class="btn-outline" style="width: 100%;" type="button">📋 複製 JSON 備份文字</button>
-                </div>
-                <div id="exportStatusMsg" class="export-msg">目前共有 0 筆可匯出資料。</div>
+        <div class="card">
+            <div id="recordList"></div>
+            <div id="loadMoreBox"></div>
+        </div>
+    </section>
 
-                <div id="exportFallback" class="export-fallback">
-                    <div class="fb-title" id="fbTitle">備援選項</div>
-                    <div class="fb-actions">
-                        <a id="fbLink" class="fb-link" href="#" download>⬇️ 再試一次下載</a>
-                        <button id="fbShareBtn" class="btn-outline" type="button">📤 分享／另存</button>
-                        <button id="fbCopyBtn" class="btn-outline" type="button">📋 複製內容</button>
-                    </div>
-                    <textarea id="fbText" rows="4" readonly></textarea>
-                </div>
-
-                <!-- 折疊：貼上 JSON 文字還原 -->
-                <div style="margin-top: 8px; border-top: 1px dashed var(--border); padding-top: 6px;">
-                    <div style="display:flex; justify-content:space-between; align-items:center;">
-                        <span style="font-size:0.75rem; color:var(--muted);">進階文字還原</span>
-                        <button id="togglePasteJsonBtn" class="btn-outline btn-xs" type="button">▾ 貼上 JSON 文字還原</button>
-                    </div>
-                    <div id="pasteJsonPanel" class="collapsible-panel">
-                        <div class="input-row">
-                            <textarea id="pasteJsonInput" rows="2" placeholder="貼上 JSON 備份文字..."></textarea>
-                        </div>
-                        <button id="importTextBtn" class="btn-outline btn-xs" style="width: 100%;" type="button">確認貼上 JSON 還原</button>
-                    </div>
-                </div>
+    <!-- 分頁 3：地圖 -->
+    <section id="page-map" class="page">
+        <div class="card">
+            <div class="section-head">
+                <div class="section-title">🗺️ 地圖檢視</div>
+                <button id="jumpBackToListFromMapBtn" class="btn-outline btn-xs" type="button">📋 回列表</button>
             </div>
-
-            <!-- 2. 快速解析與手動補登 -->
-            <div class="card">
-                <div class="section-head">
-                    <div class="section-title">➕ 快速解析與手動補登</div>
-                    <div style="display:flex; gap:4px;">
-                        <button id="fillCurrentLocBtn" class="btn-outline btn-xs" type="button">🎯 帶入目前位置</button>
-                        <button id="resetManualFormBtn" class="btn-outline btn-xs" type="button">清空</button>
-                    </div>
-                </div>
-                <div class="input-row">
-                    <input type="text" id="parseInput" placeholder="貼上座標或 Google 地圖連結">
-                    <button id="parseBtn" class="btn-outline" type="button">解析</button>
-                </div>
-                <div class="grid-2">
-                    <input type="text" id="manualNote" placeholder="地點名稱／備註">
-                    <input type="text" id="manualTag" list="tagSuggestions" value="備用導航" placeholder="選擇或輸入自訂標籤">
-                    <datalist id="tagSuggestions"></datalist>
-                </div>
-                <div class="input-row">
-                    <input type="text" id="manualAddress" placeholder="地址（可選填，解析後自動帶入）">
-                </div>
-                <div class="grid-3">
-                    <input type="text" id="manualLat" placeholder="緯度">
-                    <input type="text" id="manualLng" placeholder="經度">
-                    <input type="text" id="manualSlot" placeholder="車格（選填）">
-                </div>
-                <div class="input-row">
-                    <button id="addManualBtn" class="btn-primary" style="width: 100%;" type="button">➕ 新增補登紀錄</button>
-                </div>
-                <div id="manualStatus" class="help-text">標籤欄位可直接輸入任何自訂分類名稱。</div>
+            <div id="mapContainer"></div>
+            <div id="offlineTileWarn" class="offline-warn">
+                ⚠️ 目前網路不穩或離線，部分地圖圖磚未能載入。你仍可點選標記或用「⋯」改開 <b>Google 地圖</b> 或 <b>Apple 地圖</b> 導航。
             </div>
-
-            <!-- 3. 資料整理與本地快照 -->
-            <div class="card">
-                <div class="section-title">🧹 重複合併與本地快照</div>
-                <div class="help-text" style="margin-top: 4px; margin-bottom: 8px;">比對 30 公尺內或同名稱／同地址紀錄；重大操作前會自動保存快照。</div>
-                <div class="grid-2" style="margin-bottom: 0;">
-                    <button id="scanDupBtn" class="btn-warn" type="button">🔍 掃描合併重複</button>
-                    <button id="restoreSnapshotBtn" class="btn-outline" type="button">🛡️ 還原自動快照</button>
-                </div>
-                <div id="snapshotMeta" class="help-text">尚未建立自動快照</div>
-            </div>
-
-            <!-- 4. 危險操作獨立區 -->
-            <div class="card danger-card">
-                <div class="section-head" style="margin-bottom: 4px;">
-                    <div class="section-title" style="color: var(--danger);">⚠️ 危險操作</div>
-                    <button id="clearBtn" class="btn-danger btn-xs" type="button">🗑️ 清空全部紀錄</button>
-                </div>
-                <div class="help-text" style="margin-top:0;">清空前會自動建立本地快照，刪除或清空後 8 秒內也可直接點 Toast「復原」。</div>
-            </div>
+            <div class="help-text" id="mapHelp"></div>
         </div>
     </section>
 </div>
 
+<!-- 底部選取列（單行不換折） -->
 <div id="selectBar" class="select-bar">
     <label class="sel-all"><input type="checkbox" id="selectAllChk"> 全選</label>
     <button id="openRouteOrderBtn" class="btn-success" type="button">↕️ 排路線(0)</button>
-    <button id="batchTagBtn" class="btn-outline" type="button" disabled>🏷️ 改標籤(0)</button>
-    <button id="batchArchiveBtn" class="btn-outline" type="button" disabled>封存(0)</button>
+    <button id="batchTagBtn" class="btn-outline" type="button" disabled>🏷️ 改分類(0)</button>
+    <button id="batchArchiveBtn" class="btn-outline" type="button" disabled>收起(0)</button>
     <button id="batchDelBtn" class="btn-danger-solid" type="button" disabled>刪除(0)</button>
     <button id="exitSelectBtn" class="btn-outline" type="button">完成</button>
 </div>
@@ -494,23 +387,123 @@
 
 <div id="toast"><span id="toastText"></span><button id="toastAction" type="button" style="display:none;"></button></div>
 
-<!-- 批次修改標籤視窗 -->
+<!-- 備份與工具視窗 -->
+<div id="toolsModal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-card">
+        <div class="section-head">
+            <div class="modal-title" style="margin:0;">🛠️ 備份與工具</div>
+            <button id="closeToolsModalBtn" class="btn-outline btn-xs" type="button">✕ 關閉</button>
+        </div>
+        <div class="help-text" style="margin:4px 0 8px; color:#334155;">💡 資料存在這台裝置的瀏覽器內，換手機或清瀏覽資料前記得先下載備份檔。</div>
+
+        <div class="card" style="margin-bottom:8px; padding:9px 10px;">
+            <div class="section-title" style="margin-bottom:4px;">💾 備份與還原</div>
+            <div id="backupInfo" class="help-text" style="margin:0 0 8px;"></div>
+            <div class="grid-2">
+                <button id="exportJsonBtn" class="btn-primary" type="button">⬇️ 下載備份檔</button>
+                <button id="importJsonBtn" class="btn-outline" type="button">⬆️ 匯入備份檔</button>
+                <input type="file" id="jsonFileInput" accept=".json,application/json,text/plain" style="display:none;">
+            </div>
+            <div class="grid-2" style="margin-bottom:0;">
+                <button id="exportCsvBtn" class="btn-success btn-xs" type="button">匯出 CSV 表格</button>
+                <button id="importCsvBtn" class="btn-outline btn-xs" type="button">匯入 CSV 表格</button>
+                <input type="file" id="csvFileInput" accept=".csv,text/csv,text/plain" style="display:none;">
+            </div>
+            <div id="exportStatusMsg" class="export-msg">目前共有 0 筆資料。</div>
+
+            <div id="exportFallback" class="export-fallback">
+                <div class="fb-title" id="fbTitle">備援選項</div>
+                <div class="fb-actions">
+                    <a id="fbLink" class="fb-link" href="#" download>⬇️ 再試一次下載</a>
+                    <button id="fbShareBtn" class="btn-outline" type="button">📤 分享／另存</button>
+                    <button id="fbCopyBtn" class="btn-outline" type="button">📋 複製內容</button>
+                </div>
+                <textarea id="fbText" rows="4" readonly></textarea>
+            </div>
+
+            <div style="margin-top:8px; border-top:1px dashed var(--border); padding-top:6px;">
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+                    <button id="openTagStyleBtn" class="btn-outline btn-xs" type="button">🎨 分類顏色與圖示</button>
+                    <button id="copyJsonBtn" class="btn-outline btn-xs" type="button">📋 複製備份文字</button>
+                    <button id="togglePasteJsonBtn" class="btn-outline btn-xs" type="button">貼上還原</button>
+                </div>
+                <div id="pasteJsonPanel" class="collapsible-panel">
+                    <div class="input-row">
+                        <textarea id="pasteJsonInput" rows="2" placeholder="貼上備份文字..."></textarea>
+                    </div>
+                    <button id="importTextBtn" class="btn-outline btn-xs" style="width:100%;" type="button">確認貼上還原</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="card" style="margin-bottom:8px; padding:9px 10px;">
+            <div class="section-head">
+                <div class="section-title">➕ 手動補登地點</div>
+                <div style="display:flex; gap:4px;">
+                    <button id="fillCurrentLocBtn" class="btn-outline btn-xs" type="button">🎯 帶入現況</button>
+                    <button id="resetManualFormBtn" class="btn-outline btn-xs" type="button">清空</button>
+                </div>
+            </div>
+            <div class="input-row">
+                <input type="text" id="parseInput" placeholder="貼上座標或 Google 地圖連結">
+                <button id="parseBtn" class="btn-outline" type="button">解析</button>
+            </div>
+            <div class="grid-2">
+                <input type="text" id="manualNote" placeholder="地點名稱／備註">
+                <input type="text" id="manualTag" list="tagSuggestions" value="想去" placeholder="分類">
+                <datalist id="tagSuggestions"></datalist>
+            </div>
+            <div class="input-row">
+                <input type="text" id="manualAddress" placeholder="地址（選填）">
+            </div>
+            <div class="grid-3">
+                <input type="text" id="manualLat" placeholder="緯度">
+                <input type="text" id="manualLng" placeholder="經度">
+                <input type="text" id="manualSlot" placeholder="車格（選填）">
+            </div>
+            <div class="input-row" style="margin-bottom:0;">
+                <button id="addManualBtn" class="btn-primary" style="width:100%;" type="button">➕ 新增補登紀錄</button>
+            </div>
+            <div id="manualStatus" class="help-text">可填座標或地址任一項。</div>
+        </div>
+
+        <div class="card" style="margin-bottom:8px; padding:9px 10px;">
+            <div class="section-title">🧹 整理重複與自動還原點</div>
+            <div class="help-text" style="margin:4px 0 8px;">合併 30 公尺內或同名／同地址紀錄；重大操作前會自動建立還原點。</div>
+            <div class="grid-2" style="margin-bottom:0;">
+                <button id="scanDupBtn" class="btn-warn" type="button">🔍 合併重複</button>
+                <button id="restoreSnapshotBtn" class="btn-outline" type="button">🛡️ 還原前次狀態</button>
+            </div>
+            <div id="snapshotMeta" class="help-text">尚未建立還原點</div>
+        </div>
+
+        <div class="card danger-card" style="margin-bottom:0; padding:9px 10px;">
+            <div class="section-head" style="margin-bottom:4px;">
+                <div class="section-title" style="color:var(--danger);">⚠️ 清空全部資料</div>
+                <button id="clearBtn" class="btn-danger btn-xs" type="button">🗑️ 全部清空</button>
+            </div>
+            <div class="help-text" style="margin-top:0;">清空前會留存還原點，刪除或清空後 8 秒內也可點下方提示「復原」。</div>
+        </div>
+    </div>
+</div>
+
+<!-- 批次修改分類視窗 -->
 <div id="batchTagModal" class="modal-backdrop" role="dialog" aria-modal="true">
     <div class="modal-card">
-        <div id="batchTagTitle" class="modal-title">🏷️ 批次修改標籤</div>
+        <div id="batchTagTitle" class="modal-title">🏷️ 批次修改分類</div>
         <div class="field-box">
-            <label class="field-label" for="batchTagInput">選擇既有標籤或輸入新標籤名稱</label>
-            <input type="text" id="batchTagInput" list="tagSuggestions" placeholder="例如：日常、停車、客戶、露營" maxlength="16">
+            <label class="field-label" for="batchTagInput">選擇或輸入新分類</label>
+            <input type="text" id="batchTagInput" list="tagSuggestions" placeholder="例如：日常、停車、想去、露營" maxlength="16">
         </div>
         <div class="scroll-bar" id="batchTagQuickChips" style="margin-bottom: 8px;"></div>
         <div class="field-box" style="margin-bottom: 10px;">
             <label style="font-size: 0.78rem; display: flex; align-items: center; gap: 5px; cursor: pointer;">
-                <input type="checkbox" id="batchTagAutoClearChk" checked> 套用後自動取消勾選（避免連續分類時誤改）
+                <input type="checkbox" id="batchTagAutoClearChk" checked> 套用後自動取消勾選
             </label>
         </div>
         <div class="input-row" style="justify-content: flex-end;">
             <button id="cancelBatchTagBtn" class="btn-outline" type="button">取消</button>
-            <button id="confirmBatchTagBtn" class="btn-primary" type="button">套用至已勾選項目</button>
+            <button id="confirmBatchTagBtn" class="btn-primary" type="button">套用</button>
         </div>
     </div>
 </div>
@@ -518,14 +511,14 @@
 <!-- 維護編輯視窗 -->
 <div id="editModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="editModalTitle">
     <div class="modal-card">
-        <div id="editModalTitle" class="modal-title">✏️ 維護編輯紀錄</div>
+        <div id="editModalTitle" class="modal-title">✏️ 編輯紀錄</div>
         <div class="grid-2">
             <div class="field-box" style="margin-bottom:0;">
-                <label class="field-label" for="editNote">地點名稱／備註</label>
+                <label class="field-label" for="editNote">名稱／備註</label>
                 <input type="text" id="editNote">
             </div>
             <div class="field-box" style="margin-bottom:0;">
-                <label class="field-label" for="editTag">分類標籤（可自訂輸入）</label>
+                <label class="field-label" for="editTag">分類</label>
                 <input type="text" id="editTag" list="tagSuggestions" maxlength="16">
             </div>
         </div>
@@ -536,10 +529,10 @@
         <div class="grid-2">
             <div class="field-box" style="margin-bottom:0;">
                 <label class="field-label" for="editSlot">車格／樓層</label>
-                <input type="text" id="editSlot" placeholder="例如：B2-148">
+                <input type="text" id="editSlot" placeholder="例如：B2 黃區 148">
             </div>
             <div class="field-box" style="margin-bottom:0;">
-                <label class="field-label" for="editMins">預計停放分鐘數</label>
+                <label class="field-label" for="editMins">預計停放分鐘</label>
                 <input type="number" id="editMins" min="0" max="1440" placeholder="例如：60">
             </div>
         </div>
@@ -554,19 +547,19 @@
             </div>
         </div>
         <div class="field-box">
-            <button id="editRelocateBtn" class="btn-outline btn-xs" style="width:100%;" type="button">🎯 重新定位並更新目前座標與地址</button>
+            <button id="editRelocateBtn" class="btn-outline btn-xs" style="width:100%;" type="button">🎯 重新定位並更新座標與地址</button>
         </div>
         <div class="field-box" style="display:flex; gap:14px; flex-wrap:wrap; margin-top:4px;">
             <label style="font-size: 0.78rem; display: flex; align-items: center; gap: 5px; cursor: pointer;">
                 <input type="checkbox" id="resetParkTimerChk"> 停車計時重設
             </label>
             <label style="font-size: 0.78rem; display: flex; align-items: center; gap: 5px; cursor: pointer;">
-                <input type="checkbox" id="editArchivedChk"> 封存此地點
+                <input type="checkbox" id="editArchivedChk"> 收起此地點
             </label>
         </div>
         <div class="input-row" style="justify-content: flex-end; margin-top: 8px;">
             <button id="cancelEditBtn" class="btn-outline" type="button">取消</button>
-            <button id="saveEditBtn" class="btn-primary" type="button">儲存變更</button>
+            <button id="saveEditBtn" class="btn-primary" type="button">儲存</button>
         </div>
     </div>
 </div>
@@ -575,10 +568,10 @@
 <div id="routeOrderModal" class="modal-backdrop" role="dialog" aria-modal="true">
     <div class="modal-card">
         <div class="section-head">
-            <div class="modal-title" style="margin:0;">↕️ 調整路線起終點順序</div>
+            <div class="modal-title" style="margin:0;">↕️ 調整路線順序</div>
             <button id="sortRouteByDistBtn" class="btn-outline btn-xs" type="button">📏 依距離排序</button>
         </div>
-        <div class="help-text" style="margin-top:0; margin-bottom:8px;">第 1 站為起點，最後 1 站為終點。可上下調整停靠順序後開啟導航。</div>
+        <div class="help-text" style="margin-top:0; margin-bottom:8px;">第 1 站為起點，最後 1 站為終點。調整順序後開啟導航。</div>
         <div id="routeOrderList" style="max-height: 50dvh; overflow-y: auto; margin-bottom: 10px;"></div>
         <div class="grid-2" style="margin-bottom: 6px;">
             <button id="launchGoogleRouteBtn" class="btn-success" type="button">🗺️ Google 地圖路線</button>
@@ -588,12 +581,12 @@
     </div>
 </div>
 
-<!-- 自訂標籤顏色及圖示視窗 -->
+<!-- 自訂分類顏色及圖示視窗 -->
 <div id="tagStyleModal" class="modal-backdrop" role="dialog" aria-modal="true">
     <div class="modal-card">
-        <div class="modal-title">🏷️ 自訂標籤顏色及圖示</div>
+        <div class="modal-title">🎨 分類顏色與圖示</div>
         <div class="field-box">
-            <label class="field-label" for="styleTagSelect">選擇標籤</label>
+            <label class="field-label" for="styleTagSelect">選擇分類</label>
             <select id="styleTagSelect"></select>
         </div>
         <div class="field-box">
@@ -605,12 +598,12 @@
             <div id="colorPicker" class="color-picker"></div>
         </div>
         <div class="field-box">
-            <span class="field-label">預覽效果</span>
+            <span class="field-label">預覽</span>
             <span id="tagStylePreview" class="pill" style="padding: 4px 10px; font-size: 0.82rem;">📍 日常</span>
         </div>
         <div class="input-row" style="justify-content: flex-end; margin-top: 8px;">
             <button id="cancelTagStyleBtn" class="btn-outline" type="button">關閉</button>
-            <button id="saveTagStyleBtn" class="btn-primary" type="button">套用樣式</button>
+            <button id="saveTagStyleBtn" class="btn-primary" type="button">套用</button>
         </div>
     </div>
 </div>
@@ -618,7 +611,7 @@
 <!-- 重複地點合併視窗 -->
 <div id="dupModal" class="modal-backdrop" role="dialog" aria-modal="true">
     <div class="modal-card">
-        <div class="modal-title">🧹 發現重複地點群組</div>
+        <div class="modal-title">🧹 發現重複地點</div>
         <div id="dupListBody" style="max-height: 55dvh; overflow-y: auto; margin-bottom: 10px;"></div>
         <div class="input-row" style="justify-content: flex-end;">
             <button id="cancelDupBtn" class="btn-outline" type="button">取消</button>
@@ -634,8 +627,8 @@
     const SETTINGS_KEY = 'ntice_settings_v1';
     const SNAPSHOT_KEY = 'ntice_snapshot_v1';
     const TAG_STYLES_KEY = 'ntice_tag_styles_v1';
-    const BASE_TAGS = ['日常', '備用導航', '停車', '行程', '工作'];
-    const ICON_CHOICES = ['📍', '🏠', '🏢', '🅿️', '🧭', '🗓️', '🍜', '🌲', '🚗', '⭐'];
+    const BASE_TAGS = ['日常', '想去', '停車', '行程', '工作'];
+    const ICON_CHOICES = ['📍', '🏠', '🏢', '🅿️', '⭐', '🗓️', '🍜', '🌲', '🚗', '🧭'];
     const COLOR_PALETTE = [
         { name: '藍', bg: '#eff6ff', fg: '#1d4ed8' },
         { name: '紫', bg: '#f3e8ff', fg: '#7e22ce' },
@@ -647,48 +640,53 @@
     ];
     const DEFAULT_TAG_STYLES = {
         '日常': { icon: '📍', bg: '#eff6ff', fg: '#1d4ed8' },
-        '備用導航': { icon: '🧭', bg: '#f3e8ff', fg: '#7e22ce' },
+        '想去': { icon: '⭐', bg: '#f3e8ff', fg: '#7e22ce' },
         '停車': { icon: '🅿️', bg: '#dcfce7', fg: '#15803d' },
         '行程': { icon: '🗓️', bg: '#ffedd5', fg: '#c2410c' },
         '工作': { icon: '🏢', bg: '#ccfbf1', fg: '#0f766e' }
     };
 
-    let locations = [];
-    let tagStyles = loadTagStyles();
-    let currentRefCoords = null;
-    let sortMode = 'new';
-    let activeTag = 'ALL';
-    let radiusMetersFilter = 0;
+    const state = {
+        locations: [],
+        tagStyles: loadTagStyles(),
+        currentRefCoords: null,
+        sortMode: 'new',
+        activeTag: 'ALL',
+        radiusMetersFilter: 0,
+        pageLimit: 30,
+        selectedIds: new Set(),
+        routeOrderedIds: [],
+        editingId: null,
+        selectMode: false,
+        actionSheetId: null,
+        currentFilteredIds: [],
+        lastSearchCandidates: [],
+        pendingDupGroups: [],
+        lastExport: null,
+        lastBlobUrl: null,
+        dismissedGeoFenceKey: ''
+    };
     const PAGE_SIZE = 30;
-    let pageLimit = PAGE_SIZE;
+    const BACKUP_DAYS = 7;
+    const BACKUP_CHANGES = 20;
+
     let searchTimer = null;
     let mapTimer = null;
     let mapToken = 0;
+    let activeSearchController = null;
     const geoCache = new Map();
-    let selectedIds = new Set();
-    let routeOrderedIds = [];
-    let editingId = null;
-    let selectMode = false;
-    let actionSheetId = null;
-    let currentFilteredIds = [];
-    let lastSearchCandidates = [];
-    let pendingDupGroups = [];
     let leafletMap = null;
     let mapLayerGroup = null;
-    let lastExport = null;
-    let lastBlobUrl = null;
     let toastTimer = null;
     let toastActionFn = null;
-    let dismissedGeoFenceKey = '';
-    const BACKUP_DAYS = 7;
-    const BACKUP_CHANGES = 20;
     let settings = loadSettings();
     persistSettings();
 
     try {
-        locations = normalizeRecords(JSON.parse(localStorage.getItem(STORAGE_KEY) || localStorage.getItem('saved_locations_v1') || '[]') || []);
+        const rawStored = JSON.parse(localStorage.getItem(STORAGE_KEY) || localStorage.getItem('saved_locations_v1') || '[]');
+        state.locations = normalizeRecords(Array.isArray(rawStored) ? rawStored : []);
     } catch (e) {
-        locations = [];
+        state.locations = [];
     }
 
     const tagInput = document.getElementById('tagInput');
@@ -707,14 +705,14 @@
     const sortSelect = document.getElementById('sortSelect');
     const tagChips = document.getElementById('tagChips');
     const radiusChips = document.getElementById('radiusChips');
+    const radiusBarWrap = document.getElementById('radiusBarWrap');
     const loadMoreBox = document.getElementById('loadMoreBox');
     const openRouteOrderBtn = document.getElementById('openRouteOrderBtn');
     const batchTagBtn = document.getElementById('batchTagBtn');
     const batchArchiveBtn = document.getElementById('batchArchiveBtn');
     const batchDelBtn = document.getElementById('batchDelBtn');
     const selectAllChk = document.getElementById('selectAllChk');
-    const toggleFilterMapBtn = document.getElementById('toggleFilterMapBtn');
-    const filterMapPanel = document.getElementById('filterMapPanel');
+    const toolsModal = document.getElementById('toolsModal');
     const editModal = document.getElementById('editModal');
     const batchTagModal = document.getElementById('batchTagModal');
     const routeOrderModal = document.getElementById('routeOrderModal');
@@ -730,57 +728,79 @@
     const fbTitle = document.getElementById('fbTitle');
     const fbText = document.getElementById('fbText');
 
-    // 每分鐘刷新停車剩餘／逾時顯示
     setInterval(() => {
-        if (locations.some(x => !x.archived && x.tag === '停車' && x.parkStartMs && x.parkMins > 0)) {
+        if (state.locations.some(x => !x.archived && x.tag === '停車' && x.parkStartMs && x.parkMins > 0)) {
             renderRecentList();
             renderMainList();
         }
     }, 60000);
 
-    // ---------- 頁籤與子面板切換 ----------
-    function switchMainPage(pageId, subPanelId) {
-        document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.getAttribute('data-page') === pageId));
-        document.querySelectorAll('.page').forEach(p => p.classList.toggle('active', p.id === pageId));
-        if (subPanelId) switchSubPanel(subPanelId);
-        if (pageId !== 'page-manage' && selectMode) setSelectMode(false);
-        refreshViews();
+    // ---------- 分頁、彈窗與鍵盤 Esc 支援 ----------
+    function isMapTabActive() {
+        return document.getElementById('page-map').classList.contains('active');
     }
 
-    function switchSubPanel(subId) {
-        document.querySelectorAll('.sub-tab-btn').forEach(b => b.classList.toggle('active', b.getAttribute('data-sub') === subId));
-        document.querySelectorAll('.sub-panel').forEach(p => p.classList.toggle('active', p.id === subId));
-        if (subId !== 'sub-list' && selectMode) setSelectMode(false);
-        if (subId === 'sub-list') scheduleMapUpdate();
+    function switchMainPage(pageId) {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.getAttribute('data-page') === pageId));
+        document.querySelectorAll('.page').forEach(p => p.classList.toggle('active', p.id === pageId));
+        if (pageId !== 'page-list' && state.selectMode) setSelectMode(false);
+        refreshViews();
+        if (pageId === 'page-map') ensureMapReadyAndRefresh();
     }
 
     document.querySelectorAll('.tab-btn').forEach(btn => {
         btn.addEventListener('click', () => switchMainPage(btn.getAttribute('data-page')));
     });
-    document.querySelectorAll('.sub-tab-btn').forEach(btn => {
-        btn.addEventListener('click', () => switchSubPanel(btn.getAttribute('data-sub')));
+    document.getElementById('jumpToAllListBtn').addEventListener('click', () => switchMainPage('page-list'));
+    document.getElementById('jumpBackToListFromMapBtn').addEventListener('click', () => switchMainPage('page-list'));
+
+    document.getElementById('openToolsBtn').addEventListener('click', () => {
+        updateBackupUI();
+        updateSnapshotUI();
+        toolsModal.classList.add('show');
     });
-    document.getElementById('jumpToAllListBtn').addEventListener('click', () => {
-        switchMainPage('page-manage', 'sub-list');
+    document.getElementById('closeToolsModalBtn').addEventListener('click', () => toolsModal.classList.remove('show'));
+    toolsModal.addEventListener('click', e => { if (e.target === toolsModal) toolsModal.classList.remove('show'); });
+
+    document.getElementById('toggleSearchCardBtn').addEventListener('click', () => {
+        const body = document.getElementById('searchCardBody');
+        const btn = document.getElementById('toggleSearchCardBtn');
+        const open = !body.classList.contains('show');
+        body.classList.toggle('show', open);
+        btn.textContent = open ? '收合' : '展開';
+        if (open) placeQueryInput.focus();
     });
 
-    // 補登備份頁：貼上 JSON 折疊與表單工具
+    document.getElementById('openRadiusModalBtn').addEventListener('click', () => {
+        radiusBarWrap.classList.toggle('show');
+    });
+
+    document.addEventListener('keydown', e => {
+        if (e.key !== 'Escape') return;
+        const modals = [dupModal, tagStyleModal, routeOrderModal, batchTagModal, editModal, toolsModal];
+        for (let i = modals.length - 1; i >= 0; i--) {
+            if (modals[i].classList.contains('show')) {
+                modals[i].classList.remove('show');
+                return;
+            }
+        }
+        if (actionSheet.classList.contains('show')) closeActionSheet();
+    });
+
+    // 補登表單操作
     document.getElementById('togglePasteJsonBtn').addEventListener('click', () => {
         const panel = document.getElementById('pasteJsonPanel');
         const btn = document.getElementById('togglePasteJsonBtn');
         const open = !panel.classList.contains('show');
         panel.classList.toggle('show', open);
-        btn.textContent = open ? '▴ 收合貼上 JSON 還原' : '▾ 貼上 JSON 文字還原';
+        btn.textContent = open ? '收合貼上' : '貼上還原';
         if (open) document.getElementById('pasteJsonInput').focus();
     });
 
     document.getElementById('resetManualFormBtn').addEventListener('click', () => {
-        document.getElementById('parseInput').value = '';
-        document.getElementById('manualNote').value = '';
-        document.getElementById('manualAddress').value = '';
-        document.getElementById('manualLat').value = '';
-        document.getElementById('manualLng').value = '';
-        document.getElementById('manualSlot').value = '';
+        ['parseInput', 'manualNote', 'manualAddress', 'manualLat', 'manualLng', 'manualSlot'].forEach(id => {
+            document.getElementById(id).value = '';
+        });
         document.getElementById('manualStatus').textContent = '已清空補登欄位';
     });
 
@@ -795,7 +815,7 @@
             async pos => {
                 const lat = pos.coords.latitude.toFixed(6);
                 const lng = pos.coords.longitude.toFixed(6);
-                currentRefCoords = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+                state.currentRefCoords = { lat: pos.coords.latitude, lng: pos.coords.longitude };
                 document.getElementById('manualLat').value = lat;
                 document.getElementById('manualLng').value = lng;
                 const geo = await reverseGeocode(lat, lng);
@@ -803,18 +823,16 @@
                     document.getElementById('manualAddress').value = geo.address;
                 }
                 if (!document.getElementById('manualNote').value.trim()) {
-                    document.getElementById('manualNote').value = buildSmartDefaultName(geo, document.getElementById('manualTag').value.trim() || '備用導航');
+                    document.getElementById('manualNote').value = buildSmartDefaultName(geo, document.getElementById('manualTag').value.trim() || '想去');
                 }
                 msgEl.textContent = `✅ 已帶入目前座標（${lat}, ${lng}）與地址`;
             },
-            () => {
-                msgEl.textContent = '❌ 無法取得目前位置，請確認定位權限';
-            },
+            () => { msgEl.textContent = '❌ 無法取得目前位置，請確認定位權限'; },
             { enableHighAccuracy: true, timeout: 10000 }
         );
     });
 
-    // ---------- 標籤樣式 ----------
+    // ---------- 分類樣式 ----------
     function loadTagStyles() {
         const merged = JSON.parse(JSON.stringify(DEFAULT_TAG_STYLES));
         try {
@@ -833,14 +851,14 @@
     }
 
     function persistTagStyles() {
-        try { localStorage.setItem(TAG_STYLES_KEY, JSON.stringify(tagStyles)); } catch (e) {}
+        try { localStorage.setItem(TAG_STYLES_KEY, JSON.stringify(state.tagStyles)); } catch (e) {}
     }
 
     function getTagStyle(tag) {
         const t = tag || '日常';
-        if (tagStyles[t]) return tagStyles[t];
-        const paletteIdx = Math.abs(Array.from(t).reduce((acc, ch) => acc + ch.charCodeAt(0), 0)) % COLOR_PALETTE.length;
-        const pal = COLOR_PALETTE[paletteIdx];
+        if (state.tagStyles[t]) return state.tagStyles[t];
+        const idx = Math.abs(Array.from(t).reduce((acc, ch) => acc + ch.charCodeAt(0), 0)) % COLOR_PALETTE.length;
+        const pal = COLOR_PALETTE[idx];
         return { icon: '🏷️', bg: pal.bg, fg: pal.fg };
     }
 
@@ -851,7 +869,7 @@
         const sel = document.getElementById('styleTagSelect');
         const tags = getAllKnownTags();
         sel.innerHTML = tags.map(t => `<option value="${esc(t)}">${esc(getTagStyle(t).icon)} ${esc(t)}</option>`).join('');
-        const curTag = (activeTag !== 'ALL' && activeTag !== 'ARCHIVED' && tags.includes(activeTag)) ? activeTag : tags[0];
+        const curTag = (state.activeTag !== 'ALL' && state.activeTag !== 'ARCHIVED' && tags.includes(state.activeTag)) ? state.activeTag : tags[0];
         sel.value = curTag;
         loadStyleFormForTag(curTag);
         tagStyleModal.classList.add('show');
@@ -865,16 +883,12 @@
     }
 
     function renderStylePickers(tag) {
-        const iconBox = document.getElementById('iconPicker');
-        iconBox.innerHTML = ICON_CHOICES.map(ic =>
+        document.getElementById('iconPicker').innerHTML = ICON_CHOICES.map(ic =>
             `<button type="button" class="icon-opt ${ic === draftStyleIcon ? 'active' : ''}" data-ic="${esc(ic)}">${esc(ic)}</button>`
         ).join('');
-
-        const colorBox = document.getElementById('colorPicker');
-        colorBox.innerHTML = COLOR_PALETTE.map((c, idx) =>
+        document.getElementById('colorPicker').innerHTML = COLOR_PALETTE.map((c, idx) =>
             `<button type="button" class="color-opt ${c.bg === draftStyleColor.bg ? 'active' : ''}" style="background:${c.bg}; border-color:${c.fg};" data-cidx="${idx}" title="${c.name}"></button>`
         ).join('');
-
         const prev = document.getElementById('tagStylePreview');
         prev.style.background = draftStyleColor.bg;
         prev.style.color = draftStyleColor.fg;
@@ -900,22 +914,21 @@
     document.getElementById('saveTagStyleBtn').addEventListener('click', () => {
         const t = document.getElementById('styleTagSelect').value;
         if (!t) return;
-        tagStyles[t] = { icon: draftStyleIcon, bg: draftStyleColor.bg, fg: draftStyleColor.fg };
+        state.tagStyles[t] = { icon: draftStyleIcon, bg: draftStyleColor.bg, fg: draftStyleColor.fg };
         persistTagStyles();
         tagStyleModal.classList.remove('show');
         refreshViews();
-        showToast(`✅ 已更新「${t}」標籤樣式`);
+        showToast(`✅ 已更新「${t}」樣式`);
     });
 
-    // ---------- 批次修改標籤 ----------
+    // ---------- 批次修改分類 ----------
     function openBatchTagModal() {
-        const cnt = selectedIds.size;
+        const cnt = state.selectedIds.size;
         if (!cnt) return;
-        document.getElementById('batchTagTitle').textContent = `🏷️ 批次修改標籤（已選 ${cnt} 筆）`;
+        document.getElementById('batchTagTitle').textContent = `🏷️ 批次改分類（已選 ${cnt} 筆）`;
         const input = document.getElementById('batchTagInput');
         input.value = '';
-        const chips = document.getElementById('batchTagQuickChips');
-        chips.innerHTML = getAllKnownTags().map(t => {
+        document.getElementById('batchTagQuickChips').innerHTML = getAllKnownTags().map(t => {
             const st = getTagStyle(t);
             return `<button type="button" class="preset-chip" data-btag="${esc(t)}">${esc(st.icon)} ${esc(t)}</button>`;
         }).join('');
@@ -925,49 +938,41 @@
 
     document.getElementById('batchTagQuickChips').addEventListener('click', e => {
         const t = e.target.getAttribute('data-btag');
-        if (!t) return;
-        document.getElementById('batchTagInput').value = t;
+        if (t) document.getElementById('batchTagInput').value = t;
     });
-
     document.getElementById('cancelBatchTagBtn').addEventListener('click', () => batchTagModal.classList.remove('show'));
     batchTagModal.addEventListener('click', e => { if (e.target === batchTagModal) batchTagModal.classList.remove('show'); });
 
     document.getElementById('confirmBatchTagBtn').addEventListener('click', () => {
         const newTag = document.getElementById('batchTagInput').value.trim();
-        if (!newTag) {
-            showToast('請輸入或選擇標籤名稱');
-            return;
-        }
-        const cnt = selectedIds.size;
+        if (!newTag) { showToast('請輸入或選擇分類'); return; }
+        const cnt = state.selectedIds.size;
         if (!cnt) return;
 
-        saveAutoSnapshot('批次修改標籤前');
+        saveAutoSnapshot('批次改分類前');
         const snap = snapshotForUndo();
-        locations.forEach(item => {
-            if (selectedIds.has(item.id)) {
+        state.locations.forEach(item => {
+            if (state.selectedIds.has(item.id)) {
                 item.tag = newTag;
                 if (newTag === '停車' && !item.parkStartMs) item.parkStartMs = Date.now();
             }
         });
-        if (document.getElementById('batchTagAutoClearChk').checked) {
-            selectedIds.clear();
-        }
+        if (document.getElementById('batchTagAutoClearChk').checked) state.selectedIds.clear();
         batchTagModal.classList.remove('show');
-        saveData();
+        saveData({ trackChange: true });
         refreshViews();
-        offerUndo(`🏷️ 已將 ${cnt} 筆標籤改為「${newTag}」`, snap);
+        offerUndo(`🏷️ 已將 ${cnt} 筆改為「${newTag}」`, snap);
     });
 
-    // ---------- 常用地點快速捷徑 ----------
+    // ---------- 常用捷徑與抵達提示 ----------
     function renderQuickShortcuts() {
         const bar = document.getElementById('quickShortcutsBar');
         if (!bar) return;
-        const active = locations.filter(x => !x.archived);
+        const active = state.locations.filter(x => !x.archived);
         const pinned = active.filter(x => x.pinned);
-        const pool = pinned.length ? pinned : active.slice(0, 6);
-        const picks = pool.slice(0, 8);
+        const picks = (pinned.length ? pinned : active.slice(0, 6)).slice(0, 8);
         if (!picks.length) {
-            bar.innerHTML = '<span style="font-size:0.75rem; color:var(--muted);">尚無常用地點，可先紀錄位置或於列表「⭐ 置頂釘選」</span>';
+            bar.innerHTML = '<span style="font-size:0.75rem; color:var(--muted);">尚無常用地點，可先記下位置或在列表按「⋯」釘選</span>';
             return;
         }
         bar.innerHTML = picks.map(item => {
@@ -977,31 +982,24 @@
         }).join('');
     }
 
-    // ---------- 地理圍籬抵達提示 ----------
     function checkGeoFence(latNum, lngNum) {
         if (!Number.isFinite(latNum) || !Number.isFinite(lngNum)) return;
         const banner = document.getElementById('geoFenceBanner');
         const textEl = document.getElementById('geoFenceText');
         if (!banner || !textEl) return;
 
-        const nearby = locations
+        const nearby = state.locations
             .filter(x => !x.archived && hasValidCoords(x.lat, x.lng))
-            .map(x => ({
-                item: x,
-                dist: calcDistanceMeters(latNum, lngNum, parseFloat(x.lat), parseFloat(x.lng))
-            }))
+            .map(x => ({ item: x, dist: calcDistanceMeters(latNum, lngNum, parseFloat(x.lat), parseFloat(x.lng)) }))
             .filter(d => d.dist <= 50)
             .sort((a, b) => a.dist - b.dist);
 
-        if (!nearby.length) {
-            banner.classList.remove('show');
-            return;
-        }
+        if (!nearby.length) { banner.classList.remove('show'); return; }
         const top = nearby[0];
         const key = `${top.item.id}_${Math.round(top.dist / 10)}`;
-        if (dismissedGeoFenceKey === key) return;
+        if (state.dismissedGeoFenceKey === key) return;
 
-        textEl.textContent = `📌 鄰近已存地點「${top.item.note}」（約 ${Math.round(top.dist)}m）`;
+        textEl.textContent = `📌 就在「${top.item.note}」附近（約 ${Math.round(top.dist)}m）`;
         banner.classList.add('show');
     }
 
@@ -1009,16 +1007,15 @@
         document.getElementById('geoFenceBanner').classList.remove('show');
     });
 
-    // ---------- 自動本地快照 ----------
+    // ---------- 還原點與快照 ----------
     function saveAutoSnapshot(reason) {
         try {
-            const payload = {
+            localStorage.setItem(SNAPSHOT_KEY, JSON.stringify({
                 savedAt: Date.now(),
-                reason: reason || '操作前自動快照',
-                count: locations.length,
-                items: locations
-            };
-            localStorage.setItem(SNAPSHOT_KEY, JSON.stringify(payload));
+                reason: reason || '自動還原點',
+                count: state.locations.length,
+                items: state.locations
+            }));
             updateSnapshotUI();
         } catch (e) {}
     }
@@ -1029,12 +1026,10 @@
             if (!raw || !Array.isArray(raw.items)) return null;
             return {
                 savedAt: Number(raw.savedAt) || 0,
-                reason: String(raw.reason || '自動快照'),
+                reason: String(raw.reason || '自動還原點'),
                 items: normalizeRecords(raw.items)
             };
-        } catch (e) {
-            return null;
-        }
+        } catch (e) { return null; }
     }
 
     function updateSnapshotUI() {
@@ -1043,42 +1038,39 @@
         if (!el || !btn) return;
         const snap = readAutoSnapshot();
         if (!snap) {
-            el.textContent = '尚未建立自動快照';
+            el.textContent = '尚未建立還原點';
             btn.disabled = true;
             return;
         }
-        el.textContent = `最近快照：${fmtDate(snap.savedAt)}（${snap.reason}，共 ${snap.items.length} 筆）`;
+        el.textContent = `最近還原點：${fmtDate(snap.savedAt)}（${snap.reason}，${snap.items.length} 筆）`;
         btn.disabled = false;
     }
 
     document.getElementById('restoreSnapshotBtn').addEventListener('click', () => {
         const snap = readAutoSnapshot();
-        if (!snap) {
-            showToast('目前沒有可用的本地快照');
-            return;
-        }
-        if (!confirm(`確定還原 ${fmtDate(snap.savedAt)} 的快照（${snap.items.length} 筆）嗎？`)) return;
+        if (!snap) { showToast('目前沒有可用的還原點'); return; }
+        if (!confirm(`確定還原 ${fmtDate(snap.savedAt)} 的還原點（${snap.items.length} 筆）嗎？`)) return;
         const prev = snapshotForUndo();
-        locations = JSON.parse(JSON.stringify(snap.items));
-        selectedIds.clear();
-        saveData();
+        state.locations = JSON.parse(JSON.stringify(snap.items));
+        state.selectedIds.clear();
+        saveData({ trackChange: true });
         refreshViews();
-        offerUndo(`🛡️ 已還原本地快照（${locations.length} 筆）`, prev);
+        offerUndo(`🛡️ 已還原前次狀態（${state.locations.length} 筆）`, prev);
     });
 
-    // ---------- 基礎事件綁定與動態按鈕提示 ----------
+    // ---------- 表單與事件綁定 ----------
     function syncRecordButtonLabel() {
         const val = tagInput.value;
         if (val === '停車') {
             recordBtn.classList.add('is-parking');
-            recordBtn.textContent = '🅿️ 紀錄目前車位（自動封存舊車位）';
+            recordBtn.textContent = '🅿️ 紀錄目前車位（自動收起舊車位）';
         } else if (val === '__CUSTOM__') {
             recordBtn.classList.remove('is-parking');
             const customName = customTagInput.value.trim();
-            recordBtn.textContent = customName ? `📍 紀錄目前位置（${customName}）` : '📍 紀錄目前位置（自訂標籤）';
+            recordBtn.textContent = customName ? `📍 紀錄目前位置（${customName}）` : '📍 紀錄目前位置（自訂分類）';
         } else {
             recordBtn.classList.remove('is-parking');
-            recordBtn.textContent = '📍 紀錄目前位置（含地址）';
+            recordBtn.textContent = '📍 紀錄目前位置';
         }
     }
 
@@ -1092,10 +1084,18 @@
     tagInput.addEventListener('change', syncRecordTagUI);
     customTagInput.addEventListener('input', syncRecordButtonLabel);
 
+    document.getElementById('parkFloorChips').addEventListener('click', e => {
+        const fl = e.target.getAttribute('data-floor');
+        if (!fl) return;
+        const inp = document.getElementById('parkSlotInput');
+        inp.value = fl + inp.value.replace(/^(B[1-4]|戶外|路邊)\s*/i, '');
+        inp.focus();
+    });
+
     function getAllKnownTags() {
         const set = new Set(BASE_TAGS);
-        locations.forEach(x => { if (x.tag) set.add(x.tag); });
-        Object.keys(tagStyles).forEach(t => set.add(t));
+        state.locations.forEach(x => { if (x.tag) set.add(x.tag); });
+        Object.keys(state.tagStyles).forEach(t => set.add(t));
         return Array.from(set);
     }
 
@@ -1103,14 +1103,12 @@
         const allTags = getAllKnownTags();
         const curVal = tagInput.value;
         tagInput.innerHTML = allTags.map(t => `<option value="${esc(t)}">${esc(getTagStyle(t).icon)} ${esc(t)}</option>`).join('') +
-            '<option value="__CUSTOM__">＋自訂標籤</option>';
+            '<option value="__CUSTOM__">＋新分類</option>';
         if (allTags.includes(curVal) || curVal === '__CUSTOM__') tagInput.value = curVal;
         syncRecordButtonLabel();
 
         const dl = document.getElementById('tagSuggestions');
-        if (dl) {
-            dl.innerHTML = allTags.map(t => `<option value="${esc(t)}">`).join('');
-        }
+        if (dl) dl.innerHTML = allTags.map(t => `<option value="${esc(t)}">`).join('');
     }
 
     document.getElementById('quickPresetBar').addEventListener('click', e => {
@@ -1118,10 +1116,7 @@
         const targetTag = e.target.getAttribute('data-tag');
         if (!preset) return;
         noteInput.value = preset;
-        if (targetTag) {
-            tagInput.value = targetTag;
-            syncRecordTagUI();
-        }
+        if (targetTag) { tagInput.value = targetTag; syncRecordTagUI(); }
     });
 
     document.getElementById('toastAction').addEventListener('click', () => {
@@ -1133,7 +1128,9 @@
         if (fn) fn();
     });
     document.getElementById('bannerBackupBtn').addEventListener('click', () => {
-        switchMainPage('page-manage', 'sub-tools');
+        updateBackupUI();
+        updateSnapshotUI();
+        toolsModal.classList.add('show');
         exportJSON();
     });
     document.getElementById('bannerSnoozeBtn').addEventListener('click', () => {
@@ -1144,20 +1141,17 @@
 
     recordBtn.addEventListener('click', recordCurrentLocation);
     placeSearchBtn.addEventListener('click', searchPlaceCandidates);
-    placeQueryInput.addEventListener('keydown', e => {
-        if (e.key === 'Enter') searchPlaceCandidates();
-    });
+    placeQueryInput.addEventListener('keydown', e => { if (e.key === 'Enter') searchPlaceCandidates(); });
 
     placeResultsBox.addEventListener('click', e => {
         const idxStr = e.target.getAttribute('data-cand-idx');
         if (idxStr === null) return;
-        const cand = lastSearchCandidates[parseInt(idxStr, 10)];
+        const cand = state.lastSearchCandidates[parseInt(idxStr, 10)];
         if (!cand) return;
 
-        locations.unshift({
-            id: newId(),
+        prependRecord({
             note: cand.name,
-            tag: '備用導航',
+            tag: '想去',
             pinned: false,
             archived: false,
             parkSlot: '',
@@ -1168,12 +1162,12 @@
             lng: cand.lng,
             accuracy: 0,
             timestamp: nowTimeStr()
-        });
-        saveData();
+        }, { trackChange: true });
+
         refreshViews();
-        e.target.textContent = '✓ 已儲存';
+        e.target.textContent = '✓ 已存入';
         e.target.disabled = true;
-        placeSearchStatus.textContent = `✅ 已將「${cand.name}」加入備用導航地點！`;
+        placeSearchStatus.textContent = `✅ 已將「${cand.name}」加入想去清單！`;
     });
 
     function syncClearSearchBtn() {
@@ -1183,53 +1177,38 @@
     searchInput.addEventListener('input', () => {
         syncClearSearchBtn();
         clearTimeout(searchTimer);
-        searchTimer = setTimeout(() => { pageLimit = PAGE_SIZE; renderMainList(); }, 180);
+        searchTimer = setTimeout(() => { state.pageLimit = PAGE_SIZE; renderMainList(); }, 180);
     });
 
     clearSearchBtn.addEventListener('click', () => {
         searchInput.value = '';
         syncClearSearchBtn();
-        pageLimit = PAGE_SIZE;
+        state.pageLimit = PAGE_SIZE;
         renderMainList();
         searchInput.focus();
     });
 
     function ensureCurrentCoords(onReady, onFail) {
-        if (currentRefCoords) {
-            onReady(currentRefCoords);
-            return;
-        }
-        if (!navigator.geolocation) {
-            showToast('此瀏覽器不支援定位');
-            if (onFail) onFail();
-            return;
-        }
+        if (state.currentRefCoords) { onReady(state.currentRefCoords); return; }
+        if (!navigator.geolocation) { showToast('此瀏覽器不支援定位'); if (onFail) onFail(); return; }
         showToast('取得目前位置中...');
         navigator.geolocation.getCurrentPosition(
             pos => {
-                currentRefCoords = { lat: pos.coords.latitude, lng: pos.coords.longitude };
-                checkGeoFence(currentRefCoords.lat, currentRefCoords.lng);
-                onReady(currentRefCoords);
+                state.currentRefCoords = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+                checkGeoFence(state.currentRefCoords.lat, state.currentRefCoords.lng);
+                onReady(state.currentRefCoords);
             },
-            () => {
-                showToast('無法取得目前位置');
-                if (onFail) onFail();
-            },
+            () => { showToast('無法取得目前位置'); if (onFail) onFail(); },
             { enableHighAccuracy: true, timeout: 8000 }
         );
     }
 
     sortSelect.addEventListener('change', () => {
         const v = sortSelect.value;
-        if (v !== 'dist') {
-            sortMode = v;
-            pageLimit = PAGE_SIZE;
-            renderMainList();
-            return;
-        }
+        if (v !== 'dist') { state.sortMode = v; state.pageLimit = PAGE_SIZE; renderMainList(); return; }
         ensureCurrentCoords(
-            () => { sortMode = 'dist'; pageLimit = PAGE_SIZE; renderMainList(); },
-            () => { sortSelect.value = sortMode; }
+            () => { state.sortMode = 'dist'; state.pageLimit = PAGE_SIZE; renderMainList(); },
+            () => { sortSelect.value = state.sortMode; }
         );
     });
 
@@ -1238,38 +1217,34 @@
         if (rStr === null) return;
         const rVal = parseInt(rStr, 10) || 0;
         const applyRadius = () => {
-            radiusMetersFilter = rVal;
+            state.radiusMetersFilter = rVal;
             radiusChips.querySelectorAll('.radius-chip').forEach(ch => {
                 ch.classList.toggle('active', parseInt(ch.getAttribute('data-radius'), 10) === rVal);
             });
-            pageLimit = PAGE_SIZE;
+            state.pageLimit = PAGE_SIZE;
             renderMainList();
         };
-        if (rVal > 0 && !currentRefCoords) {
-            ensureCurrentCoords(applyRadius, () => {});
-        } else {
-            applyRadius();
-        }
+        if (rVal > 0 && !state.currentRefCoords) ensureCurrentCoords(applyRadius, () => {});
+        else applyRadius();
     });
 
     tagChips.addEventListener('click', e => {
         const t = e.target.getAttribute('data-tag');
         if (!t) return;
-        activeTag = t;
-        pageLimit = PAGE_SIZE;
-        selectedIds.clear();
+        state.activeTag = t;
+        state.pageLimit = PAGE_SIZE;
+        state.selectedIds.clear();
         renderMainList();
     });
     loadMoreBox.addEventListener('click', e => {
-        if (e.target.getAttribute('data-more')) { pageLimit += PAGE_SIZE; renderMainList(); }
+        if (e.target.getAttribute('data-more')) { state.pageLimit += PAGE_SIZE; renderMainList(); }
     });
     openRouteOrderBtn.addEventListener('click', openRouteOrderModal);
     batchTagBtn.addEventListener('click', openBatchTagModal);
     batchArchiveBtn.addEventListener('click', batchToggleArchiveSelected);
     batchDelBtn.addEventListener('click', batchDeleteSelected);
     selectAllChk.addEventListener('change', toggleSelectAllFiltered);
-    toggleFilterMapBtn.addEventListener('click', toggleFilterMapPanel);
-    selectModeBtn.addEventListener('click', () => setSelectMode(!selectMode));
+    selectModeBtn.addEventListener('click', () => setSelectMode(!state.selectMode));
     document.getElementById('exitSelectBtn').addEventListener('click', () => setSelectMode(false));
     actionSheet.addEventListener('click', handleSheetClick);
     document.getElementById('clearBtn').addEventListener('click', clearAll);
@@ -1288,10 +1263,10 @@
     document.getElementById('importTextBtn').addEventListener('click', importJSONFromText);
     document.getElementById('cancelEditBtn').addEventListener('click', closeEditModal);
     document.getElementById('saveEditBtn').addEventListener('click', saveEditModal);
-    document.getElementById('editRelocateBtn').addEventListener('click', () => relocateRecordInPlace(editingId, true));
+    document.getElementById('editRelocateBtn').addEventListener('click', () => relocateRecordInPlace(state.editingId, true));
     document.getElementById('fbShareBtn').addEventListener('click', shareLastExport);
     document.getElementById('fbCopyBtn').addEventListener('click', () => {
-        if (lastExport) copyTextSafe(lastExport.content, '已複製匯出內容');
+        if (state.lastExport) copyTextSafe(state.lastExport.content, '已複製備份內容');
     });
     fbText.addEventListener('focus', () => fbText.select());
 
@@ -1300,42 +1275,36 @@
     routeOrderModal.addEventListener('click', e => { if (e.target === routeOrderModal) routeOrderModal.classList.remove('show'); });
     document.getElementById('closeRouteOrderBtn').addEventListener('click', () => routeOrderModal.classList.remove('show'));
 
-    // 列表微互動：點更多、點地址一鍵複製、點標籤徽章直接篩選
     ['recentList', 'recordList'].forEach(listId => {
         const el = document.getElementById(listId);
         el.addEventListener('click', e => {
             const addrEl = e.target.closest('.record-address');
             if (addrEl) {
                 const addrText = addrEl.textContent.trim();
-                if (addrText && addrText !== '無地址資料') {
-                    copyTextSafe(addrText, '已複製地址');
-                }
+                if (addrText && addrText !== '無地址資料') copyTextSafe(addrText, '已複製地址');
                 return;
             }
-
             const tagPill = e.target.closest('[data-filter-tag]');
             if (tagPill) {
                 const targetTag = tagPill.getAttribute('data-filter-tag');
                 if (targetTag) {
-                    activeTag = targetTag;
-                    pageLimit = PAGE_SIZE;
-                    selectedIds.clear();
-                    switchMainPage('page-manage', 'sub-list');
+                    state.activeTag = targetTag;
+                    state.pageLimit = PAGE_SIZE;
+                    state.selectedIds.clear();
+                    switchMainPage('page-list');
                     showToast(`🏷️ 已篩選「${targetTag}」`);
                 }
                 return;
             }
-
             const id = e.target.getAttribute('data-id');
             const action = e.target.getAttribute('data-action');
-            if (!id || !action) return;
-            if (action === 'more') openActionSheet(id);
+            if (id && action === 'more') openActionSheet(id);
         });
         el.addEventListener('change', e => {
             if (e.target.classList.contains('route-chk')) {
                 const id = e.target.getAttribute('data-id');
-                if (e.target.checked) selectedIds.add(id);
-                else selectedIds.delete(id);
+                if (e.target.checked) state.selectedIds.add(id);
+                else state.selectedIds.delete(id);
                 updateSelectionButtons();
             }
         });
@@ -1343,7 +1312,25 @@
 
     refreshViews();
 
-    // ---------- 共用工具 ----------
+    // ---------- 共用紀錄建立與存檔 ----------
+    function prependRecord(partial, opts) {
+        const track = !!(opts && opts.trackChange);
+        let archivedOldParking = 0;
+        if (partial.tag === '停車') {
+            state.locations.forEach(item => {
+                if (!item.archived && item.tag === '停車') {
+                    item.archived = true;
+                    item.pinned = false;
+                    archivedOldParking++;
+                }
+            });
+        }
+        const record = normalizeRecords([{ id: newId(), ...partial }])[0];
+        state.locations.unshift(record);
+        saveData({ trackChange: track });
+        return { record, archivedOldParking };
+    }
+
     const sleep = ms => new Promise(r => setTimeout(r, ms));
     function newId() { return `${Date.now()}_${Math.random().toString(36).slice(2, 6)}`; }
 
@@ -1385,14 +1372,14 @@
     }
 
     function snapshotForUndo() {
-        return JSON.parse(JSON.stringify(locations));
+        return JSON.parse(JSON.stringify(state.locations));
     }
 
     function offerUndo(msg, snap) {
         showToast(msg, '復原', () => {
-            locations = snap;
-            selectedIds.clear();
-            saveData();
+            state.locations = snap;
+            state.selectedIds.clear();
+            saveData({ trackChange: false });
             refreshViews();
             showToast('↩️ 已復原');
         }, 8000);
@@ -1417,19 +1404,19 @@
         const banner = document.getElementById('backupBanner');
         if (!info || !banner) return;
         info.textContent = settings.lastBackupMs
-            ? `上次完整備份：${fmtDate(settings.lastBackupMs)}（之後有 ${settings.changes} 次變更）`
-            : `尚未做過完整備份（已累積 ${settings.changes} 次變更）。資料只存在這個瀏覽器內。`;
+            ? `上次備份：${fmtDate(settings.lastBackupMs)}（之後有 ${settings.changes} 次變更）`
+            : `尚未備份（已累積 ${settings.changes} 次變更）。`;
 
         const base = settings.lastBackupMs || settings.baselineMs || Date.now();
         const days = Math.floor((Date.now() - base) / 86400000);
-        const need = locations.length > 0 && Date.now() > settings.snoozeUntil &&
+        const need = state.locations.length > 0 && Date.now() > settings.snoozeUntil &&
             (days >= BACKUP_DAYS || settings.changes >= BACKUP_CHANGES);
         banner.classList.toggle('show', need);
         if (need) {
             const reasons = [];
             if (days >= BACKUP_DAYS) reasons.push(settings.lastBackupMs ? `已 ${days} 天沒備份` : `已使用 ${days} 天且尚未備份`);
             if (settings.changes >= BACKUP_CHANGES) reasons.push(`累積 ${settings.changes} 次變更`);
-            document.getElementById('bannerText').textContent = `💾 ${reasons.join('、')}（共 ${locations.length} 筆）。`;
+            document.getElementById('bannerText').textContent = `💾 ${reasons.join('、')}（共 ${state.locations.length} 筆）。`;
         }
     }
 
@@ -1462,19 +1449,19 @@
     }
 
     function refreshViews() {
-        const activeCount = locations.filter(x => !x.archived).length;
-        const archCount = locations.length - activeCount;
+        const activeCount = state.locations.filter(x => !x.archived).length;
+        const archCount = state.locations.length - activeCount;
         document.getElementById('totalBadge').textContent = archCount > 0
-            ? `活躍 ${activeCount} / 封存 ${archCount}`
-            : `共 ${locations.length} 筆`;
+            ? `活躍 ${activeCount} / 已收起 ${archCount}`
+            : `共 ${state.locations.length} 筆`;
         syncTagSelectsAndDatalist();
         renderQuickShortcuts();
         updateBackupUI();
         updateSnapshotUI();
-        if (exportStatusMsg && !lastExport) {
-            exportStatusMsg.textContent = locations.length
-                ? `目前共有 ${locations.length} 筆紀錄可匯出（預設檔名：NticeLoc_${exportStampStr()}_${locations.length}items）。`
-                : '⚠️ 目前此瀏覽器分頁共有 0 筆紀錄（若在 iOS 加入主畫面或不同瀏覽器，資料不會共用）。';
+        if (exportStatusMsg && !state.lastExport) {
+            exportStatusMsg.textContent = state.locations.length
+                ? `目前共有 ${state.locations.length} 筆紀錄可備份（預設檔名：NticeLoc_${exportStampStr()}_${state.locations.length}items）。`
+                : '⚠️ 目前此瀏覽器共有 0 筆紀錄。';
         }
         updateSelectionButtons();
         renderRecentList();
@@ -1482,54 +1469,48 @@
     }
 
     function updateSelectionButtons() {
-        const cnt = selectedIds.size;
+        const cnt = state.selectedIds.size;
         openRouteOrderBtn.textContent = `↕️ 排路線(${cnt})`;
         openRouteOrderBtn.disabled = cnt < 2;
-        batchTagBtn.textContent = `🏷️ 改標籤(${cnt})`;
+        batchTagBtn.textContent = `🏷️ 改分類(${cnt})`;
         batchTagBtn.disabled = cnt === 0;
-        batchArchiveBtn.textContent = activeTag === 'ARCHIVED' ? `解除封存(${cnt})` : `封存(${cnt})`;
+        batchArchiveBtn.textContent = state.activeTag === 'ARCHIVED' ? `還原(${cnt})` : `收起(${cnt})`;
         batchArchiveBtn.disabled = cnt === 0;
         batchDelBtn.textContent = `刪除(${cnt})`;
         batchDelBtn.disabled = cnt === 0;
-        selectAllChk.checked = currentFilteredIds.length > 0 && currentFilteredIds.every(id => selectedIds.has(id));
+        selectAllChk.checked = state.currentFilteredIds.length > 0 && state.currentFilteredIds.every(id => state.selectedIds.has(id));
         scheduleMapUpdate();
     }
 
     function toggleSelectAllFiltered() {
-        if (selectAllChk.checked) {
-            currentFilteredIds.forEach(id => selectedIds.add(id));
-        } else {
-            currentFilteredIds.forEach(id => selectedIds.delete(id));
-        }
+        if (selectAllChk.checked) state.currentFilteredIds.forEach(id => state.selectedIds.add(id));
+        else state.currentFilteredIds.forEach(id => state.selectedIds.delete(id));
         renderMainList();
         updateSelectionButtons();
     }
 
     function setSelectMode(on) {
-        selectMode = !!on;
-        selectBar.classList.toggle('show', selectMode);
-        document.body.classList.toggle('selecting', selectMode);
-        selectModeBtn.textContent = selectMode ? '✕ 結束選取' : '☑️ 選取';
-        if (!selectMode) selectedIds.clear();
+        state.selectMode = !!on;
+        selectBar.classList.toggle('show', state.selectMode);
+        document.body.classList.toggle('selecting', state.selectMode);
+        selectModeBtn.textContent = state.selectMode ? '✕ 結束選取' : '☑️ 選取';
+        if (!state.selectMode) state.selectedIds.clear();
         renderMainList();
         updateSelectionButtons();
     }
 
-    // ---------- 路線起終點順序調整 ----------
+    // ---------- 路線排序 ----------
     function openRouteOrderModal() {
-        const chosen = locations.filter(x => selectedIds.has(x.id));
-        if (chosen.length < 2) {
-            showToast('請先勾選至少 2 個地點');
-            return;
-        }
-        routeOrderedIds = chosen.map(x => x.id);
+        const chosen = state.locations.filter(x => state.selectedIds.has(x.id));
+        if (chosen.length < 2) { showToast('請先勾選至少 2 個地點'); return; }
+        state.routeOrderedIds = chosen.map(x => x.id);
         renderRouteOrderList();
         routeOrderModal.classList.add('show');
     }
 
     function renderRouteOrderList() {
         const box = document.getElementById('routeOrderList');
-        const items = routeOrderedIds.map(id => locations.find(x => x.id === id)).filter(Boolean);
+        const items = state.routeOrderedIds.map(id => state.locations.find(x => x.id === id)).filter(Boolean);
         box.innerHTML = items.map((it, idx) => {
             const roleBadge = idx === 0 ? '起點' : (idx === items.length - 1 ? '終點' : `第 ${idx + 1} 站`);
             return `
@@ -1554,18 +1535,18 @@
         if (!dir || idxStr === null) return;
         const i = parseInt(idxStr, 10);
         const target = dir === 'up' ? i - 1 : i + 1;
-        if (target < 0 || target >= routeOrderedIds.length) return;
-        const tmp = routeOrderedIds[i];
-        routeOrderedIds[i] = routeOrderedIds[target];
-        routeOrderedIds[target] = tmp;
+        if (target < 0 || target >= state.routeOrderedIds.length) return;
+        const tmp = state.routeOrderedIds[i];
+        state.routeOrderedIds[i] = state.routeOrderedIds[target];
+        state.routeOrderedIds[target] = tmp;
         renderRouteOrderList();
     });
 
     document.getElementById('sortRouteByDistBtn').addEventListener('click', () => {
         ensureCurrentCoords(ref => {
-            routeOrderedIds.sort((aId, bId) => {
-                const a = locations.find(x => x.id === aId);
-                const b = locations.find(x => x.id === bId);
+            state.routeOrderedIds.sort((aId, bId) => {
+                const a = state.locations.find(x => x.id === aId);
+                const b = state.locations.find(x => x.id === bId);
                 const da = (a && hasValidCoords(a.lat, a.lng)) ? calcDistanceMeters(ref.lat, ref.lng, parseFloat(a.lat), parseFloat(a.lng)) : Infinity;
                 const db = (b && hasValidCoords(b.lat, b.lng)) ? calcDistanceMeters(ref.lat, ref.lng, parseFloat(b.lat), parseFloat(b.lng)) : Infinity;
                 return da - db;
@@ -1576,7 +1557,7 @@
     });
 
     function buildOrderedStops() {
-        const ordered = routeOrderedIds.map(id => locations.find(x => x.id === id)).filter(Boolean);
+        const ordered = state.routeOrderedIds.map(id => state.locations.find(x => x.id === id)).filter(Boolean);
         return ordered.map(x => {
             if (hasValidCoords(x.lat, x.lng)) return { lat: x.lat, lng: x.lng, query: `${x.lat},${x.lng}` };
             const c = geoCache.get(`${x.id}|${x.address}`);
@@ -1597,9 +1578,7 @@
     document.getElementById('launchAppleRouteBtn').addEventListener('click', () => {
         const stops = buildOrderedStops();
         if (stops.length < 2) { showToast('至少需要 2 個有效地點才能規劃路線'); return; }
-        const origin = stops[0].query;
-        const dest = stops[stops.length - 1].query;
-        window.open(`https://maps.apple.com/?saddr=${encodeURIComponent(origin)}&daddr=${encodeURIComponent(dest)}&dirflg=d`, '_blank', 'noopener');
+        window.open(`https://maps.apple.com/?saddr=${encodeURIComponent(stops[0].query)}&daddr=${encodeURIComponent(stops[stops.length - 1].query)}&dirflg=d`, '_blank', 'noopener');
     });
 
     // ---------- 單筆動作選單 ----------
@@ -1617,20 +1596,20 @@
     }
 
     function openActionSheet(id) {
-        const item = locations.find(x => x.id === id);
+        const item = state.locations.find(x => x.id === id);
         if (!item) return;
-        actionSheetId = id;
+        state.actionSheetId = id;
         const { valid, mapHref, appleHref } = getItemNavAndMapLinks(item);
         sheetBody.innerHTML = `
             <div class="sheet-title">${esc(item.note)}</div>
             <div class="sheet-sub">${valid ? esc(item.lat) + ', ' + esc(item.lng) : '無座標'}</div>
-            <button class="sheet-item" type="button" data-sheet="edit">✏️ 編輯內容與標籤</button>
-            <button class="sheet-item" type="button" data-sheet="pin">${item.pinned ? '📌 取消置頂' : '⭐ 置頂釘選'}</button>
-            <button class="sheet-item" type="button" data-sheet="archive">${item.archived ? '📤 解除封存（移回一般列表）' : '📦 封存此地點'}</button>
-            <button class="sheet-item" type="button" data-sheet="relocate">🎯 原地重新定位（更新座標與地址）</button>
-            <button class="sheet-item" type="button" data-sheet="share">📤 分享地點（LINE／訊息／連結）</button>
+            <button class="sheet-item" type="button" data-sheet="edit">✏️ 編輯內容與分類</button>
+            <button class="sheet-item" type="button" data-sheet="pin">${item.pinned ? '📌 取消常用釘選' : '⭐ 設為常用捷徑'}</button>
+            <button class="sheet-item" type="button" data-sheet="archive">${item.archived ? '📤 還原到一般列表' : '📦 收起此地點'}</button>
+            <button class="sheet-item" type="button" data-sheet="relocate">🎯 重新定位目前位置</button>
+            <button class="sheet-item" type="button" data-sheet="share">📤 分享地點</button>
             <a class="sheet-item" href="${mapHref}" target="_blank" rel="noopener">🗺️ 在 Google 地圖開啟</a>
-            <a class="sheet-item" href="${appleHref}" target="_blank" rel="noopener">🍎 在 Apple 地圖開啟（備援）</a>
+            <a class="sheet-item" href="${appleHref}" target="_blank" rel="noopener">🍎 在 Apple 地圖開啟</a>
             <button class="sheet-item" type="button" data-sheet="copy">📋 複製文字資訊</button>
             <button class="sheet-item danger" type="button" data-sheet="delete">🗑️ 刪除（8 秒內可復原）</button>
             <button class="sheet-item cancel" type="button" data-sheet="close">取消</button>
@@ -1639,7 +1618,7 @@
     }
 
     function closeActionSheet() {
-        actionSheetId = null;
+        state.actionSheetId = null;
         actionSheet.classList.remove('show');
     }
 
@@ -1648,7 +1627,7 @@
         if (e.target.closest('a.sheet-item')) { setTimeout(closeActionSheet, 0); return; }
         const act = e.target.getAttribute('data-sheet');
         if (!act) return;
-        const id = actionSheetId;
+        const id = state.actionSheetId;
         closeActionSheet();
         if (!id || act === 'close') return;
         if (act === 'relocate') relocateRecordInPlace(id, false);
@@ -1661,7 +1640,7 @@
     }
 
     function relocateRecordInPlace(id, fillModalOnly) {
-        const item = locations.find(x => x.id === id);
+        const item = state.locations.find(x => x.id === id);
         if (!item) return;
         if (!navigator.geolocation) { showToast('此瀏覽器不支援定位'); return; }
         showToast('🎯 重新定位中...');
@@ -1670,16 +1649,14 @@
                 const lat = pos.coords.latitude.toFixed(6);
                 const lng = pos.coords.longitude.toFixed(6);
                 const acc = Math.round(pos.coords.accuracy);
-                currentRefCoords = { lat: parseFloat(lat), lng: parseFloat(lng) };
+                state.currentRefCoords = { lat: parseFloat(lat), lng: parseFloat(lng) };
                 const geo = await reverseGeocode(lat, lng);
 
-                if (fillModalOnly && editingId === id) {
+                if (fillModalOnly && state.editingId === id) {
                     document.getElementById('editLat').value = lat;
                     document.getElementById('editLng').value = lng;
-                    if (geo.address && !geo.address.startsWith('（')) {
-                        document.getElementById('editAddress').value = geo.address;
-                    }
-                    showToast(`✅ 已帶入新座標（±${acc}m），按「儲存變更」套用`);
+                    if (geo.address && !geo.address.startsWith('（')) document.getElementById('editAddress').value = geo.address;
+                    showToast(`✅ 已帶入新座標（±${acc}m），按「儲存」套用`);
                     return;
                 }
 
@@ -1689,9 +1666,9 @@
                 item.accuracy = acc;
                 if (geo.address && !geo.address.startsWith('（')) item.address = geo.address;
                 item.timestamp = nowTimeStr();
-                saveData();
+                saveData({ trackChange: true });
                 refreshViews();
-                offerUndo(`🎯 已更新「${item.note}」座標（±${acc}m）`, snap);
+                offerUndo(`🎯 已更新「${item.note}」位置（±${acc}m）`, snap);
             },
             () => showToast('❌ 重新定位失敗，請確認定位權限'),
             { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
@@ -1699,11 +1676,11 @@
     }
 
     async function shareSingleRecord(id) {
-        const item = locations.find(x => x.id === id);
+        const item = state.locations.find(x => x.id === id);
         if (!item) return;
         const { mapHref } = getItemNavAndMapLinks(item);
         const slotStr = item.parkSlot ? `（車格：${item.parkSlot}）` : '';
-        const text = `📍 ${item.note}${slotStr}\n標籤：${item.tag || '日常'}\n地址：${item.address || '無地址'}\n地圖：${mapHref}`;
+        const text = `📍 ${item.note}${slotStr}\n分類：${item.tag || '日常'}\n地址：${item.address || '無地址'}\n地圖：${mapHref}`;
         if (navigator.share) {
             try {
                 await navigator.share({ title: item.note, text, url: mapHref });
@@ -1716,32 +1693,32 @@
     }
 
     function toggleArchive(id) {
-        const item = locations.find(x => x.id === id);
+        const item = state.locations.find(x => x.id === id);
         if (!item) return;
         const snap = snapshotForUndo();
         item.archived = !item.archived;
         if (item.archived) item.pinned = false;
-        saveData();
+        saveData({ trackChange: true });
         refreshViews();
-        offerUndo(item.archived ? `📦 已封存「${item.note}」` : `📤 已解除封存「${item.note}」`, snap);
+        offerUndo(item.archived ? `📦 已收起「${item.note}」` : `📤 已還原「${item.note}」`, snap);
     }
 
     function batchToggleArchiveSelected() {
-        const count = selectedIds.size;
+        const count = state.selectedIds.size;
         if (!count) return;
-        saveAutoSnapshot('批次封存前');
+        saveAutoSnapshot('批次收起前');
         const snap = snapshotForUndo();
-        const unarchive = activeTag === 'ARCHIVED';
-        locations.forEach(x => {
-            if (selectedIds.has(x.id)) {
+        const unarchive = state.activeTag === 'ARCHIVED';
+        state.locations.forEach(x => {
+            if (state.selectedIds.has(x.id)) {
                 x.archived = !unarchive;
                 if (x.archived) x.pinned = false;
             }
         });
-        selectedIds.clear();
-        saveData();
+        state.selectedIds.clear();
+        saveData({ trackChange: true });
         refreshViews();
-        offerUndo(unarchive ? `📤 已解除封存 ${count} 筆` : `📦 已封存 ${count} 筆`, snap);
+        offerUndo(unarchive ? `📤 已還原 ${count} 筆` : `📦 已收起 ${count} 筆`, snap);
     }
 
     function nowTimeStr() {
@@ -1793,8 +1770,7 @@
             .replace(/\d+(?:[-之]\d+)?\s*號(?:之\d+)?(?:\s*\d+\s*樓)?/g, '')
             .replace(/\s+\d+(?:[-之]\d+)?$/, '');
         add(noHouse);
-        const spaced = noHouse.replace(/([縣市鄉鎮區])(?=[^\s])/g, '$1 ');
-        add(spaced);
+        add(noHouse.replace(/([縣市鄉鎮區])(?=[^\s])/g, '$1 '));
         return variants;
     }
 
@@ -1807,13 +1783,15 @@
         return Array.isArray(arr) ? arr : [];
     }
 
-    // 首頁搜尋框智慧辨識：支援直接貼入經緯度或 Google 地圖連結，也支援地名／地址搜尋
     async function searchPlaceCandidates() {
         const rawQ = placeQueryInput.value.trim();
         if (!rawQ) {
-            placeSearchStatus.textContent = '請先輸入要搜尋的地點名稱、地址，或貼上座標／Google 地圖連結。';
+            placeSearchStatus.textContent = '請先輸入地點名稱、地址，或貼上座標／Google 地圖連結。';
             return;
         }
+        if (activeSearchController) activeSearchController.abort();
+        const controller = new AbortController();
+        activeSearchController = controller;
 
         placeSearchBtn.disabled = true;
         placeResultsBox.innerHTML = '';
@@ -1823,24 +1801,23 @@
         if (coordMatch) {
             const lat = parseFloat(coordMatch[1]).toFixed(6);
             const lng = parseFloat(coordMatch[2]).toFixed(6);
-            placeSearchStatus.textContent = '🔍 偵測到座標／地圖連結，正在解析地址...';
+            placeSearchStatus.textContent = '🔍 偵測到座標／連結，正在查地址...';
             const geo = await reverseGeocode(lat, lng);
-            const defaultName = buildSmartDefaultName(geo, '備用導航');
-            lastSearchCandidates = [{
-                name: defaultName,
+            if (controller.signal.aborted) return;
+            state.lastSearchCandidates = [{
+                name: buildSmartDefaultName(geo, '想去'),
                 address: geo.address,
                 matchedHint: '',
                 lat,
                 lng
             }];
-            placeSearchStatus.textContent = '✅ 已從連結／座標解析出位置，可直接存為備用導航：';
+            placeSearchStatus.textContent = '✅ 已解析出位置，可直接存入想去清單：';
             renderSearchCandidates();
             placeSearchBtn.disabled = false;
             return;
         }
 
         placeSearchStatus.textContent = `🔍 正在搜尋「${rawQ}」...`;
-        const controller = new AbortController();
         const timer = setTimeout(() => controller.abort(), 10000);
 
         try {
@@ -1848,47 +1825,52 @@
             let items = [];
             let matchedVariant = rawQ;
             for (let i = 0; i < variants.length; i++) {
-                if (i > 0) placeSearchStatus.textContent = `🔍 精準比對無結果，改以「${variants[i]}」搜尋路段...`;
+                if (controller.signal.aborted) return;
+                if (i > 0) placeSearchStatus.textContent = `🔍 改以「${variants[i]}」搜尋路段...`;
                 items = await fetchNominatimSearch(variants[i], true, controller.signal);
                 if (items.length > 0) { matchedVariant = variants[i]; break; }
             }
-            if (items.length === 0) {
+            if (!items.length && !controller.signal.aborted) {
                 const fallbackQ = variants[variants.length - 1] || rawQ;
                 items = await fetchNominatimSearch(fallbackQ, false, controller.signal);
                 matchedVariant = fallbackQ;
             }
             clearTimeout(timer);
+            if (controller.signal.aborted) return;
 
             if (!items.length) {
-                placeSearchStatus.textContent = `找不到「${rawQ}」的相關地點，可改用縣市鄉鎮＋路名搜尋或至「列表與工具 → 補登與備份」手動輸入。`;
+                placeSearchStatus.textContent = `找不到「${rawQ}」，可改用縣市鄉鎮＋路名搜尋或至「備份與工具」手動補登。`;
                 return;
             }
 
             const usedSlim = matchedVariant !== rawQ;
-            lastSearchCandidates = items.map(it => {
+            state.lastSearchCandidates = items.map(it => {
                 const lat = parseFloat(it.lat).toFixed(6);
                 const lng = parseFloat(it.lon).toFixed(6);
                 const parsedAddr = formatTwAddress(it.address, it.display_name);
-                const finalAddress = usedSlim ? rawQ : (parsedAddr || rawQ);
-                const finalName = usedSlim ? (rawQ.replace(/^\d{3,6}\s*/, '') || it.name || rawQ) : (it.name || rawQ);
-                return { name: finalName, address: finalAddress, matchedHint: parsedAddr, lat, lng };
+                return {
+                    name: usedSlim ? (rawQ.replace(/^\d{3,6}\s*/, '') || it.name || rawQ) : (it.name || rawQ),
+                    address: usedSlim ? rawQ : (parsedAddr || rawQ),
+                    matchedHint: parsedAddr,
+                    lat,
+                    lng
+                };
             });
 
-            placeSearchStatus.textContent = usedSlim
-                ? `已透過路段「${matchedVariant}」找到 ${lastSearchCandidates.length} 筆位置，存檔時會保留你的原始地址／門牌號：`
-                : `找到 ${lastSearchCandidates.length} 筆結果，點「存為備用導航」即可儲存：`;
-
+            placeSearchStatus.textContent = `找到 ${state.lastSearchCandidates.length} 筆結果，點「存為想去」即可加入：`;
             renderSearchCandidates();
         } catch (err) {
             clearTimeout(timer);
+            if (err && err.name === 'AbortError') return;
             placeSearchStatus.textContent = '❌ 搜尋逾時或網路異常，請稍後再試。';
         } finally {
+            if (activeSearchController === controller) activeSearchController = null;
             placeSearchBtn.disabled = false;
         }
     }
 
     function renderSearchCandidates() {
-        placeResultsBox.innerHTML = lastSearchCandidates.map((c, idx) => {
+        placeResultsBox.innerHTML = state.lastSearchCandidates.map((c, idx) => {
             const navHref = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(c.lat)},${encodeURIComponent(c.lng)}&travelmode=driving`;
             const hintText = c.matchedHint && c.matchedHint !== c.address ? `（定位參考：${c.matchedHint}）` : '';
             return `
@@ -1899,7 +1881,7 @@
                     </div>
                     <div class="place-btns">
                         <a class="nav-link" href="${navHref}" target="_blank" rel="noopener">導航</a>
-                        <button class="btn-primary btn-xs" type="button" data-cand-idx="${idx}">➕ 存為備用導航</button>
+                        <button class="btn-primary btn-xs" type="button" data-cand-idx="${idx}">➕ 存為想去</button>
                     </div>
                 </div>
             `;
@@ -1920,9 +1902,11 @@
             const address = formatTwAddress(addr, data.display_name);
             const district = addr.town || addr.suburb || addr.district || addr.city_district || '';
             const road = addr.road || addr.pedestrian || addr.neighbourhood || '';
-            const shortRoad = [district, road].filter(Boolean).join('');
-            const placeName = data.name || addr.amenity || addr.shop || addr.building || '';
-            return { address, shortRoad, placeName };
+            return {
+                address,
+                shortRoad: [district, road].filter(Boolean).join(''),
+                placeName: data.name || addr.amenity || addr.shop || addr.building || ''
+            };
         } catch (err) {
             clearTimeout(timer);
             return { address: '（未取得地址，已保留座標）', shortRoad: '', placeName: '' };
@@ -1930,15 +1914,12 @@
     }
 
     function recordCurrentLocation() {
-        if (!navigator.geolocation) {
-            statusMsg.textContent = '❌ 瀏覽器不支援定位';
-            return;
-        }
+        if (!navigator.geolocation) { statusMsg.textContent = '❌ 瀏覽器不支援定位'; return; }
         let chosenTag = tagInput.value;
         if (chosenTag === '__CUSTOM__') {
             chosenTag = customTagInput.value.trim();
             if (!chosenTag) {
-                statusMsg.textContent = '⚠️ 請先輸入自訂標籤名稱';
+                statusMsg.textContent = '⚠️ 請先輸入新分類名稱';
                 customTagInput.focus();
                 return;
             }
@@ -1955,7 +1936,7 @@
                 const lat = latNum.toFixed(6);
                 const lng = lngNum.toFixed(6);
                 const acc = Math.round(pos.coords.accuracy);
-                currentRefCoords = { lat: latNum, lng: lngNum };
+                state.currentRefCoords = { lat: latNum, lng: lngNum };
                 checkGeoFence(latNum, lngNum);
 
                 statusMsg.textContent = '🔍 查詢地址中...';
@@ -1965,20 +1946,7 @@
                 const parkSlot = chosenTag === '停車' ? document.getElementById('parkSlotInput').value.trim() : '';
                 const parkMins = chosenTag === '停車' ? (parseInt(document.getElementById('parkMinsInput').value, 10) || 60) : 0;
 
-                // 模式 B：若本次紀錄為「停車」，自動將先前活躍的舊「停車」紀錄轉為已封存
-                let autoArchivedParkingCount = 0;
-                if (chosenTag === '停車') {
-                    locations.forEach(item => {
-                        if (!item.archived && item.tag === '停車') {
-                            item.archived = true;
-                            item.pinned = false;
-                            autoArchivedParkingCount++;
-                        }
-                    });
-                }
-
-                locations.unshift({
-                    id: newId(),
+                const { archivedOldParking } = prependRecord({
                     note: finalNote,
                     tag: chosenTag,
                     pinned: false,
@@ -1991,9 +1959,8 @@
                     lng,
                     accuracy: acc,
                     timestamp: nowTimeStr()
-                });
+                }, { trackChange: true });
 
-                saveData();
                 refreshViews();
                 tagInput.value = chosenTag;
                 syncRecordTagUI();
@@ -2002,9 +1969,7 @@
                 document.getElementById('parkSlotInput').value = '';
                 recordBtn.disabled = false;
 
-                const archNote = autoArchivedParkingCount > 0
-                    ? `，並自動封存先前 ${autoArchivedParkingCount} 筆停車紀錄`
-                    : '';
+                const archNote = archivedOldParking > 0 ? `，並自動收起先前 ${archivedOldParking} 筆停車` : '';
                 statusMsg.textContent = `✅ 已紀錄「${finalNote}」（±${acc}m）${archNote}`;
             },
             err => {
@@ -2021,15 +1986,9 @@
     async function parseCoordsOrUrl() {
         const raw = document.getElementById('parseInput').value.trim();
         const msgEl = document.getElementById('manualStatus');
-        if (!raw) {
-            msgEl.textContent = '請先貼上座標或 Google 地圖連結';
-            return;
-        }
+        if (!raw) { msgEl.textContent = '請先貼上座標或 Google 地圖連結'; return; }
         const match = raw.match(/(?:@|q=|ll=|destination=)?\s*(-?\d{1,2}\.\d+)\s*[,，]\s*(-?\d{1,3}\.\d+)/);
-        if (!match) {
-            msgEl.textContent = '❌ 無法從內容抓出經緯度，請確認格式如：24.687, 120.876';
-            return;
-        }
+        if (!match) { msgEl.textContent = '❌ 無法抓出經緯度，請確認格式如：24.687, 120.876'; return; }
         const lat = parseFloat(match[1]).toFixed(6);
         const lng = parseFloat(match[2]).toFixed(6);
         document.getElementById('manualLat').value = lat;
@@ -2037,7 +1996,7 @@
         msgEl.textContent = '🔍 已解析座標，正在查詢地址...';
 
         const geo = await reverseGeocode(lat, lng);
-        const manualTagVal = document.getElementById('manualTag').value.trim() || '備用導航';
+        const manualTagVal = document.getElementById('manualTag').value.trim() || '想去';
         if (!document.getElementById('manualNote').value.trim()) {
             document.getElementById('manualNote').value = buildSmartDefaultName(geo, manualTagVal);
         }
@@ -2066,23 +2025,9 @@
             return;
         }
 
-        const lat = coordOk ? rawLat.toFixed(6) : '0.000000';
-        const lng = coordOk ? rawLng.toFixed(6) : '0.000000';
-        const tag = tagEl.value.trim() || '備用導航';
-        const fallbackNote = buildSmartDefaultName({ address: addrText }, tag);
-
-        if (tag === '停車') {
-            locations.forEach(item => {
-                if (!item.archived && item.tag === '停車') {
-                    item.archived = true;
-                    item.pinned = false;
-                }
-            });
-        }
-
-        locations.unshift({
-            id: newId(),
-            note: noteEl.value.trim() || fallbackNote,
+        const tag = tagEl.value.trim() || '想去';
+        prependRecord({
+            note: noteEl.value.trim() || buildSmartDefaultName({ address: addrText }, tag),
             tag,
             pinned: false,
             archived: false,
@@ -2090,25 +2035,21 @@
             parkStartMs: tag === '停車' ? Date.now() : 0,
             parkMins: tag === '停車' ? 60 : 0,
             address: addrText || '（手動補登）',
-            lat,
-            lng,
+            lat: coordOk ? rawLat.toFixed(6) : '0.000000',
+            lng: coordOk ? rawLng.toFixed(6) : '0.000000',
             accuracy: 0,
             timestamp: nowTimeStr()
-        });
+        }, { trackChange: true });
 
-        saveData();
         refreshViews();
-        document.getElementById('parseInput').value = '';
-        noteEl.value = '';
-        addrEl.value = '';
-        latEl.value = '';
-        lngEl.value = '';
-        slotEl.value = '';
-        msgEl.textContent = '✅ 已新增補登紀錄，可切到「列表與地圖」查看。';
+        ['parseInput', 'manualNote', 'manualAddress', 'manualLat', 'manualLng', 'manualSlot'].forEach(id => {
+            document.getElementById(id).value = '';
+        });
+        msgEl.textContent = '✅ 已新增補登紀錄，可切到「列表」查看。';
     }
 
     function scanDuplicateLocations() {
-        const n = locations.length;
+        const n = state.locations.length;
         if (n < 2) { showToast('紀錄不足 2 筆，無需比對'); return; }
         const parent = Array.from({ length: n }, (_, i) => i);
         const find = i => (parent[i] === i ? i : (parent[i] = find(parent[i])));
@@ -2117,7 +2058,7 @@
 
         for (let i = 0; i < n; i++) {
             for (let j = i + 1; j < n; j++) {
-                const a = locations[i], b = locations[j];
+                const a = state.locations[i], b = state.locations[j];
                 if (!!a.archived !== !!b.archived) continue;
                 let isDup = false;
                 if (hasValidCoords(a.lat, a.lng) && hasValidCoords(b.lat, b.lng)) {
@@ -2137,53 +2078,46 @@
         for (let i = 0; i < n; i++) {
             const root = find(i);
             if (!groupsMap.has(root)) groupsMap.set(root, []);
-            groupsMap.get(root).push(locations[i]);
+            groupsMap.get(root).push(state.locations[i]);
         }
-        pendingDupGroups = Array.from(groupsMap.values()).filter(g => g.length > 1);
-        if (!pendingDupGroups.length) { showToast('✨ 沒有發現重複的地點'); return; }
+        state.pendingDupGroups = Array.from(groupsMap.values()).filter(g => g.length > 1);
+        if (!state.pendingDupGroups.length) { showToast('✨ 沒有發現重複的地點'); return; }
 
-        const body = document.getElementById('dupListBody');
-        body.innerHTML = pendingDupGroups.map((g, idx) => {
+        document.getElementById('dupListBody').innerHTML = state.pendingDupGroups.map((g, idx) => {
             const itemsHtml = g.map(x => `<div>• <b>${esc(x.note)}</b> [${esc(x.tag)}] — ${esc(x.address || '無地址')} (${esc(x.timestamp)})</div>`).join('');
-            return `<div class="dup-group"><div class="dup-group-title">重複群組 #${idx + 1}（共 ${g.length} 筆將合併為 1 筆）</div>${itemsHtml}</div>`;
+            return `<div class="dup-group"><div class="dup-group-title">重複群組 #${idx + 1}（${g.length} 筆合併為 1 筆）</div>${itemsHtml}</div>`;
         }).join('');
         dupModal.classList.add('show');
     }
 
     function executeMergeDuplicates() {
-        if (!pendingDupGroups.length) return;
-        saveAutoSnapshot('合併重複地點前');
+        if (!state.pendingDupGroups.length) return;
+        saveAutoSnapshot('合併重複前');
         const snap = snapshotForUndo();
         const removeIds = new Set();
         let mergedCount = 0;
 
-        pendingDupGroups.forEach(group => {
+        state.pendingDupGroups.forEach(group => {
             const primary = group.find(x => hasValidCoords(x.lat, x.lng)) || group[0];
-            const notes = Array.from(new Set(group.map(x => x.note).filter(Boolean)));
-            const slots = Array.from(new Set(group.map(x => x.parkSlot).filter(Boolean)));
-            const bestAddr = group.map(x => x.address).find(a => a && !a.startsWith('（')) || primary.address;
-            primary.note = notes.join(' / ');
-            primary.address = bestAddr;
-            primary.parkSlot = slots.join('、');
+            primary.note = Array.from(new Set(group.map(x => x.note).filter(Boolean))).join(' / ');
+            primary.address = group.map(x => x.address).find(a => a && !a.startsWith('（')) || primary.address;
+            primary.parkSlot = Array.from(new Set(group.map(x => x.parkSlot).filter(Boolean))).join('、');
             primary.pinned = group.some(x => x.pinned);
-            group.forEach(x => {
-                if (x.id !== primary.id) { removeIds.add(x.id); mergedCount++; }
-            });
+            group.forEach(x => { if (x.id !== primary.id) { removeIds.add(x.id); mergedCount++; } });
         });
 
-        locations = locations.filter(x => !removeIds.has(x.id));
-        selectedIds.clear();
-        pendingDupGroups = [];
+        state.locations = state.locations.filter(x => !removeIds.has(x.id));
+        state.selectedIds.clear();
+        state.pendingDupGroups = [];
         dupModal.classList.remove('show');
-        saveData();
+        saveData({ trackChange: true });
         refreshViews();
-        offerUndo(`🧹 已合併並精簡 ${mergedCount} 筆重複紀錄`, snap);
+        offerUndo(`🧹 已合併 ${mergedCount} 筆重複紀錄`, snap);
     }
 
     function getParkingRemainMins(item) {
         if (item.archived || item.tag !== '停車' || !item.parkStartMs || !(item.parkMins > 0)) return Infinity;
-        const elapsedMins = Math.floor((Date.now() - item.parkStartMs) / 60000);
-        return item.parkMins - elapsedMins;
+        return item.parkMins - Math.floor((Date.now() - item.parkStartMs) / 60000);
     }
 
     function getParkingBadge(item) {
@@ -2220,33 +2154,28 @@
         return meters >= 1000 ? `${(meters/1000).toFixed(1)}km` : `${Math.round(meters)}m`;
     }
 
-    function toggleFilterMapPanel() {
-        filterMapPanel.classList.toggle('show');
+    function ensureMapReadyAndRefresh() {
         const warnEl = document.getElementById('offlineTileWarn');
         if (warnEl) warnEl.classList.toggle('show', navigator.onLine === false);
-        if (filterMapPanel.classList.contains('show')) {
-            if (!leafletMap && typeof L !== 'undefined') {
-                leafletMap = L.map('mapContainer').setView([24.687, 120.876], 12);
-                const tileLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-                    maxZoom: 19,
-                    attribution: '&copy; OpenStreetMap'
-                });
-                tileLayer.on('tileerror', () => {
-                    if (warnEl) warnEl.classList.add('show');
-                });
-                tileLayer.addTo(leafletMap);
-                mapLayerGroup = L.layerGroup().addTo(leafletMap);
-            }
-            setTimeout(() => {
-                if (leafletMap) leafletMap.invalidateSize();
-                updateMapMarkers();
-            }, 100);
+        if (!leafletMap && typeof L !== 'undefined') {
+            leafletMap = L.map('mapContainer').setView([24.687, 120.876], 12);
+            const tileLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                maxZoom: 19,
+                attribution: '&copy; OpenStreetMap'
+            });
+            tileLayer.on('tileerror', () => { if (warnEl) warnEl.classList.add('show'); });
+            tileLayer.addTo(leafletMap);
+            mapLayerGroup = L.layerGroup().addTo(leafletMap);
         }
+        setTimeout(() => {
+            if (leafletMap) leafletMap.invalidateSize();
+            updateMapMarkers();
+        }, 80);
     }
 
     window.addEventListener('offline', () => {
         const warnEl = document.getElementById('offlineTileWarn');
-        if (warnEl && filterMapPanel.classList.contains('show')) warnEl.classList.add('show');
+        if (warnEl && isMapTabActive()) warnEl.classList.add('show');
     });
     window.addEventListener('online', () => {
         const warnEl = document.getElementById('offlineTileWarn');
@@ -2254,7 +2183,7 @@
     });
 
     function scheduleMapUpdate() {
-        if (!filterMapPanel.classList.contains('show')) return;
+        if (!isMapTabActive()) return;
         clearTimeout(mapTimer);
         mapTimer = setTimeout(updateMapMarkers, 80);
     }
@@ -2276,18 +2205,14 @@
     }
 
     async function updateMapMarkers() {
-        if (!leafletMap || !mapLayerGroup) return;
+        if (!isMapTabActive() || !leafletMap || !mapLayerGroup) return;
         const token = ++mapToken;
         const helpEl = document.getElementById('mapHelp');
-        const useSelected = selectedIds.size > 0;
+        const useSelected = state.selectedIds.size > 0;
 
-        let source;
-        if (useSelected) {
-            source = locations.filter(x => selectedIds.has(x.id));
-        } else {
-            const fset = new Set(currentFilteredIds);
-            source = locations.filter(x => fset.has(x.id) && hasValidCoords(x.lat, x.lng)).slice(0, 300);
-        }
+        const source = useSelected
+            ? state.locations.filter(x => state.selectedIds.has(x.id))
+            : state.locations.filter(x => new Set(state.currentFilteredIds).has(x.id) && hasValidCoords(x.lat, x.lng)).slice(0, 300);
 
         const entries = source.map(item => {
             if (hasValidCoords(item.lat, item.lng)) return { item, lat: parseFloat(item.lat), lng: parseFloat(item.lng) };
@@ -2319,7 +2244,7 @@
             if (token !== mapToken) return;
             helpEl.textContent = useSelected
                 ? `目前顯示已勾選的 ${source.length} 筆。${extra || ''}`
-                : '尚未勾選：顯示目前篩選結果（最多 300 筆）。按「☑️ 選取」勾選後，地圖只顯示勾選的地點。';
+                : `目前顯示篩選結果（${source.length} 筆，最多 300 筆）。在「列表」勾選後可看順序與連線。`;
         };
 
         draw();
@@ -2339,16 +2264,16 @@
         const noInfo = entries.filter(en => en.lat === null).length - failed;
         const notes = [];
         if (failed) notes.push(`${failed} 筆地址查不到位置`);
-        if (noInfo > 0) notes.push(`${noInfo} 筆沒有座標也沒有地址`);
+        if (noInfo > 0) notes.push(`${noInfo} 筆無座標與地址`);
         setHelp(notes.length ? `（${notes.join('、')}，未標示）` : '');
     }
 
     function togglePin(id) {
-        const item = locations.find(x => x.id === id);
+        const item = state.locations.find(x => x.id === id);
         if (!item) return;
         item.pinned = !item.pinned;
         if (item.pinned) item.archived = false;
-        saveData();
+        saveData({ trackChange: false });
         refreshViews();
     }
 
@@ -2357,16 +2282,15 @@
         const st = getTagStyle(tag);
         const { navHref } = getItemNavAndMapLinks(item);
         const valid = hasValidCoords(item.lat, item.lng);
-        const chkHtml = (showCheckbox && selectMode)
-            ? `<input type="checkbox" class="route-chk" data-id="${esc(item.id)}" ${selectedIds.has(item.id) ? 'checked' : ''} style="margin:0 3px 0 0; width:17px; height:17px;">`
+        const chkHtml = (showCheckbox && state.selectMode)
+            ? `<input type="checkbox" class="route-chk" data-id="${esc(item.id)}" ${state.selectedIds.has(item.id) ? 'checked' : ''} style="margin:0 3px 0 0; width:17px; height:17px;">`
             : '';
-        const pinBadge = item.pinned ? '<span class="pill pin-pill">⭐置頂</span>' : '';
-        const archBadge = item.archived ? '<span class="pill arch-pill">📦封存</span>' : '';
+        const pinBadge = item.pinned ? '<span class="pill pin-pill">⭐常用</span>' : '';
+        const archBadge = item.archived ? '<span class="pill arch-pill">📦已收起</span>' : '';
         const parkBadge = getParkingBadge(item);
         const metaParts = [];
         if (distText) metaParts.push(`距 ${distText}`);
         if (!valid) metaParts.push('無座標');
-        const metaText = metaParts.join(' · ');
 
         return `
             <div class="record-item ${item.archived ? 'is-archived' : ''}">
@@ -2374,7 +2298,7 @@
                     <div class="record-title-wrap">
                         ${chkHtml}
                         <span class="record-title">${esc(item.note)}</span>
-                        <span class="pill pill-clickable" data-filter-tag="${esc(tag)}" style="background:${st.bg}; color:${st.fg};" title="點此篩選此標籤">${esc(st.icon)} ${esc(tag)}</span>
+                        <span class="pill pill-clickable" data-filter-tag="${esc(tag)}" style="background:${st.bg}; color:${st.fg};" title="點此篩選此分類">${esc(st.icon)} ${esc(tag)}</span>
                         ${parkBadge}
                         ${pinBadge}
                         ${archBadge}
@@ -2383,7 +2307,7 @@
                 </div>
                 <div class="record-address" title="點一下複製地址">${esc(item.address || '無地址資料')}</div>
                 <div class="record-bottom">
-                    <span class="record-coords">${esc(metaText)}</span>
+                    <span class="record-coords">${esc(metaParts.join(' · '))}</span>
                     <div class="record-actions">
                         <a class="nav-link" href="${navHref}" target="_blank" rel="noopener">🧭 導航</a>
                         <button class="more-btn" type="button" data-action="more" data-id="${esc(item.id)}" aria-label="更多動作">⋯</button>
@@ -2395,17 +2319,16 @@
 
     function renderRecentList() {
         const recentEl = document.getElementById('recentList');
-        const activeItems = locations.filter(x => !x.archived);
-        const ordered = [...activeItems].sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0));
-        const top2 = ordered.slice(0, 2);
+        const activeItems = state.locations.filter(x => !x.archived);
+        const top2 = [...activeItems].sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0)).slice(0, 2);
         recentEl.innerHTML = top2.length
             ? top2.map(item => renderItemHTML(item, '', false)).join('')
-            : '<div class="empty-state">尚無活躍位置紀錄</div>';
+            : '<div class="empty-state">尚無位置紀錄，點上方按鈕記下第一個位置吧</div>';
     }
 
     function renderTagChips() {
-        const activeItems = locations.filter(x => !x.archived);
-        const archivedCount = locations.length - activeItems.length;
+        const activeItems = state.locations.filter(x => !x.archived);
+        const archivedCount = state.locations.length - activeItems.length;
         const counts = {};
         activeItems.forEach(x => { const t = x.tag || '日常'; counts[t] = (counts[t] || 0) + 1; });
         const extra = Object.keys(counts).filter(t => !BASE_TAGS.includes(t));
@@ -2413,14 +2336,14 @@
 
         let html = tags.map(t => {
             const c = t === 'ALL' ? activeItems.length : (counts[t] || 0);
-            const isAct = activeTag === t;
+            const isAct = state.activeTag === t;
             const st = t === 'ALL' ? null : getTagStyle(t);
             const customStyle = (!isAct && st) ? `style="background:${st.bg}; color:${st.fg}; border-color:transparent;"` : '';
             const label = t === 'ALL' ? `全部 ${c}` : `${st.icon} ${esc(t)} ${c}`;
             return `<button type="button" class="tag-chip ${isAct ? 'active' : ''}" data-tag="${esc(t)}" ${customStyle}>${label}</button>`;
         }).join('');
 
-        html += `<button type="button" class="tag-chip arch-chip ${activeTag === 'ARCHIVED' ? 'active' : ''}" data-tag="ARCHIVED">📦 已封存 ${archivedCount}</button>`;
+        html += `<button type="button" class="tag-chip arch-chip ${state.activeTag === 'ARCHIVED' ? 'active' : ''}" data-tag="ARCHIVED">📦 已收起 ${archivedCount}</button>`;
         tagChips.innerHTML = html;
     }
 
@@ -2431,23 +2354,17 @@
 
         renderTagChips();
 
-        let list = locations.map((item, idx) => {
+        let list = state.locations.map((item, idx) => {
             let distMeters = null;
-            if (currentRefCoords && hasValidCoords(item.lat, item.lng)) {
-                distMeters = calcDistanceMeters(currentRefCoords.lat, currentRefCoords.lng, parseFloat(item.lat), parseFloat(item.lng));
+            if (state.currentRefCoords && hasValidCoords(item.lat, item.lng)) {
+                distMeters = calcDistanceMeters(state.currentRefCoords.lat, state.currentRefCoords.lng, parseFloat(item.lat), parseFloat(item.lng));
             }
             return { item, idx, distMeters };
         }).filter(({ item, distMeters }) => {
-            const matchArchive = activeTag === 'ARCHIVED' ? !!item.archived : !item.archived;
+            const matchArchive = state.activeTag === 'ARCHIVED' ? !!item.archived : !item.archived;
             if (!matchArchive) return false;
-
-            const matchTag = activeTag === 'ALL' || activeTag === 'ARCHIVED' || (item.tag || '日常') === activeTag;
-            if (!matchTag) return false;
-
-            if (radiusMetersFilter > 0) {
-                if (distMeters === null || distMeters > radiusMetersFilter) return false;
-            }
-
+            if (state.activeTag !== 'ALL' && state.activeTag !== 'ARCHIVED' && (item.tag || '日常') !== state.activeTag) return false;
+            if (state.radiusMetersFilter > 0 && (distMeters === null || distMeters > state.radiusMetersFilter)) return false;
             if (!kw) return true;
             return String(item.note || '').toLowerCase().includes(kw) ||
                 String(item.tag || '').toLowerCase().includes(kw) ||
@@ -2459,28 +2376,28 @@
         list.sort((a, b) => {
             const pinDiff = (b.item.pinned ? 1 : 0) - (a.item.pinned ? 1 : 0);
             if (pinDiff !== 0) return pinDiff;
-            if (activeTag === '停車' && sortMode === 'new') {
+            if (state.activeTag === '停車' && state.sortMode === 'new') {
                 const remA = getParkingRemainMins(a.item);
                 const remB = getParkingRemainMins(b.item);
                 if (remA !== remB) return remA - remB;
             }
-            if (sortMode === 'dist' && currentRefCoords) return (a.distMeters == null ? Infinity : a.distMeters) - (b.distMeters == null ? Infinity : b.distMeters);
-            if (sortMode === 'old') return b.idx - a.idx;
-            if (sortMode === 'name') return String(a.item.note || '').localeCompare(String(b.item.note || ''), 'zh-Hant');
+            if (state.sortMode === 'dist' && state.currentRefCoords) return (a.distMeters == null ? Infinity : a.distMeters) - (b.distMeters == null ? Infinity : b.distMeters);
+            if (state.sortMode === 'old') return b.idx - a.idx;
+            if (state.sortMode === 'name') return String(a.item.note || '').localeCompare(String(b.item.note || ''), 'zh-Hant');
             return a.idx - b.idx;
         });
 
-        currentFilteredIds = list.map(x => x.item.id);
-        const visible = list.slice(0, pageLimit);
-        const scopeLabel = activeTag === 'ARCHIVED' ? '封存區' : '活躍區';
-        const radLabel = radiusMetersFilter > 0 ? ` · ${formatDist(radiusMetersFilter)}內` : '';
+        state.currentFilteredIds = list.map(x => x.item.id);
+        const visible = list.slice(0, state.pageLimit);
+        const scopeLabel = state.activeTag === 'ARCHIVED' ? '已收起' : '列表';
+        const radLabel = state.radiusMetersFilter > 0 ? ` · ${formatDist(state.radiusMetersFilter)}內` : '';
         countEl.textContent = `${scopeLabel}${radLabel}顯示 ${visible.length} / ${list.length} 筆`;
         listEl.innerHTML = visible.length
             ? visible.map(({ item, distMeters }) => renderItemHTML(item, distMeters !== null ? formatDist(distMeters) : '', true)).join('')
-            : `<div class="empty-state">${activeTag === 'ARCHIVED' ? '目前沒有已封存的地點' : '查無符合條件的紀錄'}</div>`;
+            : `<div class="empty-state">${state.activeTag === 'ARCHIVED' ? '目前沒有已收起的地點' : '查無符合條件的紀錄'}</div>`;
 
-        if (list.length > pageLimit) {
-            loadMoreBox.innerHTML = `<button class="btn-outline load-more" type="button" data-more="1">載入更多（還剩 ${list.length - pageLimit} 筆）</button>`;
+        if (list.length > state.pageLimit) {
+            loadMoreBox.innerHTML = `<button class="btn-outline load-more" type="button" data-more="1">載入更多（還剩 ${list.length - state.pageLimit} 筆）</button>`;
         } else if (list.length > PAGE_SIZE) {
             loadMoreBox.innerHTML = '<div class="list-end">— 已顯示全部 —</div>';
         } else {
@@ -2490,9 +2407,9 @@
     }
 
     function openEditModal(id) {
-        const item = locations.find(x => x.id === id);
+        const item = state.locations.find(x => x.id === id);
         if (!item) return;
-        editingId = id;
+        state.editingId = id;
         document.getElementById('editNote').value = item.note || '';
         document.getElementById('editTag').value = item.tag || '日常';
         document.getElementById('editAddress').value = item.address || '';
@@ -2506,13 +2423,13 @@
     }
 
     function closeEditModal() {
-        editingId = null;
+        state.editingId = null;
         editModal.classList.remove('show');
     }
 
     function saveEditModal() {
-        if (!editingId) return;
-        const item = locations.find(x => x.id === editingId);
+        if (!state.editingId) return;
+        const item = state.locations.find(x => x.id === state.editingId);
         if (!item) return closeEditModal();
 
         const newTag = document.getElementById('editTag').value.trim() || '日常';
@@ -2532,24 +2449,21 @@
         if (Number.isFinite(rawLng)) item.lng = rawLng.toFixed(6);
 
         if (newTag === '停車') {
-            if (document.getElementById('resetParkTimerChk').checked || !item.parkStartMs) {
-                item.parkStartMs = Date.now();
-            }
+            if (document.getElementById('resetParkTimerChk').checked || !item.parkStartMs) item.parkStartMs = Date.now();
             if (!item.parkMins) item.parkMins = 60;
         }
 
-        saveData();
+        saveData({ trackChange: true });
         closeEditModal();
         refreshViews();
         showToast('✅ 已儲存變更');
     }
 
     function copyRecord(id) {
-        const item = locations.find(x => x.id === id);
+        const item = state.locations.find(x => x.id === id);
         if (!item) return;
         const slotStr = item.parkSlot ? ` [${item.parkSlot}]` : '';
-        const text = `[${item.tag || '日常'}${slotStr}] ${item.note} | ${item.address || ''} | ${item.lat}, ${item.lng}`;
-        copyTextSafe(text, '已複製單筆紀錄');
+        copyTextSafe(`[${item.tag || '日常'}${slotStr}] ${item.note} | ${item.address || ''} | ${item.lat}, ${item.lng}`, '已複製單筆紀錄');
     }
 
     function copyTextSafe(text, okLabel) {
@@ -2576,50 +2490,47 @@
         try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
         document.body.removeChild(ta);
         if (ok) done();
-        else {
-            exportStatusMsg.textContent = '⚠️ 無法自動複製，請改用匯出或手動複製。';
-            showToast('⚠️ 無法自動複製');
-        }
+        else { exportStatusMsg.textContent = '⚠️ 無法自動複製，請改用下載備份。'; showToast('⚠️ 無法自動複製'); }
     }
 
     function deleteRecord(id) {
-        const item = locations.find(x => x.id === id);
+        const item = state.locations.find(x => x.id === id);
         if (!item) return;
         const snap = snapshotForUndo();
-        locations = locations.filter(x => x.id !== id);
-        selectedIds.delete(id);
-        saveData();
+        state.locations = state.locations.filter(x => x.id !== id);
+        state.selectedIds.delete(id);
+        saveData({ trackChange: true });
         refreshViews();
         offerUndo(`🗑️ 已刪除「${item.note}」`, snap);
     }
 
     function batchDeleteSelected() {
-        const count = selectedIds.size;
+        const count = state.selectedIds.size;
         if (!count) return;
-        if (!confirm(`確定刪除已勾選的 ${count} 筆紀錄嗎？（會自動保存快照，8 秒內也可直接復原）`)) return;
+        if (!confirm(`確定刪除已勾選的 ${count} 筆紀錄嗎？（會建立還原點，8 秒內也可直接復原）`)) return;
         saveAutoSnapshot('批次刪除前');
         const snap = snapshotForUndo();
-        locations = locations.filter(x => !selectedIds.has(x.id));
-        selectedIds.clear();
-        saveData();
+        state.locations = state.locations.filter(x => !state.selectedIds.has(x.id));
+        state.selectedIds.clear();
+        saveData({ trackChange: true });
         refreshViews();
         offerUndo(`🗑️ 已刪除 ${count} 筆`, snap);
     }
 
     function clearAll() {
-        if (!locations.length) return;
-        if (!confirm('確定清空所有紀錄？清空前會自動保存本地快照。')) return;
+        if (!state.locations.length) return;
+        if (!confirm('確定清空所有紀錄？清空前會建立還原點。')) return;
         saveAutoSnapshot('清空全部前');
         const snap = snapshotForUndo();
-        const n = locations.length;
-        locations = [];
-        selectedIds.clear();
-        saveData();
+        const n = state.locations.length;
+        state.locations = [];
+        state.selectedIds.clear();
+        saveData({ trackChange: true });
         refreshViews();
         offerUndo(`🗑️ 已清空 ${n} 筆`, snap);
     }
 
-    // ---------- 匯出與 CSV 匯入 ----------
+    // ---------- 備份匯出與匯入去重 ----------
     function csvCell(v) {
         let s = String(v == null ? '' : v);
         if (/^[=+\-@]/.test(s) && !/^-?\d+(\.\d+)?$/.test(s)) s = "'" + s;
@@ -2627,27 +2538,24 @@
     }
 
     function exportCSV() {
-        if (!locations.length) {
-            exportStatusMsg.textContent = '⚠️ 目前共有 0 筆紀錄，請先新增位置後再匯出。';
+        if (!state.locations.length) {
+            exportStatusMsg.textContent = '⚠️ 目前共有 0 筆紀錄可匯出。';
             return;
         }
-        const headers = '時間,標籤,車格,地點名稱/備註,地址,緯度,經度,誤差(公尺),狀態,Google地圖連結';
-        const rows = locations.map(x => [
+        const headers = '時間,分類,車格,地點名稱/備註,地址,緯度,經度,誤差(公尺),狀態,Google地圖連結';
+        const rows = state.locations.map(x => [
             csvCell(x.timestamp), csvCell(x.tag || '日常'), csvCell(x.parkSlot || ''),
             csvCell(x.note), csvCell(x.address), csvCell(x.lat), csvCell(x.lng), csvCell(x.accuracy),
-            csvCell(x.archived ? '封存' : '活躍'),
+            csvCell(x.archived ? '已收起' : '活躍'),
             csvCell(`https://www.google.com/maps?q=${x.lat},${x.lng}`)
         ].join(','));
-        const fname = `NticeLoc_${exportStampStr()}_${locations.length}items.csv`;
-        deliverExportFile('\uFEFF' + [headers, ...rows].join('\r\n'), fname, 'text/csv');
+        deliverExportFile('\uFEFF' + [headers, ...rows].join('\r\n'), `NticeLoc_${exportStampStr()}_${state.locations.length}items.csv`, 'text/csv');
     }
 
     function parseCsvRows(text) {
         const clean = text.replace(/^\uFEFF/, '');
         const rows = [];
-        let row = [];
-        let cell = '';
-        let inQuotes = false;
+        let row = [], cell = '', inQuotes = false;
         for (let i = 0; i < clean.length; i++) {
             const ch = clean[i];
             if (inQuotes) {
@@ -2655,7 +2563,7 @@
                 else if (ch === '"') { inQuotes = false; }
                 else { cell += ch; }
             } else {
-                if (ch === '"') { inQuotes = true; }
+                if (ch === '"') inQuotes = true;
                 else if (ch === ',') { row.push(cell); cell = ''; }
                 else if (ch === '\r' && clean[i + 1] === '\n') { row.push(cell); rows.push(row); row = []; cell = ''; i++; }
                 else if (ch === '\n' || ch === '\r') { row.push(cell); rows.push(row); row = []; cell = ''; }
@@ -2664,6 +2572,26 @@
         }
         if (cell.length > 0 || row.length > 0) { row.push(cell); rows.push(row); }
         return rows.filter(r => r.some(c => c.trim() !== ''));
+    }
+
+    function isSameRecord(a, b) {
+        if (a.id && b.id && a.id === b.id) return true;
+        const sameNote = String(a.note || '').trim() === String(b.note || '').trim();
+        const sameTime = String(a.timestamp || '').trim() === String(b.timestamp || '').trim();
+        if (sameNote && sameTime) return true;
+        if (sameNote && hasValidCoords(a.lat, a.lng) && hasValidCoords(b.lat, b.lng)) {
+            if (calcDistanceMeters(parseFloat(a.lat), parseFloat(a.lng), parseFloat(b.lat), parseFloat(b.lng)) <= 10) return true;
+        }
+        return false;
+    }
+
+    function mergeWithoutDuplicates(incomingList, existingList) {
+        const added = [];
+        incomingList.forEach(inc => {
+            const dup = existingList.some(ex => isSameRecord(inc, ex)) || added.some(ex => isSameRecord(inc, ex));
+            if (!dup) added.push(inc);
+        });
+        return { merged: [...added, ...existingList], addedCount: added.length };
     }
 
     function importCSV(e) {
@@ -2677,7 +2605,7 @@
                 const header = rows[0].map(h => h.trim());
                 const findIdx = keys => header.findIndex(h => keys.some(k => h.includes(k)));
                 const idxTime = findIdx(['時間', 'time']);
-                const idxTag = findIdx(['標籤', 'tag']);
+                const idxTag = findIdx(['分類', '標籤', 'tag']);
                 const idxSlot = findIdx(['車格', 'slot']);
                 const idxNote = findIdx(['名稱', '備註', 'note']);
                 const idxAddr = findIdx(['地址', 'address']);
@@ -2687,7 +2615,7 @@
                 const idxStatus = findIdx(['狀態', 'status']);
                 const stripFormulaQuote = s => String(s || '').replace(/^'(?=[=+\-@])/, '').trim();
 
-                const rawObjects = rows.slice(1).map(r => {
+                const parsed = normalizeRecords(rows.slice(1).map(r => {
                     const latVal = parseFloat(stripFormulaQuote(idxLat >= 0 ? r[idxLat] : r[5]));
                     const lngVal = parseFloat(stripFormulaQuote(idxLng >= 0 ? r[idxLng] : r[6]));
                     const statusVal = stripFormulaQuote(idxStatus >= 0 ? r[idxStatus] : '');
@@ -2700,21 +2628,27 @@
                         lat: Number.isFinite(latVal) ? latVal.toFixed(6) : '0.000000',
                         lng: Number.isFinite(lngVal) ? lngVal.toFixed(6) : '0.000000',
                         accuracy: parseInt(stripFormulaQuote(idxAcc >= 0 ? r[idxAcc] : r[7]), 10) || 0,
-                        archived: statusVal === '封存'
+                        archived: statusVal === '已收起' || statusVal === '封存'
                     };
-                });
-                const parsed = normalizeRecords(rawObjects);
+                }));
                 if (!parsed.length) throw new Error('無有效紀錄');
 
                 saveAutoSnapshot('匯入 CSV 前');
                 const snap = snapshotForUndo();
-                const merge = locations.length > 0 && confirm(`CSV 讀取到 ${parsed.length} 筆紀錄。\n按「確定」與現有紀錄合併；按「取消」則以 CSV 覆蓋現有資料。`);
-                locations = merge ? [...parsed, ...locations] : parsed;
-                selectedIds.clear();
-                saveData();
+                const merge = state.locations.length > 0 && confirm(`CSV 讀取到 ${parsed.length} 筆。\n按「確定」合併並自動略過重複；按「取消」則覆蓋現有資料。`);
+                if (merge) {
+                    const { merged, addedCount } = mergeWithoutDuplicates(parsed, state.locations);
+                    state.locations = merged;
+                    exportStatusMsg.textContent = `✅ CSV 合併完成，新增 ${addedCount} 筆（已自動略過 ${parsed.length - addedCount} 筆重複）。`;
+                    offerUndo(`✅ 已合併新增 ${addedCount} 筆`, snap);
+                } else {
+                    state.locations = parsed;
+                    exportStatusMsg.textContent = `✅ 已以 CSV 覆蓋匯入 ${parsed.length} 筆紀錄！`;
+                    offerUndo(`✅ 已匯入 ${parsed.length} 筆`, snap);
+                }
+                state.selectedIds.clear();
+                saveData({ trackChange: true });
                 refreshViews();
-                exportStatusMsg.textContent = `✅ 已成功從 CSV 匯入 ${parsed.length} 筆紀錄！`;
-                offerUndo(`✅ 已匯入 CSV（${parsed.length} 筆）`, snap);
             } catch (err) {
                 exportStatusMsg.textContent = '❌ CSV 格式解析失敗，請確認檔案為 UTF-8 編碼且包含標題列。';
             } finally {
@@ -2725,28 +2659,26 @@
     }
 
     function exportJSON() {
-        if (!locations.length) {
-            exportStatusMsg.textContent = '⚠️ 目前共有 0 筆紀錄，請先新增位置後再匯出。';
+        if (!state.locations.length) {
+            exportStatusMsg.textContent = '⚠️ 目前共有 0 筆紀錄可備份。';
             return;
         }
-        const fname = `NticeLoc_${exportStampStr()}_${locations.length}items.json`;
-        deliverExportFile(JSON.stringify(locations, null, 2), fname, 'application/json');
+        const fname = `NticeLoc_${exportStampStr()}_${state.locations.length}items.json`;
+        deliverExportFile(JSON.stringify(state.locations, null, 2), fname, 'application/json');
         markBackedUp();
     }
 
     function copyJSONText() {
-        if (!locations.length) {
+        if (!state.locations.length) {
             exportStatusMsg.textContent = '⚠️ 目前共有 0 筆紀錄可複製。';
             return;
         }
-        copyTextSafe(JSON.stringify(locations), `已複製全部 ${locations.length} 筆 JSON 備份文字`);
+        copyTextSafe(JSON.stringify(state.locations), `已複製全部 ${state.locations.length} 筆備份文字`);
         markBackedUp();
     }
 
     function canShareFile(file) {
-        try {
-            return !!(navigator.canShare && navigator.share && navigator.canShare({ files: [file] }));
-        } catch (e) { return false; }
+        try { return !!(navigator.canShare && navigator.share && navigator.canShare({ files: [file] })); } catch (e) { return false; }
     }
 
     function makeFile(info) {
@@ -2754,17 +2686,13 @@
     }
 
     async function shareLastExport() {
-        if (!lastExport) return;
-        const file = makeFile(lastExport);
+        if (!state.lastExport) return;
+        const file = makeFile(state.lastExport);
         if (canShareFile(file)) {
-            try {
-                await navigator.share({ files: [file], title: lastExport.filename });
-                showToast('✅ 已開啟系統分享');
-            } catch (err) {
-                if (!err || err.name !== 'AbortError') showToast('⚠️ 分享失敗，請改用複製內容');
-            }
+            try { await navigator.share({ files: [file], title: state.lastExport.filename }); showToast('✅ 已開啟系統分享'); }
+            catch (err) { if (!err || err.name !== 'AbortError') showToast('⚠️ 分享失敗，請改用複製內容'); }
         } else if (navigator.share) {
-            try { await navigator.share({ title: lastExport.filename, text: lastExport.content }); } catch (err) {}
+            try { await navigator.share({ title: state.lastExport.filename, text: state.lastExport.content }); } catch (err) {}
         } else {
             showToast('此瀏覽器不支援分享，請用「複製內容」');
         }
@@ -2773,13 +2701,13 @@
     function deliverExportFile(content, filename, mime) {
         const type = mime.split(';')[0];
         const blob = new Blob([content], { type: `${type};charset=utf-8` });
-        if (lastBlobUrl) { try { URL.revokeObjectURL(lastBlobUrl); } catch (e) {} }
-        lastBlobUrl = URL.createObjectURL(blob);
-        lastExport = { blob, filename, content, type };
+        if (state.lastBlobUrl) { try { URL.revokeObjectURL(state.lastBlobUrl); } catch (e) {} }
+        state.lastBlobUrl = URL.createObjectURL(blob);
+        state.lastExport = { blob, filename, content, type };
 
-        fbLink.href = lastBlobUrl;
+        fbLink.href = state.lastBlobUrl;
         fbLink.setAttribute('download', filename);
-        fbTitle.textContent = `已產生「${filename}」。若沒有出現下載，請用下列方式取得備份：`;
+        fbTitle.textContent = `已產生「${filename}」。若沒有自動下載，可用下方選項：`;
         fbText.value = content;
         exportFallback.classList.add('show');
 
@@ -2790,14 +2718,14 @@
         }
         try {
             const a = document.createElement('a');
-            a.href = lastBlobUrl;
+            a.href = state.lastBlobUrl;
             a.download = filename;
             a.rel = 'noopener';
             a.style.display = 'none';
             document.body.appendChild(a);
             a.click();
             setTimeout(() => { document.body.removeChild(a); }, 1500);
-            exportStatusMsg.textContent = `✅ 已觸發下載「${filename}」。若沒反應，請使用下方備援選項。`;
+            exportStatusMsg.textContent = `✅ 已觸發下載「${filename}」。若沒反應，請使用下方備援。`;
         } catch (e) {
             exportStatusMsg.textContent = '⚠️ 瀏覽器阻擋下載，請使用下方「分享／另存」或「複製內容」。';
         }
@@ -2816,46 +2744,46 @@
 
     function importJSONFromText() {
         const raw = document.getElementById('pasteJsonInput').value.trim();
-        if (!raw) {
-            exportStatusMsg.textContent = '請先在上方文字框貼上 JSON 備份內容再按還原。';
-            return;
-        }
+        if (!raw) { exportStatusMsg.textContent = '請先貼上備份文字再按還原。'; return; }
         applyImportedJsonString(raw);
         document.getElementById('pasteJsonInput').value = '';
     }
 
     function applyImportedJsonString(jsonStr) {
         try {
-            const cleaned = jsonStr.replace(/^\uFEFF/, '');
-            const parsed = normalizeRecords(JSON.parse(cleaned));
+            const parsed = normalizeRecords(JSON.parse(jsonStr.replace(/^\uFEFF/, '')));
             if (!parsed.length) throw new Error('空資料');
-            saveAutoSnapshot('匯入 JSON 前');
+            saveAutoSnapshot('匯入備份前');
             const snap = snapshotForUndo();
-            const merge = locations.length > 0 && confirm('是否與現有紀錄合併？（按「取消」則以備份檔覆蓋）');
+            const merge = state.locations.length > 0 && confirm(`讀取到 ${parsed.length} 筆。\n按「確定」合併並自動略過重複；按「取消」則覆蓋現有資料。`);
             if (merge) {
-                const existing = new Set(locations.map(x => x.id));
-                const extra = parsed.filter(x => !existing.has(x.id));
-                locations = [...extra, ...locations];
+                const { merged, addedCount } = mergeWithoutDuplicates(parsed, state.locations);
+                state.locations = merged;
+                exportStatusMsg.textContent = `✅ 合併完成，新增 ${addedCount} 筆（已略過 ${parsed.length - addedCount} 筆重複）。`;
+                offerUndo(`✅ 已合併新增 ${addedCount} 筆`, snap);
             } else {
-                locations = parsed;
+                state.locations = parsed;
+                exportStatusMsg.textContent = `✅ 已還原 ${parsed.length} 筆紀錄！`;
+                offerUndo(`✅ 已還原 ${parsed.length} 筆`, snap);
             }
-            selectedIds.clear();
-            saveData();
+            state.selectedIds.clear();
+            saveData({ trackChange: true });
             refreshViews();
-            exportStatusMsg.textContent = `✅ 已成功還原 ${parsed.length} 筆紀錄！`;
-            offerUndo(`✅ 已還原 ${parsed.length} 筆`, snap);
         } catch (err) {
-            exportStatusMsg.textContent = '❌ JSON 格式不正確，請確認貼上的是完整的備份內容。';
+            exportStatusMsg.textContent = '❌ 備份格式不正確，請確認貼上的是完整的備份內容。';
         }
     }
 
-    function saveData() {
-        settings.changes = (settings.changes || 0) + 1;
-        persistSettings();
+    function saveData(opts) {
+        if (opts && opts.trackChange) {
+            settings.changes = (settings.changes || 0) + 1;
+            persistSettings();
+        }
         try {
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(locations));
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(state.locations));
         } catch (e) {
-            statusMsg.textContent = '⚠️ 儲存空間不足';
+            statusMsg.textContent = '⚠️ 瀏覽器儲存空間不足，請先匯出備份並清理舊資料';
+            showToast('⚠️ 儲存空間不足');
         }
     }
 
