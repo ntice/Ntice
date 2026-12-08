@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>位置紀錄多頁整合工作台</title>
+    <title>位置紀錄工作台</title>
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
     <style>
         :root {
@@ -22,19 +22,25 @@
         .container { width: 100%; max-width: 700px; }
 
         .top-bar { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
-        h1 { font-size: 1.08rem; margin: 0; white-space: nowrap; }
+        h1 { font-size: 1.06rem; margin: 0; white-space: nowrap; }
         .top-actions { display: flex; align-items: center; gap: 6px; }
-        .count-badge { font-size: 0.73rem; color: var(--muted); background: #e2e8f0; padding: 3px 8px; border-radius: 999px; white-space: nowrap; font-weight: 600; }
+        .count-badge { font-size: 0.72rem; color: var(--muted); background: #e2e8f0; padding: 3px 8px; border-radius: 999px; white-space: nowrap; font-weight: 600; }
 
-        .nav-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; background: #e2e8f0; padding: 3px; border-radius: 9px; margin-bottom: 8px; }
-        .tab-btn { border: none; background: transparent; color: var(--text); padding: 7px 4px; border-radius: 7px; font-size: 0.82rem; font-weight: 700; cursor: pointer; white-space: nowrap; }
+        .nav-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; background: #e2e8f0; padding: 3px; border-radius: 9px; margin-bottom: 8px; }
+        .tab-btn { border: none; background: transparent; color: var(--text); padding: 7px 6px; border-radius: 7px; font-size: 0.83rem; font-weight: 700; cursor: pointer; white-space: nowrap; }
         .tab-btn.active { background: var(--card); color: var(--primary); box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+
+        .sub-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 8px; }
+        .sub-tab-btn { border: 1px solid var(--border); background: #f8fafc; color: var(--text); padding: 6px 8px; border-radius: 8px; font-size: 0.79rem; font-weight: 700; cursor: pointer; }
+        .sub-tab-btn.active { background: #eff6ff; border-color: #93c5fd; color: var(--primary); }
 
         .page { display: none; }
         .page.active { display: block; }
+        .sub-panel { display: none; }
+        .sub-panel.active { display: block; }
 
         .card { background: var(--card); border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; border: 1px solid var(--border); box-shadow: 0 1px 2px rgba(15,23,42,0.03); }
-        .section-head { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 7px; }
+        .section-head { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 6px; }
         .section-title { font-size: 0.85rem; font-weight: 700; margin: 0; color: #0f172a; }
 
         .input-row { display: flex; gap: 6px; margin-bottom: 6px; align-items: center; }
@@ -43,7 +49,7 @@
         .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; margin-bottom: 6px; }
 
         .search-wrap { position: relative; flex: 1; min-width: 0; display: flex; align-items: center; }
-        .search-wrap input { padding-right: 30px; }
+        .search-wrap input { padding-right: 28px; }
         .clear-search-btn { position: absolute; right: 6px; background: #e2e8f0; color: #475569; border-radius: 50%; width: 20px; height: 20px; padding: 0; font-size: 0.72rem; line-height: 20px; text-align: center; display: none; }
         .clear-search-btn.show { display: inline-block; }
 
@@ -80,7 +86,7 @@
         .btn-outline { background: #f8fafc; border: 1px solid var(--border); color: var(--text); }
         .btn-xs { padding: 4px 8px; font-size: 0.74rem; border-radius: 6px; }
 
-        .scroll-bar { display: flex; flex-wrap: nowrap; overflow-x: auto; gap: 5px; margin-bottom: 6px; padding-bottom: 3px; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+        .scroll-bar { display: flex; flex-wrap: nowrap; overflow-x: auto; gap: 5px; margin-bottom: 6px; padding-bottom: 2px; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
         .scroll-bar::-webkit-scrollbar { display: none; }
         .preset-chip { flex-shrink: 0; white-space: nowrap; background: #f1f5f9; border: 1px solid #cbd5e1; color: #334155; padding: 4px 9px; font-size: 0.74rem; border-radius: 999px; font-weight: 600; }
         .preset-chip:active { background: #dbeafe; border-color: var(--primary); color: var(--primary); }
@@ -96,13 +102,13 @@
         .place-candidate { display: flex; justify-content: space-between; align-items: center; gap: 6px; padding: 6px 0; border-bottom: 1px dashed var(--border); }
         .place-candidate:last-child { border-bottom: none; padding-bottom: 2px; }
         .place-info { min-width: 0; flex: 1; }
-        .place-name { font-size: 0.86rem; font-weight: 700; color: #0f172a; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-        .place-sub { font-size: 0.74rem; color: var(--muted); line-height: 1.3; }
+        .place-name { font-size: 0.85rem; font-weight: 700; color: #0f172a; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .place-sub { font-size: 0.73rem; color: var(--muted); line-height: 1.3; }
         .place-btns { display: flex; gap: 4px; flex-shrink: 0; }
 
-        .status { margin-top: 6px; font-size: 0.78rem; color: var(--muted); text-align: center; }
-        .help-text { font-size: 0.75rem; color: var(--muted); line-height: 1.4; margin-top: 4px; }
-        .export-msg { font-size: 0.78rem; color: #0f172a; background: #f8fafc; border: 1px solid var(--border); border-radius: 7px; padding: 7px 9px; margin-top: 6px; line-height: 1.4; }
+        .status { margin-top: 5px; font-size: 0.77rem; color: var(--muted); text-align: center; }
+        .help-text { font-size: 0.74rem; color: var(--muted); line-height: 1.4; margin-top: 4px; }
+        .export-msg { font-size: 0.77rem; color: #0f172a; background: #f8fafc; border: 1px solid var(--border); border-radius: 7px; padding: 7px 9px; margin-top: 6px; line-height: 1.4; }
 
         .export-fallback { display: none; margin-top: 6px; background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 7px; padding: 7px 8px; }
         .export-fallback.show { display: block; }
@@ -111,32 +117,31 @@
         .export-fallback a.fb-link { text-decoration: none; background: var(--primary); color: #fff; padding: 6px 10px; border-radius: 6px; font-size: 0.78rem; font-weight: 600; }
         .export-fallback textarea { font-family: monospace; font-size: 0.72rem; }
 
-        .record-item { border-bottom: 1px solid var(--border); padding: 8px 0; display: flex; flex-direction: column; gap: 3px; }
+        .record-item { border-bottom: 1px solid var(--border); padding: 7px 0; display: flex; flex-direction: column; gap: 2px; }
         .record-item:first-child { padding-top: 2px; }
         .record-item:last-child { border-bottom: none; padding-bottom: 2px; }
-        .record-item.is-archived { opacity: 0.8; background: #f8fafc; padding: 8px 7px; border-radius: 7px; margin-bottom: 4px; }
+        .record-item.is-archived { opacity: 0.8; background: #f8fafc; padding: 7px; border-radius: 7px; margin-bottom: 4px; }
         .record-top { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; }
         .record-title-wrap { display: flex; align-items: center; gap: 4px; min-width: 0; flex-wrap: wrap; }
-        .record-title { font-weight: 700; font-size: 0.92rem; color: #0f172a; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
-        .pill { font-size: 0.69rem; padding: 1px 6px; border-radius: 5px; font-weight: 600; flex-shrink: 0; display: inline-flex; align-items: center; gap: 2px; }
+        .record-title { font-weight: 700; font-size: 0.9rem; color: #0f172a; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+        .pill { font-size: 0.68rem; padding: 1px 6px; border-radius: 5px; font-weight: 600; flex-shrink: 0; display: inline-flex; align-items: center; gap: 2px; }
         .pin-pill { background: #fef3c7; color: #b45309; font-weight: 700; }
         .arch-pill { background: #e2e8f0; color: #475569; }
         .park-pill { background: #dcfce7; color: #166534; }
         .park-over { background: #fee2e2; color: #b91c1c; }
-        .record-time { font-size: 0.71rem; color: #94a3b8; white-space: nowrap; flex-shrink: 0; }
-        .record-address { font-size: 0.8rem; color: #334155; line-height: 1.3; word-break: break-word; }
-        .record-bottom { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-top: 2px; flex-wrap: wrap; }
-        .record-coords { font-size: 0.73rem; color: var(--muted); }
-        .record-actions { display: flex; gap: 5px; align-items: center; flex-wrap: wrap; }
-        .empty-state { text-align: center; color: #94a3b8; padding: 18px 0; font-size: 0.84rem; }
-        a.nav-link { text-decoration: none; padding: 4px 8px; border-radius: 6px; font-size: 0.75rem; font-weight: 600; white-space: nowrap; background: #dcfce7; color: #15803d; }
-        .quick-edit-btn { padding: 4px 8px; font-size: 0.75rem; border-radius: 6px; background: #eff6ff; border: 1px solid #bfdbfe; color: #1d4ed8; }
-        .more-btn { padding: 4px 10px; font-size: 0.9rem; line-height: 1; background: #f1f5f9; border: 1px solid var(--border); color: var(--text); }
+        .record-time { font-size: 0.7rem; color: #94a3b8; white-space: nowrap; flex-shrink: 0; }
+        .record-address { font-size: 0.79rem; color: #334155; line-height: 1.28; word-break: break-word; }
+        .record-bottom { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-top: 2px; }
+        .record-coords { font-size: 0.72rem; color: var(--muted); }
+        .record-actions { display: flex; gap: 5px; align-items: center; flex-shrink: 0; }
+        .empty-state { text-align: center; color: #94a3b8; padding: 14px 0; font-size: 0.82rem; }
+        a.nav-link { text-decoration: none; padding: 4px 8px; border-radius: 6px; font-size: 0.74rem; font-weight: 600; white-space: nowrap; background: #dcfce7; color: #15803d; }
+        .more-btn { padding: 3px 9px; font-size: 0.88rem; line-height: 1.1; background: #f1f5f9; border: 1px solid var(--border); color: var(--text); }
 
-        #mapPanel { display: none; margin-top: 6px; }
-        #mapPanel.show { display: block; }
-        #mapContainer { height: 240px; width: 100%; border-radius: 8px; border: 1px solid var(--border); z-index: 1; }
-        .offline-warn { display: none; margin-top: 6px; background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; border-radius: 7px; padding: 6px 8px; font-size: 0.75rem; line-height: 1.35; }
+        .collapsible-panel { display: none; margin-top: 6px; padding-top: 6px; border-top: 1px dashed var(--border); }
+        .collapsible-panel.show { display: block; }
+        #mapContainer { height: 220px; width: 100%; border-radius: 8px; border: 1px solid var(--border); z-index: 1; margin-top: 6px; }
+        .offline-warn { display: none; margin-top: 6px; background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; border-radius: 7px; padding: 6px 8px; font-size: 0.74rem; line-height: 1.35; }
         .offline-warn.show { display: block; }
 
         .modal-backdrop { display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.52); z-index: 999; align-items: center; justify-content: center; padding: 12px; }
@@ -151,14 +156,14 @@
         #toast.has-action { pointer-events: auto; }
         #toast button { background: #3b82f6; color: #fff; padding: 4px 11px; border-radius: 999px; font-size: 0.78rem; }
 
-        .banner { display: none; align-items: center; justify-content: space-between; gap: 8px; border-radius: 8px; padding: 8px 10px; margin-bottom: 8px; font-size: 0.78rem; line-height: 1.35; }
+        .banner { display: none; align-items: center; justify-content: space-between; gap: 8px; border-radius: 8px; padding: 7px 10px; margin-bottom: 8px; font-size: 0.77rem; line-height: 1.35; }
         .banner.show { display: flex; }
         .banner-warn { background: #fffbeb; border: 1px solid #fde68a; color: #92400e; }
         .banner-geo { background: #ecfdf5; border: 1px solid #a7f3d0; color: #065f46; }
         .banner-btns { display: flex; gap: 5px; flex-shrink: 0; }
 
         body.selecting #toast { bottom: calc(84px + env(safe-area-inset-bottom, 0px)); }
-        .tag-chip { flex-shrink: 0; background: #f1f5f9; border: 1px solid #cbd5e1; color: #334155; padding: 4px 10px; font-size: 0.75rem; border-radius: 999px; font-weight: 600; display: inline-flex; align-items: center; gap: 3px; }
+        .tag-chip { flex-shrink: 0; background: #f1f5f9; border: 1px solid #cbd5e1; color: #334155; padding: 4px 10px; font-size: 0.74rem; border-radius: 999px; font-weight: 600; display: inline-flex; align-items: center; gap: 3px; }
         .tag-chip.active { background: var(--primary) !important; border-color: var(--primary) !important; color: #fff !important; }
         .tag-chip.arch-chip.active { background: #475569 !important; border-color: #475569 !important; color: #fff !important; }
         .radius-chip { flex-shrink: 0; background: #fff; border: 1px dashed #94a3b8; color: #475569; padding: 3px 8px; font-size: 0.72rem; border-radius: 999px; font-weight: 600; }
@@ -222,13 +227,13 @@
         </span>
     </div>
 
+    <!-- 精簡為雙主頁籤 -->
     <div class="nav-tabs" role="tablist">
-        <button class="tab-btn active" type="button" data-page="page-record">① 紀錄與搜尋</button>
-        <button class="tab-btn" type="button" data-page="page-list">② 維護列表</button>
-        <button class="tab-btn" type="button" data-page="page-tools">③ 補登與備份</button>
+        <button class="tab-btn active" type="button" data-page="page-record">① 紀錄與導航</button>
+        <button class="tab-btn" type="button" data-page="page-manage">② 列表與工具</button>
     </div>
 
-    <!-- 頁面 1 -->
+    <!-- 主頁 1：紀錄與導航 -->
     <section id="page-record" class="page active">
         <div class="card">
             <div class="section-head">
@@ -284,127 +289,140 @@
         </div>
 
         <div class="card">
-            <div class="section-title">最近 5 筆活躍紀錄</div>
+            <div class="section-head">
+                <div class="section-title">🕒 剛才紀錄（最新 2 筆）</div>
+                <button id="jumpToAllListBtn" class="btn-outline btn-xs" type="button">查看全部 →</button>
+            </div>
             <div id="recentList"></div>
         </div>
     </section>
 
-    <!-- 頁面 2 -->
-    <section id="page-list" class="page">
-        <div class="card">
-            <div class="input-row">
-                <div class="search-wrap">
-                    <input type="text" id="searchInput" placeholder="搜尋名稱、標籤、車格、地址...">
-                    <button type="button" id="clearSearchBtn" class="clear-search-btn" aria-label="清除搜尋">✕</button>
-                </div>
-                <select id="sortSelect" style="max-width: 108px;">
-                    <option value="new">最新優先</option>
-                    <option value="old">最舊優先</option>
-                    <option value="name">名稱排序</option>
-                    <option value="dist">離我最近</option>
-                </select>
-            </div>
-            <div class="scroll-bar" id="tagChips" style="margin-bottom: 5px;"></div>
-            <div class="scroll-bar" id="radiusChips" style="margin-bottom: 6px;">
-                <button type="button" class="radius-chip active" data-radius="0">半徑：不限</button>
-                <button type="button" class="radius-chip" data-radius="500">500m 內</button>
-                <button type="button" class="radius-chip" data-radius="1000">1km 內</button>
-                <button type="button" class="radius-chip" data-radius="3000">3km 內</button>
-                <button type="button" class="radius-chip" data-radius="5000">5km 內</button>
-            </div>
-            <div class="input-row" style="justify-content: space-between;">
-                <span id="filterCount" style="font-size: 0.75rem; color: var(--muted);">顯示 0 筆</span>
-                <div style="display: flex; gap: 4px;">
-                    <button id="toggleMapBtn" class="btn-outline btn-xs" type="button">🗺️ 地圖</button>
-                    <button id="selectModeBtn" class="btn-outline btn-xs" type="button">☑️ 選取</button>
-                </div>
-            </div>
-            <div id="mapPanel">
-                <div id="mapContainer"></div>
-                <div id="offlineTileWarn" class="offline-warn">
-                    ⚠️ 目前可能處於離線或網路不穩狀態，部分地圖圖磚未能載入。你仍可透過「⋯」選單使用 <b>Google 地圖</b> 或 <b>Apple 地圖</b> 開啟座標導航。
-                </div>
-                <div class="help-text" id="mapHelp"></div>
-            </div>
+    <!-- 主頁 2：列表與工具（合併原列表頁與工具頁） -->
+    <section id="page-manage" class="page">
+        <div class="sub-tabs">
+            <button id="subTabListBtn" class="sub-tab-btn active" type="button" data-sub="sub-list">📋 紀錄與地圖</button>
+            <button id="subTabToolsBtn" class="sub-tab-btn" type="button" data-sub="sub-tools">🛠️ 補登與備份</button>
         </div>
 
-        <div class="card">
-            <div id="recordList"></div>
-            <div id="loadMoreBox"></div>
-        </div>
-    </section>
-
-    <!-- 頁面 3 -->
-    <section id="page-tools" class="page">
-        <div class="card">
-            <div class="section-title">快速解析連結／座標並補登</div>
-            <div class="input-row">
-                <input type="text" id="parseInput" placeholder="貼上座標或 Google 地圖連結">
-                <button id="parseBtn" class="btn-outline" type="button">解析</button>
-            </div>
-            <div class="grid-2">
-                <input type="text" id="manualNote" placeholder="地點名稱／備註">
-                <input type="text" id="manualTag" list="tagSuggestions" value="備用導航" placeholder="選擇或輸入自訂標籤">
-                <datalist id="tagSuggestions"></datalist>
-            </div>
-            <div class="input-row">
-                <input type="text" id="manualAddress" placeholder="地址（可選填，解析後自動帶入）">
-            </div>
-            <div class="grid-3">
-                <input type="text" id="manualLat" placeholder="緯度">
-                <input type="text" id="manualLng" placeholder="經度">
-                <input type="text" id="manualSlot" placeholder="車格（選填）">
-            </div>
-            <div class="input-row">
-                <button id="addManualBtn" class="btn-primary" style="width: 100%;" type="button">➕ 新增補登紀錄</button>
-            </div>
-            <div id="manualStatus" class="help-text">標籤欄位可直接輸入任何自訂分類名稱。</div>
-        </div>
-
-        <div class="card">
-            <div class="section-title">🧹 資料整理、重複合併與本地快照</div>
-            <div class="help-text" style="margin-top: 0; margin-bottom: 8px;">自動掃描座標相近（約 30 公尺內）或名稱／地址相同的紀錄；重大操作前會自動保存本地快照。</div>
-            <div class="grid-2" style="margin-bottom: 0;">
-                <button id="scanDupBtn" class="btn-warn" type="button">🔍 掃描合併重複</button>
-                <button id="restoreSnapshotBtn" class="btn-outline" type="button">🛡️ 還原自動快照</button>
-            </div>
-            <div id="snapshotMeta" class="help-text">尚未建立自動快照</div>
-        </div>
-
-        <div class="card">
-            <div class="section-title">匯出備份與還原（檔名 NticeLoc_日期時間_筆數）</div>
-            <div id="backupInfo" class="help-text" style="margin: 0 0 8px;"></div>
-            <div class="grid-2">
-                <button id="exportCsvBtn" class="btn-success" type="button">📥 匯出 CSV</button>
-                <button id="exportJsonBtn" class="btn-primary" type="button">📥 匯出 JSON</button>
-            </div>
-            <div class="grid-2">
-                <button id="importCsvBtn" class="btn-outline" type="button">📤 匯入 CSV 檔案</button>
-                <button id="importJsonBtn" class="btn-outline" type="button">📤 匯入 JSON 檔案</button>
-                <input type="file" id="csvFileInput" accept=".csv,text/csv,text/plain" style="display:none;">
-                <input type="file" id="jsonFileInput" accept=".json,application/json,text/plain" style="display:none;">
-            </div>
-            <div class="input-row" style="margin-bottom: 0;">
-                <button id="copyJsonBtn" class="btn-outline" style="width: 100%;" type="button">📋 複製 JSON 備份文字</button>
-            </div>
-            <div id="exportStatusMsg" class="export-msg">目前共有 0 筆可匯出資料。</div>
-
-            <div id="exportFallback" class="export-fallback">
-                <div class="fb-title" id="fbTitle">備援選項</div>
-                <div class="fb-actions">
-                    <a id="fbLink" class="fb-link" href="#" download>⬇️ 再試一次下載</a>
-                    <button id="fbShareBtn" class="btn-outline" type="button">📤 分享／另存</button>
-                    <button id="fbCopyBtn" class="btn-outline" type="button">📋 複製內容</button>
-                </div>
-                <textarea id="fbText" rows="4" readonly></textarea>
-            </div>
-
-            <div style="margin-top: 8px; border-top: 1px dashed var(--border); padding-top: 6px;">
+        <!-- 子面板 A：列表與地圖（篩選折疊化） -->
+        <div id="sub-list" class="sub-panel active">
+            <div class="card">
                 <div class="input-row">
-                    <textarea id="pasteJsonInput" rows="2" placeholder="若是用複製文字備份，可在此貼上 JSON 文字還原..."></textarea>
+                    <div class="search-wrap">
+                        <input type="text" id="searchInput" placeholder="搜尋名稱、標籤、車格、地址...">
+                        <button type="button" id="clearSearchBtn" class="clear-search-btn" aria-label="清除搜尋">✕</button>
+                    </div>
+                    <select id="sortSelect" style="max-width: 104px;">
+                        <option value="new">最新優先</option>
+                        <option value="old">最舊優先</option>
+                        <option value="name">名稱排序</option>
+                        <option value="dist">離我最近</option>
+                    </select>
                 </div>
-                <button id="importTextBtn" class="btn-outline btn-xs" style="width: 100%;" type="button">貼上 JSON 文字還原</button>
-                <button id="clearBtn" class="btn-danger btn-xs" style="width: 100%; margin-top: 10px;" type="button">🗑️ 清空全部紀錄（支援復原與快照）</button>
+                <div class="scroll-bar" id="tagChips" style="margin-bottom: 6px;"></div>
+                <div class="input-row" style="justify-content: space-between; margin-bottom: 0;">
+                    <span id="filterCount" style="font-size: 0.75rem; color: var(--muted);">顯示 0 筆</span>
+                    <div style="display: flex; gap: 5px;">
+                        <button id="toggleFilterMapBtn" class="btn-outline btn-xs" type="button">🎛️ 半徑與地圖</button>
+                        <button id="selectModeBtn" class="btn-outline btn-xs" type="button">☑️ 選取</button>
+                    </div>
+                </div>
+
+                <!-- 折疊面板：半徑篩選 + 地圖 -->
+                <div id="filterMapPanel" class="collapsible-panel">
+                    <div class="scroll-bar" id="radiusChips" style="margin-bottom: 4px;">
+                        <button type="button" class="radius-chip active" data-radius="0">半徑：不限</button>
+                        <button type="button" class="radius-chip" data-radius="500">500m 內</button>
+                        <button type="button" class="radius-chip" data-radius="1000">1km 內</button>
+                        <button type="button" class="radius-chip" data-radius="3000">3km 內</button>
+                        <button type="button" class="radius-chip" data-radius="5000">5km 內</button>
+                    </div>
+                    <div id="mapContainer"></div>
+                    <div id="offlineTileWarn" class="offline-warn">
+                        ⚠️ 目前可能處於離線或網路不穩狀態，部分地圖圖磚未能載入。你仍可透過「⋯」選單使用 <b>Google 地圖</b> 或 <b>Apple 地圖</b> 開啟座標導航。
+                    </div>
+                    <div class="help-text" id="mapHelp"></div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div id="recordList"></div>
+                <div id="loadMoreBox"></div>
+            </div>
+        </div>
+
+        <!-- 子面板 B：補登、整理與備份 -->
+        <div id="sub-tools" class="sub-panel">
+            <div class="card">
+                <div class="section-title">快速解析連結／座標並補登</div>
+                <div class="input-row">
+                    <input type="text" id="parseInput" placeholder="貼上座標或 Google 地圖連結">
+                    <button id="parseBtn" class="btn-outline" type="button">解析</button>
+                </div>
+                <div class="grid-2">
+                    <input type="text" id="manualNote" placeholder="地點名稱／備註">
+                    <input type="text" id="manualTag" list="tagSuggestions" value="備用導航" placeholder="選擇或輸入自訂標籤">
+                    <datalist id="tagSuggestions"></datalist>
+                </div>
+                <div class="input-row">
+                    <input type="text" id="manualAddress" placeholder="地址（可選填，解析後自動帶入）">
+                </div>
+                <div class="grid-3">
+                    <input type="text" id="manualLat" placeholder="緯度">
+                    <input type="text" id="manualLng" placeholder="經度">
+                    <input type="text" id="manualSlot" placeholder="車格（選填）">
+                </div>
+                <div class="input-row">
+                    <button id="addManualBtn" class="btn-primary" style="width: 100%;" type="button">➕ 新增補登紀錄</button>
+                </div>
+                <div id="manualStatus" class="help-text">標籤欄位可直接輸入任何自訂分類名稱。</div>
+            </div>
+
+            <div class="card">
+                <div class="section-title">🧹 資料整理、重複合併與本地快照</div>
+                <div class="help-text" style="margin-top: 0; margin-bottom: 8px;">自動掃描座標相近（約 30 公尺內）或名稱／地址相同的紀錄；重大操作前會自動保存本地快照。</div>
+                <div class="grid-2" style="margin-bottom: 0;">
+                    <button id="scanDupBtn" class="btn-warn" type="button">🔍 掃描合併重複</button>
+                    <button id="restoreSnapshotBtn" class="btn-outline" type="button">🛡️ 還原自動快照</button>
+                </div>
+                <div id="snapshotMeta" class="help-text">尚未建立自動快照</div>
+            </div>
+
+            <div class="card">
+                <div class="section-title">匯出備份與還原（檔名 NticeLoc_日期時間_筆數）</div>
+                <div id="backupInfo" class="help-text" style="margin: 0 0 8px;"></div>
+                <div class="grid-2">
+                    <button id="exportCsvBtn" class="btn-success" type="button">📥 匯出 CSV</button>
+                    <button id="exportJsonBtn" class="btn-primary" type="button">📥 匯出 JSON</button>
+                </div>
+                <div class="grid-2">
+                    <button id="importCsvBtn" class="btn-outline" type="button">📤 匯入 CSV 檔案</button>
+                    <button id="importJsonBtn" class="btn-outline" type="button">📤 匯入 JSON 檔案</button>
+                    <input type="file" id="csvFileInput" accept=".csv,text/csv,text/plain" style="display:none;">
+                    <input type="file" id="jsonFileInput" accept=".json,application/json,text/plain" style="display:none;">
+                </div>
+                <div class="input-row" style="margin-bottom: 0;">
+                    <button id="copyJsonBtn" class="btn-outline" style="width: 100%;" type="button">📋 複製 JSON 備份文字</button>
+                </div>
+                <div id="exportStatusMsg" class="export-msg">目前共有 0 筆可匯出資料。</div>
+
+                <div id="exportFallback" class="export-fallback">
+                    <div class="fb-title" id="fbTitle">備援選項</div>
+                    <div class="fb-actions">
+                        <a id="fbLink" class="fb-link" href="#" download>⬇️ 再試一次下載</a>
+                        <button id="fbShareBtn" class="btn-outline" type="button">📤 分享／另存</button>
+                        <button id="fbCopyBtn" class="btn-outline" type="button">📋 複製內容</button>
+                    </div>
+                    <textarea id="fbText" rows="4" readonly></textarea>
+                </div>
+
+                <div style="margin-top: 8px; border-top: 1px dashed var(--border); padding-top: 6px;">
+                    <div class="input-row">
+                        <textarea id="pasteJsonInput" rows="2" placeholder="若是用複製文字備份，可在此貼上 JSON 文字還原..."></textarea>
+                    </div>
+                    <button id="importTextBtn" class="btn-outline btn-xs" style="width: 100%;" type="button">貼上 JSON 文字還原</button>
+                    <button id="clearBtn" class="btn-danger btn-xs" style="width: 100%; margin-top: 10px;" type="button">🗑️ 清空全部紀錄（支援復原與快照）</button>
+                </div>
             </div>
         </div>
     </section>
@@ -644,8 +662,8 @@
     const batchArchiveBtn = document.getElementById('batchArchiveBtn');
     const batchDelBtn = document.getElementById('batchDelBtn');
     const selectAllChk = document.getElementById('selectAllChk');
-    const toggleMapBtn = document.getElementById('toggleMapBtn');
-    const mapPanel = document.getElementById('mapPanel');
+    const toggleFilterMapBtn = document.getElementById('toggleFilterMapBtn');
+    const filterMapPanel = document.getElementById('filterMapPanel');
     const editModal = document.getElementById('editModal');
     const batchTagModal = document.getElementById('batchTagModal');
     const routeOrderModal = document.getElementById('routeOrderModal');
@@ -660,6 +678,32 @@
     const fbLink = document.getElementById('fbLink');
     const fbTitle = document.getElementById('fbTitle');
     const fbText = document.getElementById('fbText');
+
+    // ---------- 頁籤與子面板切換 ----------
+    function switchMainPage(pageId, subPanelId) {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.getAttribute('data-page') === pageId));
+        document.querySelectorAll('.page').forEach(p => p.classList.toggle('active', p.id === pageId));
+        if (subPanelId) switchSubPanel(subPanelId);
+        if (pageId !== 'page-manage' && selectMode) setSelectMode(false);
+        refreshViews();
+    }
+
+    function switchSubPanel(subId) {
+        document.querySelectorAll('.sub-tab-btn').forEach(b => b.classList.toggle('active', b.getAttribute('data-sub') === subId));
+        document.querySelectorAll('.sub-panel').forEach(p => p.classList.toggle('active', p.id === subId));
+        if (subId !== 'sub-list' && selectMode) setSelectMode(false);
+        if (subId === 'sub-list') scheduleMapUpdate();
+    }
+
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => switchMainPage(btn.getAttribute('data-page')));
+    });
+    document.querySelectorAll('.sub-tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => switchSubPanel(btn.getAttribute('data-sub')));
+    });
+    document.getElementById('jumpToAllListBtn').addEventListener('click', () => {
+        switchMainPage('page-manage', 'sub-list');
+    });
 
     // ---------- 標籤樣式 ----------
     function loadTagStyles() {
@@ -953,18 +997,6 @@
         }
     });
 
-    document.querySelectorAll('.tab-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-            const targetId = btn.getAttribute('data-page');
-            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
-            btn.classList.add('active');
-            document.getElementById(targetId).classList.add('active');
-            if (targetId !== 'page-list' && selectMode) setSelectMode(false);
-            refreshViews();
-        });
-    });
-
     document.getElementById('toastAction').addEventListener('click', () => {
         const fn = toastActionFn;
         toastActionFn = null;
@@ -974,8 +1006,7 @@
         if (fn) fn();
     });
     document.getElementById('bannerBackupBtn').addEventListener('click', () => {
-        const tab = document.querySelector('[data-page="page-tools"]');
-        if (tab) tab.click();
+        switchMainPage('page-manage', 'sub-tools');
         exportJSON();
     });
     document.getElementById('bannerSnoozeBtn').addEventListener('click', () => {
@@ -1110,7 +1141,7 @@
     batchArchiveBtn.addEventListener('click', batchToggleArchiveSelected);
     batchDelBtn.addEventListener('click', batchDeleteSelected);
     selectAllChk.addEventListener('change', toggleSelectAllFiltered);
-    toggleMapBtn.addEventListener('click', toggleMapPanel);
+    toggleFilterMapBtn.addEventListener('click', toggleFilterMapPanel);
     selectModeBtn.addEventListener('click', () => setSelectMode(!selectMode));
     document.getElementById('exitSelectBtn').addEventListener('click', () => setSelectMode(false));
     actionSheet.addEventListener('click', handleSheetClick);
@@ -1148,7 +1179,6 @@
             const id = e.target.getAttribute('data-id');
             const action = e.target.getAttribute('data-action');
             if (!id || !action) return;
-            if (action === 'edit') openEditModal(id);
             if (action === 'more') openActionSheet(id);
         });
         el.addEventListener('change', e => {
@@ -1444,13 +1474,13 @@
         sheetBody.innerHTML = `
             <div class="sheet-title">${esc(item.note)}</div>
             <div class="sheet-sub">${valid ? esc(item.lat) + ', ' + esc(item.lng) : '無座標'}</div>
+            <button class="sheet-item" type="button" data-sheet="edit">✏️ 編輯內容與標籤</button>
+            <button class="sheet-item" type="button" data-sheet="pin">${item.pinned ? '📌 取消置頂' : '⭐ 置頂釘選'}</button>
+            <button class="sheet-item" type="button" data-sheet="archive">${item.archived ? '📤 解除封存（移回一般列表）' : '📦 封存此地點'}</button>
             <button class="sheet-item" type="button" data-sheet="relocate">🎯 原地重新定位（更新座標與地址）</button>
             <button class="sheet-item" type="button" data-sheet="share">📤 分享地點（LINE／訊息／連結）</button>
             <a class="sheet-item" href="${mapHref}" target="_blank" rel="noopener">🗺️ 在 Google 地圖開啟</a>
             <a class="sheet-item" href="${appleHref}" target="_blank" rel="noopener">🍎 在 Apple 地圖開啟（備援）</a>
-            <button class="sheet-item" type="button" data-sheet="pin">${item.pinned ? '📌 取消置頂' : '⭐ 置頂釘選'}</button>
-            <button class="sheet-item" type="button" data-sheet="edit">✏️ 編輯內容與標籤</button>
-            <button class="sheet-item" type="button" data-sheet="archive">${item.archived ? '📤 解除封存（移回一般列表）' : '📦 封存此地點'}</button>
             <button class="sheet-item" type="button" data-sheet="copy">📋 複製文字資訊</button>
             <button class="sheet-item danger" type="button" data-sheet="delete">🗑️ 刪除（8 秒內可復原）</button>
             <button class="sheet-item cancel" type="button" data-sheet="close">取消</button>
@@ -1658,7 +1688,7 @@
             clearTimeout(timer);
 
             if (!items.length) {
-                placeSearchStatus.textContent = `找不到「${rawQ}」的相關地點，可改用縣市鄉鎮＋路名搜尋或至「③ 補登」貼上座標解析。`;
+                placeSearchStatus.textContent = `找不到「${rawQ}」的相關地點，可改用縣市鄉鎮＋路名搜尋或至「列表與工具 → 補登與備份」貼上座標解析。`;
                 return;
             }
 
@@ -1873,7 +1903,7 @@
         latEl.value = '';
         lngEl.value = '';
         slotEl.value = '';
-        msgEl.textContent = '✅ 已新增補登紀錄，可切到「② 維護列表」查看。';
+        msgEl.textContent = '✅ 已新增補登紀錄，可切到「列表與地圖」查看。';
     }
 
     function scanDuplicateLocations() {
@@ -1989,11 +2019,11 @@
         return meters >= 1000 ? `${(meters/1000).toFixed(1)}km` : `${Math.round(meters)}m`;
     }
 
-    function toggleMapPanel() {
-        mapPanel.classList.toggle('show');
+    function toggleFilterMapPanel() {
+        filterMapPanel.classList.toggle('show');
         const warnEl = document.getElementById('offlineTileWarn');
         if (warnEl) warnEl.classList.toggle('show', navigator.onLine === false);
-        if (mapPanel.classList.contains('show')) {
+        if (filterMapPanel.classList.contains('show')) {
             if (!leafletMap && typeof L !== 'undefined') {
                 leafletMap = L.map('mapContainer').setView([24.687, 120.876], 12);
                 const tileLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
@@ -2015,7 +2045,7 @@
 
     window.addEventListener('offline', () => {
         const warnEl = document.getElementById('offlineTileWarn');
-        if (warnEl && mapPanel.classList.contains('show')) warnEl.classList.add('show');
+        if (warnEl && filterMapPanel.classList.contains('show')) warnEl.classList.add('show');
     });
     window.addEventListener('online', () => {
         const warnEl = document.getElementById('offlineTileWarn');
@@ -2023,7 +2053,7 @@
     });
 
     function scheduleMapUpdate() {
-        if (!mapPanel.classList.contains('show')) return;
+        if (!filterMapPanel.classList.contains('show')) return;
         clearTimeout(mapTimer);
         mapTimer = setTimeout(updateMapMarkers, 80);
     }
@@ -2133,7 +2163,6 @@
         const archBadge = item.archived ? '<span class="pill arch-pill">📦封存</span>' : '';
         const parkBadge = getParkingBadge(item);
         const metaParts = [];
-        if (Number(item.accuracy) > 0) metaParts.push(`±${item.accuracy}m`);
         if (distText) metaParts.push(`距 ${distText}`);
         if (!valid) metaParts.push('無座標');
         const metaText = metaParts.join(' · ');
@@ -2156,7 +2185,6 @@
                     <span class="record-coords">${esc(metaText)}</span>
                     <div class="record-actions">
                         <a class="nav-link" href="${navHref}" target="_blank" rel="noopener">🧭 導航</a>
-                        <button class="quick-edit-btn" type="button" data-action="edit" data-id="${esc(item.id)}">✏️ 編輯</button>
                         <button class="more-btn" type="button" data-action="more" data-id="${esc(item.id)}" aria-label="更多動作">⋯</button>
                     </div>
                 </div>
@@ -2168,9 +2196,9 @@
         const recentEl = document.getElementById('recentList');
         const activeItems = locations.filter(x => !x.archived);
         const ordered = [...activeItems].sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0));
-        const top5 = ordered.slice(0, 5);
-        recentEl.innerHTML = top5.length
-            ? top5.map(item => renderItemHTML(item, '', false)).join('')
+        const top2 = ordered.slice(0, 2);
+        recentEl.innerHTML = top2.length
+            ? top2.map(item => renderItemHTML(item, '', false)).join('')
             : '<div class="empty-state">尚無活躍位置紀錄</div>';
     }
 
