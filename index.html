@@ -39,22 +39,32 @@
         .section-head { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 6px; }
         .section-title { font-size: 0.86rem; font-weight: 700; margin: 0; color: #0f172a; }
 
-        /* 簡化的團名＋日期列 */
-        .trip-date-bar { display: grid; grid-template-columns: 1.25fr 0.95fr auto; gap: 6px; align-items: center; background: #f8fafc; border: 1px solid var(--border); border-radius: 9px; padding: 6px 8px; margin-bottom: 8px; }
-        @media (max-width: 520px) {
-            .trip-date-bar { grid-template-columns: 1fr 1fr; }
-            .trip-date-bar .trip-quick-btns { grid-column: 1 / -1; justify-content: flex-end; }
-        }
-        .trip-quick-btns { display: flex; gap: 4px; align-items: center; }
+        /* 團名與日期區塊：清楚分層、不擠壓 */
+        .trip-panel { background: #f8fafc; border: 1px solid var(--border); border-radius: 9px; padding: 7px 8px; margin-bottom: 8px; }
+        .trip-row-main { display: flex; gap: 6px; align-items: center; }
+        .trip-row-main select { flex: 1.3; }
+        .trip-row-main input[type="date"] { flex: 0.9; max-width: 152px; }
+        .trip-row-sub { display: flex; gap: 6px; align-items: center; margin-top: 6px; }
+        .trip-row-sub input[type="text"] { flex: 1; padding: 6px 8px; font-size: 0.82rem; }
 
         .input-row { display: flex; gap: 6px; margin-bottom: 6px; align-items: center; }
         .input-row:last-child { margin-bottom: 0; }
         .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 6px; }
         .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; margin-bottom: 6px; }
 
-        .search-wrap { position: relative; flex: 1; min-width: 0; display: flex; align-items: center; }
-        .search-wrap input { padding-right: 28px; }
-        .clear-search-btn { position: absolute; right: 6px; background: #e2e8f0; color: #475569; border-radius: 50%; width: 20px; height: 20px; padding: 0; font-size: 0.72rem; line-height: 20px; text-align: center; display: none; }
+        /* 乾淨的搜尋列：輸入框與清除按鈕並排，避免絕對定位重疊 */
+        .search-box { display: flex; gap: 5px; align-items: center; flex: 1; min-width: 0; }
+        .search-box input { flex: 1; min-width: 0; }
+        .clear-search-btn {
+            flex-shrink: 0;
+            background: #e2e8f0;
+            color: #334155;
+            border-radius: 8px;
+            padding: 7px 9px;
+            font-size: 0.78rem;
+            font-weight: 700;
+            display: none;
+        }
         .clear-search-btn.show { display: inline-block; }
 
         input[type="text"], input[type="number"], input[type="date"], select, textarea {
@@ -253,7 +263,6 @@
         .list-end { text-align: center; font-size: 0.73rem; color: #94a3b8; margin-top: 8px; }
         .num-pin { background: var(--primary); color: #fff; border-radius: 50%; width: 24px; height: 24px; line-height: 20px; text-align: center; font-size: 0.75rem; font-weight: 700; border: 2px solid #fff; box-shadow: 0 1px 4px rgba(0,0,0,0.4); }
 
-        /* 兩層精簡底部選取列：免左右滑動 */
         .select-bar {
             display: none;
             position: fixed;
@@ -333,13 +342,17 @@
     <!-- 分頁 1：紀錄 -->
     <section id="page-record" class="page active">
         <div class="card">
-            <!-- 同列整合：團名下拉 + 行程日期 + 快速建團／今天 -->
-            <div class="trip-date-bar">
-                <select id="activeTripSelect" aria-label="當前團名或行程"></select>
-                <input type="date" id="planDateInput" aria-label="行程日期">
-                <div class="trip-quick-btns">
-                    <button id="quickTripModalBtn" class="btn-outline btn-xs" type="button">＋／改團名</button>
+            <!-- 團名與日期：下拉切團＋日期；下方可直接快建新團或開改名管理 -->
+            <div class="trip-panel">
+                <div class="trip-row-main">
+                    <select id="activeTripSelect" aria-label="當前團名或行程"></select>
+                    <input type="date" id="planDateInput" aria-label="行程日期">
                     <button type="button" id="setPlanTodayBtn" class="btn-outline btn-xs">今天</button>
+                </div>
+                <div class="trip-row-sub">
+                    <input type="text" id="inlineNewTripInput" placeholder="直接輸入新團名按 Enter 立即啟用..." maxlength="30">
+                    <button type="button" id="inlineCreateTripBtn" class="btn-outline btn-xs">＋啟用</button>
+                    <button type="button" id="quickTripModalBtn" class="btn-outline btn-xs">改名／清單</button>
                 </div>
             </div>
 
@@ -375,7 +388,7 @@
                 <button id="recordBtn" class="btn-primary btn-record-hero" type="button">📍 紀錄目前位置</button>
             </div>
 
-            <!-- 預設收合的快捷與搜尋區，避免主畫面太雜 -->
+            <!-- 預設收合的快捷與搜尋區 -->
             <div class="section-head" style="margin-top:8px; margin-bottom:0; padding-top:6px; border-top:1px dashed var(--border);">
                 <span style="font-size:0.74rem; color:var(--muted);">常用捷徑與地點搜尋</span>
                 <button id="toggleMoreRecordOptsBtn" class="btn-outline btn-xs" type="button">展開快捷／搜尋</button>
@@ -412,14 +425,17 @@
     <!-- 分頁 2：列表 -->
     <section id="page-list" class="page">
         <div class="card">
+            <!-- 團名篩選獨立滿版一行，長團名不被擠壓 -->
             <div class="input-row">
                 <select id="filterTripSelect" aria-label="篩選團名或行程" style="flex:1;"></select>
                 <button id="archiveTripBtn" class="btn-warn btn-xs" type="button" disabled>🏁 收起本團</button>
             </div>
+
+            <!-- 搜尋列：乾淨並排，不重疊 -->
             <div class="input-row">
-                <div class="search-wrap">
-                    <input type="text" id="searchInput" placeholder="搜尋名稱、團名、分類、車格、地址...">
-                    <button type="button" id="clearSearchBtn" class="clear-search-btn" aria-label="清除搜尋">✕</button>
+                <div class="search-box">
+                    <input type="text" id="searchInput" placeholder="搜尋名稱、團名、車格、地址（Enter 立即查）">
+                    <button type="button" id="clearSearchBtn" class="clear-search-btn" aria-label="清除搜尋">清除</button>
                 </div>
                 <select id="sortSelect" style="max-width: 104px;">
                     <option value="new">最新優先</option>
@@ -428,6 +444,7 @@
                     <option value="dist">離我最近</option>
                 </select>
             </div>
+
             <div class="scroll-bar" id="tagChips"></div>
             <div class="input-row" style="justify-content: space-between; margin-bottom: 0; flex-wrap: wrap; gap: 5px;">
                 <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
@@ -491,7 +508,7 @@
     </section>
 </div>
 
-<!-- 兩層精簡底部選取列：不再需要左右滑動 -->
+<!-- 兩層精簡底部選取列 -->
 <div id="selectBar" class="select-bar">
     <div class="select-bar-row">
         <label class="sel-all"><input type="checkbox" id="selectAllChk"> 全選</label>
@@ -919,6 +936,7 @@
     const BACKUP_CHANGES = 20;
 
     let searchTimer = null;
+    let isComposingSearch = false;
     let mapTimer = null;
     let mapToken = 0;
     let activeSearchController = null;
@@ -931,6 +949,7 @@
     let settings = { lastBackupMs: 0, baselineMs: Date.now(), changes: 0, snoozeUntil: 0 };
 
     const activeTripSelect = document.getElementById('activeTripSelect');
+    const inlineNewTripInput = document.getElementById('inlineNewTripInput');
     const filterTripSelect = document.getElementById('filterTripSelect');
     const archiveTripBtn = document.getElementById('archiveTripBtn');
     const tripManageModal = document.getElementById('tripManageModal');
@@ -1140,6 +1159,21 @@
         return Array.from(set);
     }
 
+    function activateTripName(rawName) {
+        const name = String(rawName || '').trim().slice(0, 30);
+        if (!name) {
+            showToast('請先輸入團名或行程名稱');
+            return false;
+        }
+        if (!state.trips.list.includes(name)) state.trips.list.unshift(name);
+        state.trips.current = name;
+        persistTripsData();
+        syncTripSelectors();
+        updateSelectionButtons();
+        showToast(`🧳 已啟用團名「${name}」`);
+        return true;
+    }
+
     function syncTripSelectors() {
         const trips = getActiveTripNames();
 
@@ -1182,15 +1216,10 @@
     }
 
     function applyNewTripFromModal() {
-        const name = modalNewTripInput.value.trim();
-        if (!name) { showToast('請輸入團名或行程名稱'); return; }
-        if (!state.trips.list.includes(name)) state.trips.list.unshift(name);
-        state.trips.current = name;
-        persistTripsData();
-        tripManageModal.classList.remove('show');
-        syncTripSelectors();
-        updateSelectionButtons();
-        showToast(`🧳 已建立並切換至「${name}」`);
+        if (activateTripName(modalNewTripInput.value)) {
+            modalNewTripInput.value = '';
+            tripManageModal.classList.remove('show');
+        }
     }
 
     function applyRenameTripFromModal() {
@@ -2905,13 +2934,14 @@
         const scopeLabel = state.activeTag === 'ARCHIVED' ? '已收起' : '列表';
         const radLabel = state.radiusMetersFilter > 0 ? ` · ${formatDist(state.radiusMetersFilter)}內` : '';
         const dateLabel = state.filterDate ? ` · ${state.filterDate}` : '';
+        const kwLabel = kw ? ` · 搜尋「${kw}」` : '';
 
         const effectiveLimit = (state.groupByDate || state.filterDate) ? list.length : state.pageLimit;
         const visible = list.slice(0, effectiveLimit);
-        countEl.textContent = `${scopeLabel}${dateLabel}${radLabel}顯示 ${visible.length} / ${list.length} 筆`;
+        countEl.textContent = `${scopeLabel}${dateLabel}${radLabel}${kwLabel}顯示 ${visible.length} / ${list.length} 筆`;
 
         if (!visible.length) {
-            listEl.innerHTML = `<div class="empty-state">${state.activeTag === 'ARCHIVED' ? '目前沒有已收起的地點' : '查無符合條件的紀錄'}</div>`;
+            listEl.innerHTML = `<div class="empty-state">${kw ? `找不到符合「${esc(kw)}」的紀錄` : (state.activeTag === 'ARCHIVED' ? '目前沒有已收起的地點' : '查無符合條件的紀錄')}</div>`;
             loadMoreBox.innerHTML = '';
             updateSelectionButtons();
             return;
@@ -3396,6 +3426,16 @@
             showToast(state.trips.current ? `🧳 當前團名：${state.trips.current}` : '已切換為一般紀錄');
         });
 
+        document.getElementById('inlineCreateTripBtn').addEventListener('click', () => {
+            if (activateTripName(inlineNewTripInput.value)) inlineNewTripInput.value = '';
+        });
+        inlineNewTripInput.addEventListener('keydown', e => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                if (activateTripName(inlineNewTripInput.value)) inlineNewTripInput.value = '';
+            }
+        });
+
         document.getElementById('quickTripModalBtn').addEventListener('click', openTripManageModal);
         document.getElementById('closeTripManageModalBtn').addEventListener('click', () => tripManageModal.classList.remove('show'));
         tripManageModal.addEventListener('click', e => { if (e.target === tripManageModal) tripManageModal.classList.remove('show'); });
@@ -3869,17 +3909,39 @@
             clearSearchBtn.classList.toggle('show', searchInput.value.length > 0);
         }
 
+        function runSearchNow() {
+            clearTimeout(searchTimer);
+            state.pageLimit = PAGE_SIZE;
+            renderMainList();
+        }
+
+        searchInput.addEventListener('compositionstart', () => { isComposingSearch = true; });
+        searchInput.addEventListener('compositionend', () => {
+            isComposingSearch = false;
+            syncClearSearchBtn();
+            runSearchNow();
+        });
         searchInput.addEventListener('input', () => {
             syncClearSearchBtn();
+            if (isComposingSearch) return;
             clearTimeout(searchTimer);
-            searchTimer = setTimeout(() => { state.pageLimit = PAGE_SIZE; renderMainList(); }, 180);
+            searchTimer = setTimeout(runSearchNow, 220);
+        });
+        searchInput.addEventListener('keydown', e => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                runSearchNow();
+            } else if (e.key === 'Escape' && searchInput.value) {
+                searchInput.value = '';
+                syncClearSearchBtn();
+                runSearchNow();
+            }
         });
 
         clearSearchBtn.addEventListener('click', () => {
             searchInput.value = '';
             syncClearSearchBtn();
-            state.pageLimit = PAGE_SIZE;
-            renderMainList();
+            runSearchNow();
             searchInput.focus();
         });
 
