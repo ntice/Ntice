@@ -131,7 +131,6 @@
         .export-fallback a.fb-link { text-decoration: none; background: var(--primary); color: #fff; padding: 6px 10px; border-radius: 6px; font-size: 0.78rem; font-weight: 600; }
         .export-fallback textarea { font-family: monospace; font-size: 0.72rem; }
 
-        /* 迷你月曆與日期分組 */
         .mini-cal-wrap { display: none; margin-top: 6px; padding-top: 8px; border-top: 1px dashed var(--border); }
         .mini-cal-wrap.show { display: block; }
         .cal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; gap: 6px; }
@@ -156,13 +155,71 @@
         .day-group-title { font-size: 0.86rem; font-weight: 800; color: #0f172a; }
         .day-group-sub { font-size: 0.72rem; color: var(--muted); font-weight: 600; }
 
-        .todo-chk { width: 18px; height: 18px; margin: 0 2px 0 0; cursor: pointer; accent-color: var(--success); flex-shrink: 0; }
-        .record-item { border-bottom: 1px solid var(--border); padding: 7px 0; display: flex; flex-direction: column; gap: 2px; }
+        .todo-circle-btn {
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            border: 2px solid #cbd5e1;
+            background: #fff;
+            color: transparent;
+            padding: 0;
+            font-size: 0.76rem;
+            font-weight: 800;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            margin-right: 2px;
+            transition: all 0.12s ease;
+        }
+        .todo-circle-btn.checked {
+            background: var(--success);
+            border-color: var(--success);
+            color: #fff;
+        }
+        .multi-box-badge {
+            width: 22px;
+            height: 22px;
+            border-radius: 6px;
+            border: 2px solid #94a3b8;
+            background: #fff;
+            color: transparent;
+            font-size: 0.78rem;
+            font-weight: 800;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            margin-right: 2px;
+        }
+        .multi-box-badge.checked {
+            background: var(--primary);
+            border-color: var(--primary);
+            color: #fff;
+        }
+
+        .select-mode-hint {
+            display: none;
+            background: #eff6ff;
+            border: 1px solid #bfdbfe;
+            color: #1e40af;
+            border-radius: 8px;
+            padding: 6px 9px;
+            font-size: 0.76rem;
+            font-weight: 700;
+            margin-bottom: 6px;
+        }
+        .select-mode-hint.show { display: block; }
+
+        .record-item { border-bottom: 1px solid var(--border); padding: 7px 0; display: flex; flex-direction: column; gap: 2px; transition: background-color 0.12s ease; }
         .record-item:first-child { padding-top: 2px; }
         .record-item:last-child { border-bottom: none; padding-bottom: 2px; }
         .record-item.is-done .record-title { text-decoration: line-through; color: #94a3b8; }
-        .record-item.is-done { opacity: 0.72; }
+        .record-item.is-done { opacity: 0.74; }
         .record-item.is-archived { opacity: 0.82; background: #f8fafc; padding: 7px; border-radius: 8px; margin-bottom: 4px; }
+        .record-item.is-selectable { cursor: pointer; padding: 8px; border-radius: 8px; margin-bottom: 4px; border: 1px solid var(--border); }
+        .record-item.is-selected { background: #eff6ff !important; border-color: #93c5fd !important; opacity: 1 !important; }
+
         .record-top { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; }
         .record-title-wrap { display: flex; align-items: center; gap: 4px; min-width: 0; flex-wrap: wrap; }
         .record-title { font-weight: 700; font-size: 0.9rem; color: #0f172a; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
@@ -218,7 +275,7 @@
         .banner-geo { background: #ecfdf5; border: 1px solid #a7f3d0; color: #065f46; }
         .banner-btns { display: flex; gap: 5px; flex-shrink: 0; }
 
-        body.selecting #toast { bottom: calc(74px + env(safe-area-inset-bottom, 0px)); }
+        body.selecting #toast { bottom: calc(82px + env(safe-area-inset-bottom, 0px)); }
         .tag-chip { flex-shrink: 0; background: #f1f5f9; border: 1px solid #cbd5e1; color: #334155; padding: 4px 10px; font-size: 0.74rem; border-radius: 999px; font-weight: 600; display: inline-flex; align-items: center; gap: 3px; }
         .tag-chip.active { background: var(--primary) !important; border-color: var(--primary) !important; color: #fff !important; }
         .tag-chip.arch-chip.active { background: #475569 !important; border-color: #475569 !important; color: #fff !important; }
@@ -229,18 +286,19 @@
         .list-end { text-align: center; font-size: 0.73rem; color: #94a3b8; margin-top: 8px; }
         .num-pin { background: var(--primary); color: #fff; border-radius: 50%; width: 24px; height: 24px; line-height: 20px; text-align: center; font-size: 0.75rem; font-weight: 700; border: 2px solid #fff; box-shadow: 0 1px 4px rgba(0,0,0,0.4); }
 
-        .select-bar { display: none; position: fixed; left: 0; right: 0; bottom: 0; background: #fff; border-top: 1px solid var(--border); box-shadow: 0 -4px 12px rgba(0,0,0,0.08); padding: 7px 10px calc(7px + env(safe-area-inset-bottom, 0px)); z-index: 900; align-items: center; gap: 6px; overflow-x: auto; flex-wrap: nowrap; scrollbar-width: none; }
+        .select-bar { display: none; position: fixed; left: 0; right: 0; bottom: 0; background: #0f172a; color: #f8fafc; border-top: 1px solid #334155; box-shadow: 0 -4px 14px rgba(0,0,0,0.18); padding: 9px 10px calc(9px + env(safe-area-inset-bottom, 0px)); z-index: 900; align-items: center; gap: 6px; overflow-x: auto; flex-wrap: nowrap; scrollbar-width: none; }
         .select-bar::-webkit-scrollbar { display: none; }
         .select-bar.show { display: flex; }
-        .select-bar .sel-all { font-size: 0.78rem; display: inline-flex; align-items: center; gap: 4px; margin-right: 4px; cursor: pointer; flex-shrink: 0; white-space: nowrap; }
+        .select-bar .sel-all { font-size: 0.78rem; color: #e2e8f0; display: inline-flex; align-items: center; gap: 4px; margin-right: 4px; cursor: pointer; flex-shrink: 0; white-space: nowrap; font-weight: 700; }
         .select-bar button { padding: 6px 9px; font-size: 0.75rem; flex-shrink: 0; }
-        body.selecting { padding-bottom: calc(68px + env(safe-area-inset-bottom, 0px)); }
+        body.selecting { padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
 
         .sheet-backdrop { align-items: flex-end; padding: 0; }
         .sheet-card { background: #fff; width: 100%; max-width: 700px; border-radius: 14px 14px 0 0; padding: 14px 14px calc(14px + env(safe-area-inset-bottom, 0px)); max-height: 85dvh; overflow-y: auto; }
         .sheet-title { font-weight: 700; font-size: 0.96rem; color: #0f172a; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
         .sheet-sub { font-family: monospace; font-size: 0.73rem; color: var(--muted); margin: 2px 0 10px; word-break: break-all; }
         .sheet-item { display: block; width: 100%; text-align: left; background: #f8fafc; border: 1px solid var(--border); color: var(--text); padding: 10px 12px; border-radius: 8px; font-size: 0.88rem; font-weight: 600; margin-bottom: 6px; text-decoration: none; white-space: normal; }
+        .sheet-item .sheet-meta { display: block; font-size: 0.73rem; color: var(--muted); font-weight: 500; margin-top: 2px; }
         .sheet-item.danger { color: var(--danger); background: #fef2f2; border-color: #fecaca; }
         .sheet-item.cancel { text-align: center; color: var(--muted); margin-bottom: 0; }
 
@@ -410,7 +468,6 @@
                 </div>
             </div>
 
-            <!-- 可收合迷你月曆 -->
             <div id="miniCalWrap" class="mini-cal-wrap">
                 <div class="cal-header">
                     <button type="button" id="prevMonthBtn" class="btn-outline btn-xs">◀ 上月</button>
@@ -439,6 +496,7 @@
         </div>
 
         <div class="card">
+            <div id="selectModeHint" class="select-mode-hint">☑️ 多選模式：直接點卡片即可勾選或取消，選好後在下方排路線或批次處理</div>
             <div id="recordList"></div>
             <div id="loadMoreBox"></div>
         </div>
@@ -460,7 +518,6 @@
     </section>
 </div>
 
-<!-- 底部選取列（單行不換折） -->
 <div id="selectBar" class="select-bar">
     <label class="sel-all"><input type="checkbox" id="selectAllChk"> 全選</label>
     <button id="openRouteOrderBtn" class="btn-success" type="button">↕️ 排路線(0)</button>
@@ -474,7 +531,6 @@
     <div class="sheet-card" id="sheetBody"></div>
 </div>
 
-<!-- 大字全螢幕問路／給司機看看板 -->
 <div id="driverBoardModal" class="modal-backdrop driver-board-backdrop" role="dialog" aria-modal="true">
     <div class="driver-board-card">
         <div>
@@ -497,7 +553,6 @@
 
 <div id="toast"><span id="toastText"></span><button id="toastAction" type="button" style="display:none;"></button></div>
 
-<!-- 備份與工具視窗 -->
 <div id="toolsModal" class="modal-backdrop" role="dialog" aria-modal="true">
     <div class="modal-card">
         <div class="section-head">
@@ -602,7 +657,6 @@
     </div>
 </div>
 
-<!-- 批次修改分類視窗 -->
 <div id="batchTagModal" class="modal-backdrop" role="dialog" aria-modal="true">
     <div class="modal-card">
         <div id="batchTagTitle" class="modal-title">🏷️ 批次修改分類</div>
@@ -623,7 +677,6 @@
     </div>
 </div>
 
-<!-- 維護編輯視窗 -->
 <div id="editModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="editModalTitle">
     <div class="modal-card">
         <div id="editModalTitle" class="modal-title">✏️ 編輯紀錄</div>
@@ -692,7 +745,6 @@
     </div>
 </div>
 
-<!-- 路線起終點順序調整視窗 -->
 <div id="routeOrderModal" class="modal-backdrop" role="dialog" aria-modal="true">
     <div class="modal-card">
         <div class="section-head">
@@ -709,7 +761,6 @@
     </div>
 </div>
 
-<!-- 自訂分類顏色及圖示視窗 -->
 <div id="tagStyleModal" class="modal-backdrop" role="dialog" aria-modal="true">
     <div class="modal-card">
         <div class="modal-title">🎨 分類顏色與圖示</div>
@@ -736,7 +787,6 @@
     </div>
 </div>
 
-<!-- 重複地點合併視窗 -->
 <div id="dupModal" class="modal-backdrop" role="dialog" aria-modal="true">
     <div class="modal-card">
         <div class="modal-title">🧹 發現重複地點</div>
@@ -789,7 +839,7 @@
         groupByDate: false,
         calOpen: false,
         calYear: nowInit.getFullYear(),
-        calMonth: nowInit.getMonth(), // 0-11
+        calMonth: nowInit.getMonth(),
         radiusMetersFilter: 0,
         pageLimit: 30,
         selectedIds: new Set(),
@@ -798,6 +848,7 @@
         selectMode: false,
         actionSheetId: null,
         driverBoardId: null,
+        hotelPickerItems: [],
         currentFilteredIds: [],
         lastSearchCandidates: [],
         pendingDupGroups: [],
@@ -874,6 +925,7 @@
     const exportStatusMsg = document.getElementById('exportStatusMsg');
     const selectBar = document.getElementById('selectBar');
     const selectModeBtn = document.getElementById('selectModeBtn');
+    const selectModeHint = document.getElementById('selectModeHint');
     const actionSheet = document.getElementById('actionSheet');
     const sheetBody = document.getElementById('sheetBody');
     const exportFallback = document.getElementById('exportFallback');
@@ -881,7 +933,6 @@
     const fbTitle = document.getElementById('fbTitle');
     const fbText = document.getElementById('fbText');
 
-    // 初始化預設日期為今天
     function getTodayDateKey() {
         const d = new Date();
         const pad = n => String(n).padStart(2, '0');
@@ -894,7 +945,6 @@
         showToast('已設為今天');
     });
 
-    // 標準化任何日期字串為 YYYY-MM-DD（防 CSV/手動輸入格式差異）
     function normalizeDateKey(raw) {
         if (!raw) return '';
         const m = String(raw).match(/(\d{4})[\/\-年](\d{1,2})[\/\-月](\d{1,2})/);
@@ -927,7 +977,6 @@
         }
     }, 60000);
 
-    // ---------- 團名／行程管理 ----------
     function loadTripsData() {
         const def = { current: '', list: [] };
         try {
@@ -1014,7 +1063,6 @@
     document.getElementById('confirmNewTripBtn').addEventListener('click', applyNewTripName);
     newTripInput.addEventListener('keydown', e => { if (e.key === 'Enter') applyNewTripName(); });
 
-    // 切換團名時清除舊日期鎖定，並自動跳轉到該團最新一筆的月份
     filterTripSelect.addEventListener('change', () => {
         state.filterTrip = filterTripSelect.value;
         state.filterDate = '';
@@ -1051,7 +1099,6 @@
         offerUndo(`🏁 已收起「${trip}」${targets.length} 個地點`, snap);
     });
 
-    // ---------- 迷你月曆與日期分組 ----------
     function getScopeItemsForCalendar() {
         const wantArchived = state.activeTag === 'ARCHIVED';
         return state.locations.filter(item => {
@@ -1079,26 +1126,23 @@
         });
 
         const firstDayOfMonth = new Date(year, month, 1);
-        const startWeekday = firstDayOfMonth.getDay(); // 0=日
+        const startWeekday = firstDayOfMonth.getDay();
         const daysInMonth = new Date(year, month + 1, 0).getDate();
         const daysInPrevMonth = new Date(year, month, 0).getDate();
         const todayKey = getTodayDateKey();
         const pad = n => String(n).padStart(2, '0');
 
         const cells = [];
-        // 前月補位
         for (let i = startWeekday - 1; i >= 0; i--) {
             const dNum = daysInPrevMonth - i;
             const prevDate = new Date(year, month - 1, dNum);
             const key = `${prevDate.getFullYear()}-${pad(prevDate.getMonth() + 1)}-${pad(prevDate.getDate())}`;
             cells.push({ day: dNum, key, other: true, cnt: countsByDate.get(key) || 0 });
         }
-        // 本月日期
         for (let d = 1; d <= daysInMonth; d++) {
             const key = `${year}-${pad(month + 1)}-${pad(d)}`;
             cells.push({ day: d, key, other: false, cnt: countsByDate.get(key) || 0 });
         }
-        // 下月補滿 7 的倍數
         while (cells.length % 7 !== 0) {
             const idx = cells.length - (startWeekday + daysInMonth) + 1;
             const nextDate = new Date(year, month + 1, idx);
@@ -1191,17 +1235,48 @@
         copyTextSafe(text, `已複製 ${dateKey} 行程表`);
     }
 
-    // ---------- 一鍵回飯店 ----------
-    function findHotelRecord() {
+    function findHotelRecords() {
         const active = state.locations.filter(x => !x.archived);
-        const byTag = active.find(x => x.tag === '飯店' || x.tag === '住宿');
-        if (byTag) return byTag;
-        return active.find(x => /(飯店|旅館|民宿|酒店|hotel|inn|resort)/i.test(`${x.note} ${x.address}`));
+        const byTag = active.filter(x => x.tag === '飯店' || x.tag === '住宿');
+        if (byTag.length) return byTag;
+        return active.filter(x => /(飯店|旅館|民宿|酒店|hotel|inn|resort)/i.test(`${x.note} ${x.address}`));
+    }
+
+    function launchHotelNav(hotel) {
+        if (!hotel) return;
+        const { navHref } = getItemNavAndMapLinks(hotel);
+        showToast(`🏨 導航回「${hotel.note}」`);
+        window.open(navHref, '_blank', 'noopener');
+    }
+
+    function openHotelPickerSheet(hotels) {
+        state.actionSheetId = null;
+        state.hotelPickerItems = hotels;
+        const rowsHtml = hotels.map((h, idx) => {
+            const meta = [
+                h.tripName ? `🧳 ${h.tripName}` : '',
+                `📅 ${getRecordDateKey(h)}`,
+                h.address && !h.address.startsWith('（') ? h.address : ''
+            ].filter(Boolean).join(' · ');
+            return `
+                <button class="sheet-item" type="button" data-hotel-idx="${idx}">
+                    🏨 ${esc(h.note)}
+                    <span class="sheet-meta">${esc(meta || '點此開啟導航')}</span>
+                </button>
+            `;
+        }).join('');
+        sheetBody.innerHTML = `
+            <div class="sheet-title">🏨 選擇要導航回的飯店（共 ${hotels.length} 間）</div>
+            <div class="sheet-sub">點選其中一間即可開啟地圖導航</div>
+            ${rowsHtml}
+            <button class="sheet-item cancel" type="button" data-sheet="close">取消</button>
+        `;
+        actionSheet.classList.add('show');
     }
 
     document.getElementById('goHotelBtn').addEventListener('click', () => {
-        const hotel = findHotelRecord();
-        if (!hotel) {
+        const hotels = findHotelRecords();
+        if (!hotels.length) {
             showToast('尚未找到飯店紀錄，已幫你切到「飯店」分類');
             tagInput.value = '飯店';
             syncRecordTagUI();
@@ -1209,12 +1284,13 @@
             noteInput.focus();
             return;
         }
-        const { navHref } = getItemNavAndMapLinks(hotel);
-        showToast(`🏨 導航回「${hotel.note}」`);
-        window.open(navHref, '_blank', 'noopener');
+        if (hotels.length === 1) {
+            launchHotelNav(hotels[0]);
+            return;
+        }
+        openHotelPickerSheet(hotels);
     });
 
-    // ---------- 大字全螢幕問路／給司機看看板 ----------
     function openDriverBoard(id) {
         const item = state.locations.find(x => x.id === id);
         if (!item) return;
@@ -1248,7 +1324,6 @@
         if (addr && addr !== '無地址資料') copyTextSafe(addr, '已複製地址');
     });
 
-    // ---------- 分頁、彈窗與鍵盤 Esc 支援 ----------
     function isMapTabActive() {
         return document.getElementById('page-map').classList.contains('active');
     }
@@ -1343,7 +1418,6 @@
         );
     });
 
-    // ---------- 分類樣式 ----------
     function loadTagStyles() {
         const merged = JSON.parse(JSON.stringify(DEFAULT_TAG_STYLES));
         try {
@@ -1432,7 +1506,6 @@
         showToast(`✅ 已更新「${t}」樣式`);
     });
 
-    // ---------- 批次修改分類 ----------
     function openBatchTagModal() {
         const cnt = state.selectedIds.size;
         if (!cnt) return;
@@ -1475,7 +1548,6 @@
         offerUndo(`🏷️ 已將 ${cnt} 筆改為「${newTag}」`, snap);
     });
 
-    // ---------- 常用捷徑與抵達提示 ----------
     function renderQuickShortcuts() {
         const bar = document.getElementById('quickShortcutsBar');
         if (!bar) return;
@@ -1518,7 +1590,6 @@
         document.getElementById('geoFenceBanner').classList.remove('show');
     });
 
-    // ---------- 還原點與快照 ----------
     function saveAutoSnapshot(reason) {
         try {
             localStorage.setItem(SNAPSHOT_KEY, JSON.stringify({
@@ -1565,7 +1636,6 @@
         offerUndo(`🛡️ 已還原前次狀態（${state.locations.length} 筆）`, prev);
     });
 
-    // ---------- 表單與事件綁定 ----------
     function syncRecordButtonLabel() {
         const val = tagInput.value;
         if (val === '停車') {
@@ -1789,6 +1859,26 @@
     ['recentList', 'recordList'].forEach(listId => {
         const el = document.getElementById(listId);
         el.addEventListener('click', e => {
+            const selectDayBtn = e.target.closest('[data-select-day]');
+            if (selectDayBtn) {
+                const dk = selectDayBtn.getAttribute('data-select-day');
+                const dayList = (state._lastGroupedMap && state._lastGroupedMap.get(dk)) || [];
+                const dayIds = dayList.map(x => x.item.id);
+                if (!dayIds.length) return;
+                if (!state.selectMode) setSelectMode(true);
+                const allSelected = dayIds.every(id => state.selectedIds.has(id));
+                if (allSelected) {
+                    dayIds.forEach(id => state.selectedIds.delete(id));
+                    showToast(`已取消 ${dk} 全選`);
+                } else {
+                    dayIds.forEach(id => state.selectedIds.add(id));
+                    showToast(`☑️ 已全選 ${dk} 共 ${dayIds.length} 站`);
+                }
+                renderMainList();
+                updateSelectionButtons();
+                return;
+            }
+
             const copyDayBtn = e.target.closest('[data-copy-day]');
             if (copyDayBtn) {
                 const dk = copyDayBtn.getAttribute('data-copy-day');
@@ -1796,6 +1886,33 @@
                 copyDayItineraryText(dk, dayList);
                 return;
             }
+
+            if (listId === 'recordList' && state.selectMode) {
+                if (e.target.closest('a.nav-link')) return;
+                const moreBtn = e.target.closest('[data-action="more"]');
+                if (moreBtn) {
+                    const id = moreBtn.getAttribute('data-id');
+                    if (id) openActionSheet(id);
+                    return;
+                }
+                const cardEl = e.target.closest('.record-item[data-item-id]');
+                if (cardEl) {
+                    const id = cardEl.getAttribute('data-item-id');
+                    if (state.selectedIds.has(id)) state.selectedIds.delete(id);
+                    else state.selectedIds.add(id);
+                    renderMainList();
+                    updateSelectionButtons();
+                }
+                return;
+            }
+
+            const todoBtn = e.target.closest('[data-action="toggle-done"]');
+            if (todoBtn) {
+                const id = todoBtn.getAttribute('data-id');
+                toggleDoneState(id);
+                return;
+            }
+
             const datePill = e.target.closest('[data-filter-date]');
             if (datePill) {
                 const dk = datePill.getAttribute('data-filter-date');
@@ -1809,12 +1926,14 @@
                 }
                 return;
             }
+
             const addrEl = e.target.closest('.record-address');
             if (addrEl) {
                 const addrText = addrEl.textContent.trim();
                 if (addrText && addrText !== '無地址資料') copyTextSafe(addrText, '已複製地址');
                 return;
             }
+
             const tagPill = e.target.closest('[data-filter-tag]');
             if (tagPill) {
                 const targetTag = tagPill.getAttribute('data-filter-tag');
@@ -1827,34 +1946,24 @@
                 }
                 return;
             }
+
             const id = e.target.getAttribute('data-id');
             const action = e.target.getAttribute('data-action');
             if (id && action === 'more') openActionSheet(id);
-        });
-        el.addEventListener('change', e => {
-            if (e.target.classList.contains('todo-chk')) {
-                const id = e.target.getAttribute('data-id');
-                const item = state.locations.find(x => x.id === id);
-                if (item) {
-                    item.done = e.target.checked;
-                    saveData({ trackChange: false });
-                    refreshViews();
-                    showToast(item.done ? `✅ 已標記完成「${item.note}」` : `↩️ 取消完成「${item.note}」`);
-                }
-                return;
-            }
-            if (e.target.classList.contains('route-chk')) {
-                const id = e.target.getAttribute('data-id');
-                if (e.target.checked) state.selectedIds.add(id);
-                else state.selectedIds.delete(id);
-                updateSelectionButtons();
-            }
         });
     });
 
     refreshViews();
 
-    // ---------- 共用紀錄建立與存檔 ----------
+    function toggleDoneState(id) {
+        const item = state.locations.find(x => x.id === id);
+        if (!item) return;
+        item.done = !item.done;
+        saveData({ trackChange: false });
+        refreshViews();
+        showToast(item.done ? `✅ 已標記完成「${item.note}」` : `↩️ 取消完成「${item.note}」`);
+    }
+
     function prependRecord(partial, opts) {
         const track = !!(opts && opts.trackChange);
         let archivedOldParking = 0;
@@ -2045,14 +2154,15 @@
     function setSelectMode(on) {
         state.selectMode = !!on;
         selectBar.classList.toggle('show', state.selectMode);
+        selectModeHint.classList.toggle('show', state.selectMode);
         document.body.classList.toggle('selecting', state.selectMode);
         selectModeBtn.textContent = state.selectMode ? '✕ 結束選取' : '☑️ 選取';
+        selectModeBtn.classList.toggle('active-toggle', state.selectMode);
         if (!state.selectMode) state.selectedIds.clear();
         renderMainList();
         updateSelectionButtons();
     }
 
-    // ---------- 路線排序 ----------
     function openRouteOrderModal() {
         const chosen = state.locations.filter(x => state.selectedIds.has(x.id));
         if (chosen.length < 2) { showToast('請先勾選至少 2 個地點'); return; }
@@ -2134,7 +2244,6 @@
         window.open(`https://maps.apple.com/?saddr=${encodeURIComponent(stops[0].query)}&daddr=${encodeURIComponent(stops[stops.length - 1].query)}&dirflg=d`, '_blank', 'noopener');
     });
 
-    // ---------- 單筆動作選單 ----------
     function getItemNavAndMapLinks(item) {
         const valid = hasValidCoords(item.lat, item.lng);
         const encLat = encodeURIComponent(item.lat);
@@ -2152,11 +2261,13 @@
         const item = state.locations.find(x => x.id === id);
         if (!item) return;
         state.actionSheetId = id;
+        state.hotelPickerItems = [];
         const { valid, mapHref, appleHref } = getItemNavAndMapLinks(item);
         sheetBody.innerHTML = `
             <div class="sheet-title">${esc(item.note)}</div>
             <div class="sheet-sub">${valid ? esc(item.lat) + ', ' + esc(item.lng) : '無座標'}</div>
             <button class="sheet-item" type="button" data-sheet="board">🔍 大字顯示給司機／路人看</button>
+            <button class="sheet-item" type="button" data-sheet="done">${item.done ? '↩️ 取消完成標記' : '✅ 標記為已完成'}</button>
             <button class="sheet-item" type="button" data-sheet="edit">✏️ 編輯內容、日期、分類與團名</button>
             <button class="sheet-item" type="button" data-sheet="pin">${item.pinned ? '📌 取消常用釘選' : '⭐ 設為常用捷徑'}</button>
             <button class="sheet-item" type="button" data-sheet="archive">${item.archived ? '📤 還原到一般列表' : '📦 收起此地點'}</button>
@@ -2173,18 +2284,30 @@
 
     function closeActionSheet() {
         state.actionSheetId = null;
+        state.hotelPickerItems = [];
         actionSheet.classList.remove('show');
     }
 
     function handleSheetClick(e) {
         if (e.target === actionSheet) return closeActionSheet();
         if (e.target.closest('a.sheet-item')) { setTimeout(closeActionSheet, 0); return; }
+
+        const hotelBtn = e.target.closest('[data-hotel-idx]');
+        if (hotelBtn) {
+            const idx = parseInt(hotelBtn.getAttribute('data-hotel-idx'), 10);
+            const chosen = state.hotelPickerItems[idx];
+            closeActionSheet();
+            if (chosen) launchHotelNav(chosen);
+            return;
+        }
+
         const act = e.target.getAttribute('data-sheet');
         if (!act) return;
         const id = state.actionSheetId;
         closeActionSheet();
         if (!id || act === 'close') return;
         if (act === 'board') openDriverBoard(id);
+        if (act === 'done') toggleDoneState(id);
         if (act === 'relocate') relocateRecordInPlace(id, false);
         if (act === 'share') shareSingleRecord(id);
         if (act === 'pin') togglePin(id);
@@ -2840,7 +2963,7 @@
         refreshViews();
     }
 
-    function renderItemHTML(item, distText, showCheckbox, opts) {
+    function renderItemHTML(item, distText, allowMultiSelect, opts) {
         const tag = item.tag || '日常';
         const st = getTagStyle(tag);
         const { navHref } = getItemNavAndMapLinks(item);
@@ -2848,13 +2971,16 @@
         const showTodo = !!(opts && opts.showTodo);
         const showDatePill = !(opts && opts.hideDatePill);
         const dateKey = getRecordDateKey(item);
+        const inMultiMode = !!(allowMultiSelect && state.selectMode);
+        const isSelected = inMultiMode && state.selectedIds.has(item.id);
 
-        const todoHtml = showTodo
-            ? `<input type="checkbox" class="todo-chk" data-id="${esc(item.id)}" ${item.done ? 'checked' : ''} title="標記已完成／未完成">`
-            : '';
-        const chkHtml = (showCheckbox && state.selectMode)
-            ? `<input type="checkbox" class="route-chk" data-id="${esc(item.id)}" ${state.selectedIds.has(item.id) ? 'checked' : ''} style="margin:0 3px 0 0; width:17px; height:17px;">`
-            : '';
+        let leftControlHtml = '';
+        if (inMultiMode) {
+            leftControlHtml = `<span class="multi-box-badge ${isSelected ? 'checked' : ''}" aria-hidden="true">${isSelected ? '✓' : ''}</span>`;
+        } else if (showTodo) {
+            leftControlHtml = `<button type="button" class="todo-circle-btn ${item.done ? 'checked' : ''}" data-action="toggle-done" data-id="${esc(item.id)}" aria-label="標記完成狀態" title="${item.done ? '取消完成' : '標記為已完成'}">${item.done ? '✓' : ''}</button>`;
+        }
+
         const datePill = showDatePill
             ? `<span class="pill date-pill pill-clickable" data-filter-date="${esc(dateKey)}" title="點此篩選此日期">📅 ${esc(dateKey.slice(5))}</span>`
             : '';
@@ -2869,13 +2995,14 @@
         const itemCls = ['record-item'];
         if (item.archived) itemCls.push('is-archived');
         if (item.done) itemCls.push('is-done');
+        if (inMultiMode) itemCls.push('is-selectable');
+        if (isSelected) itemCls.push('is-selected');
 
         return `
-            <div class="${itemCls.join(' ')}">
+            <div class="${itemCls.join(' ')}" data-item-id="${esc(item.id)}">
                 <div class="record-top">
                     <div class="record-title-wrap">
-                        ${todoHtml}
-                        ${chkHtml}
+                        ${leftControlHtml}
                         <span class="record-title">${esc(item.note)}</span>
                         <span class="pill pill-clickable" data-filter-tag="${esc(tag)}" style="background:${st.bg}; color:${st.fg};" title="點此篩選此分類">${esc(st.icon)} ${esc(tag)}</span>
                         ${datePill}
@@ -2987,7 +3114,6 @@
         const radLabel = state.radiusMetersFilter > 0 ? ` · ${formatDist(state.radiusMetersFilter)}內` : '';
         const dateLabel = state.filterDate ? ` · ${state.filterDate}` : '';
 
-        // 依日期分組或特定日期鎖定時，確保同一天不被 30 筆分頁切斷
         const effectiveLimit = (state.groupByDate || state.filterDate) ? list.length : state.pageLimit;
         const visible = list.slice(0, effectiveLimit);
         countEl.textContent = `${scopeLabel}${dateLabel}${radLabel}顯示 ${visible.length} / ${list.length} 筆`;
@@ -3007,7 +3133,6 @@
             });
             state._lastGroupedMap = grouped;
 
-            // 日期群組排序：若 sortMode 為 'old' 則由舊到新，其餘由新到舊
             const sortedDates = Array.from(grouped.keys()).sort((a, b) =>
                 state.sortMode === 'old' ? a.localeCompare(b) : b.localeCompare(a)
             );
@@ -3016,6 +3141,8 @@
                 const itemsInDay = grouped.get(dk) || [];
                 const doneCnt = itemsInDay.filter(x => x.item.done).length;
                 const progressText = doneCnt > 0 ? ` · 已完成 ${doneCnt}/${itemsInDay.length}` : '';
+                const allDaySelected = itemsInDay.length > 0 && itemsInDay.every(x => state.selectedIds.has(x.item.id));
+                const selectDayLabel = allDaySelected ? '✓ 已選本日' : '☑️ 選本日';
                 return `
                     <div class="day-group-block">
                         <div class="day-group-head">
@@ -3023,7 +3150,10 @@
                                 <span class="day-group-title">📅 ${esc(formatDateWithWeekday(dk))}</span>
                                 <span class="day-group-sub">（${itemsInDay.length} 站${progressText}）</span>
                             </div>
-                            <button type="button" class="btn-outline btn-xs" data-copy-day="${esc(dk)}">📋 複製本日行程</button>
+                            <div style="display:flex; gap:4px; flex-wrap:wrap;">
+                                <button type="button" class="btn-outline btn-xs ${allDaySelected ? 'active-toggle' : ''}" data-select-day="${esc(dk)}">${selectDayLabel}</button>
+                                <button type="button" class="btn-outline btn-xs" data-copy-day="${esc(dk)}">📋 複製本日</button>
+                            </div>
                         </div>
                         ${itemsInDay.map(({ item, distMeters }) => renderItemHTML(item, distMeters !== null ? formatDist(distMeters) : '', true, { showTodo: true, hideDatePill: true })).join('')}
                     </div>
@@ -3183,7 +3313,6 @@
         offerUndo(`🗑️ 已清空 ${n} 筆`, snap);
     }
 
-    // ---------- 備份匯出與匯入去重 ----------
     function csvCell(v) {
         let s = String(v == null ? '' : v);
         if (/^[=+\-@]/.test(s) && !/^-?\d+(\.\d+)?$/.test(s)) s = "'" + s;
