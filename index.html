@@ -18,7 +18,7 @@
             --border: #e2e8f0;
         }
         * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
-        body { background: var(--bg); color: var(--text); margin: 0; padding: 8px 8px calc(24px + env(safe-area-inset-bottom, 0px)); display: flex; justify-content: center; min-height: 100dvh; }
+        body { background: var(--bg); color: var(--text); margin: 0; padding: 8px 8px calc(24px + env(safe-area-inset-bottom, 0px)); display: flex; justify-content: center; min-height: 100vh; min-height: 100dvh; }
         .container { width: 100%; max-width: 700px; }
 
         .top-bar { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 8px; flex-wrap: wrap; }
@@ -248,15 +248,15 @@
         .offline-warn { display: none; margin-top: 6px; background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; border-radius: 8px; padding: 7px 9px; font-size: 0.75rem; line-height: 1.35; }
         .offline-warn.show { display: block; }
 
-        .modal-backdrop { display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.52); z-index: 999; align-items: center; justify-content: center; padding: 12px; }
+        .modal-backdrop { display: none; position: fixed; top: 0; right: 0; bottom: 0; left: 0; background: rgba(15, 23, 42, 0.52); z-index: 999; align-items: center; justify-content: center; padding: 12px; }
         .modal-backdrop.show { display: flex; }
-        .modal-card { background: #fff; width: 100%; max-width: 450px; border-radius: 12px; padding: 14px; box-shadow: 0 12px 28px rgba(0,0,0,0.22); border: 1px solid var(--border); max-height: 90dvh; overflow-y: auto; }
+        .modal-card { background: #fff; width: 100%; max-width: 450px; border-radius: 12px; padding: 14px; box-shadow: 0 12px 28px rgba(0,0,0,0.22); border: 1px solid var(--border); max-height: 90vh; max-height: 90dvh; overflow-y: auto; }
         .modal-title { font-size: 0.96rem; font-weight: 700; margin: 0 0 8px 0; }
         .field-label { font-size: 0.75rem; color: var(--muted); margin-bottom: 3px; display: block; }
         .field-box { margin-bottom: 8px; }
 
         .driver-board-backdrop { background: #0f172a; padding: 14px; }
-        .driver-board-card { width: 100%; max-width: 680px; min-height: 82dvh; background: #0f172a; color: #f8fafc; border-radius: 16px; padding: 18px; display: flex; flex-direction: column; justify-content: space-between; gap: 14px; border: 1px solid #334155; }
+        .driver-board-card { width: 100%; max-width: 680px; min-height: 82vh; min-height: 82dvh; background: #0f172a; color: #f8fafc; border-radius: 16px; padding: 18px; display: flex; flex-direction: column; justify-content: space-between; gap: 14px; border: 1px solid #334155; }
         .driver-board-meta { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
         .driver-board-tag { background: #1e293b; color: #93c5fd; padding: 5px 12px; border-radius: 999px; font-size: 0.9rem; font-weight: 700; }
         .driver-board-note { font-size: clamp(1.7rem, 6vw, 2.6rem); font-weight: 800; line-height: 1.22; color: #ffffff; word-break: break-word; margin-bottom: 8px; }
@@ -296,7 +296,7 @@
         body.selecting { padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
 
         .sheet-backdrop { align-items: flex-end; padding: 0; }
-        .sheet-card { background: #fff; width: 100%; max-width: 700px; border-radius: 14px 14px 0 0; padding: 14px 14px calc(14px + env(safe-area-inset-bottom, 0px)); max-height: 85dvh; overflow-y: auto; }
+        .sheet-card { background: #fff; width: 100%; max-width: 700px; border-radius: 14px 14px 0 0; padding: 14px 14px calc(14px + env(safe-area-inset-bottom, 0px)); max-height: 85vh; max-height: 85dvh; overflow-y: auto; }
         .sheet-title { font-weight: 700; font-size: 0.96rem; color: #0f172a; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
         .sheet-sub { font-family: monospace; font-size: 0.73rem; color: var(--muted); margin: 2px 0 10px; word-break: break-all; }
         .sheet-item { display: block; width: 100%; text-align: left; background: #f8fafc; border: 1px solid var(--border); color: var(--text); padding: 10px 12px; border-radius: 8px; font-size: 0.88rem; font-weight: 600; margin-bottom: 6px; text-decoration: none; white-space: normal; }
@@ -363,6 +363,11 @@
             <div id="newTripBox" class="input-row" style="display:none;">
                 <input type="text" id="newTripInput" placeholder="輸入團名或行程（例：12/08 陳先生包車、京都 4 日）" maxlength="30">
                 <button id="confirmNewTripBtn" class="btn-primary btn-xs" type="button">套用</button>
+            </div>
+            <div id="renameTripBox" class="input-row" style="display:none;">
+                <input type="text" id="renameTripInput" placeholder="輸入新的團名或行程名稱" maxlength="30">
+                <button id="confirmRenameTripBtn" class="btn-primary btn-xs" type="button">確認改名</button>
+                <button id="cancelRenameTripBtn" class="btn-outline btn-xs" type="button">取消</button>
             </div>
 
             <div class="section-title">📍 記下現在位置</div>
@@ -560,7 +565,7 @@
         </div>
         <div class="driver-board-actions">
             <button id="driverBoardCopyBtn" class="btn-outline" type="button">📋 複製名稱與地址</button>
-            <a id="driverBoardNavLink" class="btn-success" href="#" target="_blank" rel="noopener">🧭 開啟導航</a>
+            <a id="driverBoardNavLink" class="btn-success" href="#" target="_blank" rel="noopener noreferrer">🧭 開啟導航</a>
         </div>
     </div>
 </div>
@@ -777,7 +782,7 @@
             <button id="sortRouteByDistBtn" class="btn-outline btn-xs" type="button">📏 依距離排序</button>
         </div>
         <div class="help-text" style="margin-top:0; margin-bottom:8px;">第 1 站為起點，最後 1 站為終點。調整順序後開啟導航。</div>
-        <div id="routeOrderList" style="max-height: 50dvh; overflow-y: auto; margin-bottom: 10px;"></div>
+        <div id="routeOrderList" style="max-height: 50vh; max-height: 50dvh; overflow-y: auto; margin-bottom: 10px;"></div>
         <div class="grid-2" style="margin-bottom: 6px;">
             <button id="launchGoogleRouteBtn" class="btn-success" type="button">🗺️ Google 地圖路線</button>
             <button id="launchAppleRouteBtn" class="btn-primary" type="button">🍎 Apple 地圖路線</button>
@@ -819,7 +824,7 @@
 <div id="dupModal" class="modal-backdrop" role="dialog" aria-modal="true">
     <div class="modal-card">
         <div class="modal-title">🧹 發現重複地點</div>
-        <div id="dupListBody" style="max-height: 55dvh; overflow-y: auto; margin-bottom: 10px;"></div>
+        <div id="dupListBody" style="max-height: 55vh; max-height: 55dvh; overflow-y: auto; margin-bottom: 10px;"></div>
         <div class="input-row" style="justify-content: flex-end;">
             <button id="cancelDupBtn" class="btn-outline" type="button">取消</button>
             <button id="confirmDupBtn" class="btn-primary" type="button">全部合併（可復原）</button>
@@ -912,6 +917,7 @@
         selectMode: false,
         actionSheetId: null,
         driverBoardId: null,
+        driverBoardPoolIds: [],
         hotelPickerItems: [],
         currentFilteredIds: [],
         lastSearchCandidates: [],
@@ -942,6 +948,8 @@
     const renameTripBtn = document.getElementById('renameTripBtn');
     const newTripBox = document.getElementById('newTripBox');
     const newTripInput = document.getElementById('newTripInput');
+    const renameTripBox = document.getElementById('renameTripBox');
+    const renameTripInput = document.getElementById('renameTripInput');
     const planDateInput = document.getElementById('planDateInput');
     const manualDateInput = document.getElementById('manualDate');
     const tagInput = document.getElementById('tagInput');
@@ -1184,6 +1192,32 @@
         showToast(`🧳 已建立並切換至「${name}」`);
     }
 
+    function applyRenameTripName() {
+        const cur = state.trips.current;
+        if (!cur) return;
+        const trimmed = renameTripInput.value.trim();
+        if (!trimmed) { showToast('請輸入新的團名'); return; }
+        if (trimmed === cur) {
+            renameTripBox.style.display = 'none';
+            return;
+        }
+        saveAutoSnapshot(`重新命名團名 ${cur} 前`);
+        const snap = snapshotForUndo();
+        state.locations.forEach(item => {
+            if (item.tripName === cur) item.tripName = trimmed;
+        });
+        state.trips.list = state.trips.list.map(t => (t === cur ? trimmed : t));
+        if (!state.trips.list.includes(trimmed)) state.trips.list.unshift(trimmed);
+        state.trips.current = trimmed;
+        if (state.filterTrip === cur) state.filterTrip = trimmed;
+        persistTripsData();
+        renameTripBox.style.display = 'none';
+        renameTripInput.value = '';
+        saveData({ trackChange: true });
+        refreshViews();
+        offerUndo(`✏️ 已將團名改為「${trimmed}」`, snap);
+    }
+
     function getScopeItemsForCalendar() {
         const wantArchived = state.activeTag === 'ARCHIVED';
         return state.locations.filter(item => {
@@ -1256,12 +1290,9 @@
             return `${idx + 1}. ${doneMark}[${item.tag || '行程'}] ${item.note}${slot}${addr}`;
         });
         const tripPrefix = (state.filterTrip && state.filterTrip !== 'ALL' && state.filterTrip !== '__NONE__')
-            ? `🧳 ${state.filterTrip}
-`
+            ? `🧳 ${state.filterTrip}\n`
             : '';
-        const text = `📅 ${formatDateWithWeekday(dateKey)} 行程紀錄（${dayEntries.length} 站）
-${tripPrefix}${lines.join('
-')}`;
+        const text = `📅 ${formatDateWithWeekday(dateKey)} 行程紀錄（${dayEntries.length} 站）\n${tripPrefix}${lines.join('\n')}`;
         copyTextSafe(text, `已複製 ${dateKey} 行程表`);
     }
 
@@ -1311,10 +1342,18 @@ ${tripPrefix}${lines.join('
         actionSheet.classList.add('show');
     }
 
-    function openDriverBoard(id) {
+    function openDriverBoard(id, poolOverride) {
         const item = state.locations.find(x => x.id === id);
         if (!item) return;
         state.driverBoardId = id;
+        if (Array.isArray(poolOverride) && poolOverride.length) {
+            state.driverBoardPoolIds = poolOverride;
+        } else if (!state.driverBoardPoolIds.includes(id)) {
+            state.driverBoardPoolIds = state.currentFilteredIds.includes(id)
+                ? [...state.currentFilteredIds]
+                : state.locations.filter(x => !x.archived).map(x => x.id);
+        }
+
         const st = getTagStyle(item.tag);
         const { navHref } = getItemNavAndMapLinks(item);
         const tripPart = item.tripName ? ` · 🧳 ${item.tripName}` : '';
@@ -1335,7 +1374,7 @@ ${tripPrefix}${lines.join('
             : '無 GPS 座標';
         document.getElementById('driverBoardNavLink').href = navHref;
 
-        const pool = state.currentFilteredIds.length ? state.currentFilteredIds : state.locations.filter(x => !x.archived).map(x => x.id);
+        const pool = state.driverBoardPoolIds;
         const curIdx = pool.indexOf(id);
         document.getElementById('driverBoardPrevBtn').disabled = curIdx <= 0;
         document.getElementById('driverBoardNextBtn').disabled = curIdx < 0 || curIdx >= pool.length - 1;
@@ -1345,14 +1384,17 @@ ${tripPrefix}${lines.join('
 
     function stepDriverBoard(delta) {
         if (!state.driverBoardId) return;
-        const pool = state.currentFilteredIds.length ? state.currentFilteredIds : state.locations.filter(x => !x.archived).map(x => x.id);
+        const pool = state.driverBoardPoolIds.length
+            ? state.driverBoardPoolIds
+            : state.locations.filter(x => !x.archived).map(x => x.id);
         const idx = pool.indexOf(state.driverBoardId);
         const nextId = pool[idx + delta];
-        if (nextId) openDriverBoard(nextId);
+        if (nextId) openDriverBoard(nextId, pool);
     }
 
     function closeDriverBoard() {
         state.driverBoardId = null;
+        state.driverBoardPoolIds = [];
         driverBoardModal.classList.remove('show');
     }
 
@@ -1472,6 +1514,7 @@ ${tripPrefix}${lines.join('
         const cnt = state.selectedIds.size;
         if (!cnt) return;
         const curTrip = (state.trips.current || '').trim();
+        if (!curTrip && !confirm(`目前「當前團名」為空，確定要清除已選 ${cnt} 筆地點的團名嗎？`)) return;
         saveAutoSnapshot('批次歸團前');
         const snap = snapshotForUndo();
         state.locations.forEach(item => {
@@ -1637,18 +1680,40 @@ ${tripPrefix}${lines.join('
         }
     }
 
+    function getGeolocationWithFallback(onSuccess, onError, highAccTimeout) {
+        if (!navigator.geolocation) {
+            if (onError) onError({ code: 0 });
+            return;
+        }
+        navigator.geolocation.getCurrentPosition(
+            onSuccess,
+            err => {
+                if (err && (err.code === 3 || err.code === 2)) {
+                    navigator.geolocation.getCurrentPosition(
+                        onSuccess,
+                        onError,
+                        { enableHighAccuracy: false, timeout: 8000, maximumAge: 15000 }
+                    );
+                } else if (onError) {
+                    onError(err);
+                }
+            },
+            { enableHighAccuracy: true, timeout: highAccTimeout || 10000, maximumAge: 0 }
+        );
+    }
+
     function ensureCurrentCoords(onReady, onFail) {
         if (state.currentRefCoords) { onReady(state.currentRefCoords); return; }
         if (!navigator.geolocation) { showToast('此瀏覽器不支援定位'); if (onFail) onFail(); return; }
         showToast('取得目前位置中...');
-        navigator.geolocation.getCurrentPosition(
+        getGeolocationWithFallback(
             pos => {
                 state.currentRefCoords = { lat: pos.coords.latitude, lng: pos.coords.longitude };
                 checkGeoFence(state.currentRefCoords.lat, state.currentRefCoords.lng);
                 onReady(state.currentRefCoords);
             },
             () => { showToast('無法取得目前位置'); if (onFail) onFail(); },
-            { enableHighAccuracy: true, timeout: 8000 }
+            8000
         );
     }
 
@@ -1929,10 +1994,11 @@ ${tripPrefix}${lines.join('
         };
     }
 
-    function openActionSheet(id) {
+    function openActionSheet(id, poolOverride) {
         const item = state.locations.find(x => x.id === id);
         if (!item) return;
         state.actionSheetId = id;
+        state.driverBoardPoolIds = Array.isArray(poolOverride) ? poolOverride : [];
         state.hotelPickerItems = [];
         const { valid, mapHref, appleHref } = getItemNavAndMapLinks(item);
         sheetBody.innerHTML = `
@@ -1977,9 +2043,10 @@ ${tripPrefix}${lines.join('
         const act = btn ? btn.getAttribute('data-sheet') : '';
         if (!act) return;
         const id = state.actionSheetId;
+        const pool = state.driverBoardPoolIds;
         closeActionSheet();
         if (!id || act === 'close') return;
-        if (act === 'board') openDriverBoard(id);
+        if (act === 'board') openDriverBoard(id, pool);
         if (act === 'done') toggleDoneState(id);
         if (act === 'relocate') relocateRecordInPlace(id, false);
         if (act === 'share') shareSingleRecord(id);
@@ -1995,7 +2062,7 @@ ${tripPrefix}${lines.join('
         if (!item) return;
         if (!navigator.geolocation) { showToast('此瀏覽器不支援定位'); return; }
         showToast('🎯 重新定位中...');
-        navigator.geolocation.getCurrentPosition(
+        getGeolocationWithFallback(
             async pos => {
                 const lat = pos.coords.latitude.toFixed(6);
                 const lng = pos.coords.longitude.toFixed(6);
@@ -2022,7 +2089,7 @@ ${tripPrefix}${lines.join('
                 offerUndo(`🎯 已更新「${item.note}」位置（±${acc}m）`, snap);
             },
             () => showToast('❌ 重新定位失敗，請確認定位權限'),
-            { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+            10000
         );
     }
 
@@ -2031,14 +2098,9 @@ ${tripPrefix}${lines.join('
         if (!item) return;
         const { mapHref } = getItemNavAndMapLinks(item);
         const slotStr = item.parkSlot ? `（車格：${item.parkSlot}）` : '';
-        const tripStr = item.tripName ? `
-團名／行程：${item.tripName}` : '';
-        const dateStr = `
-日期：${getRecordDateKey(item)}`;
-        const text = `📍 ${item.note}${slotStr}
-分類：${item.tag || '行程'}${tripStr}${dateStr}
-地址：${item.address || '無地址'}
-地圖：${mapHref}`;
+        const tripStr = item.tripName ? `\n團名／行程：${item.tripName}` : '';
+        const dateStr = `\n日期：${getRecordDateKey(item)}`;
+        const text = `📍 ${item.note}${slotStr}\n分類：${item.tag || '行程'}${tripStr}${dateStr}\n地址：${item.address || '無地址'}\n地圖：${mapHref}`;
         if (navigator.share) {
             try { await navigator.share({ title: item.note, text, url: mapHref }); return; }
             catch (err) { if (err && err.name === 'AbortError') return; }
@@ -2292,7 +2354,7 @@ ${tripPrefix}${lines.join('
         recordBtn.disabled = true;
         statusMsg.textContent = '⏳ 定位中...';
 
-        navigator.geolocation.getCurrentPosition(
+        getGeolocationWithFallback(
             async pos => {
                 const latNum = pos.coords.latitude;
                 const lngNum = pos.coords.longitude;
@@ -2341,12 +2403,12 @@ ${tripPrefix}${lines.join('
             },
             err => {
                 recordBtn.disabled = false;
-                if (err.code === 1) statusMsg.textContent = '❌ 請允許瀏覽器位置權限';
-                else if (err.code === 2) statusMsg.textContent = '❌ 無法偵測目前位置';
-                else if (err.code === 3) statusMsg.textContent = '❌ 定位逾時，請重試';
+                if (err && err.code === 1) statusMsg.textContent = '❌ 請允許瀏覽器位置權限';
+                else if (err && err.code === 2) statusMsg.textContent = '❌ 無法偵測目前位置';
+                else if (err && err.code === 3) statusMsg.textContent = '❌ 定位逾時，請重試';
                 else statusMsg.textContent = '❌ 定位失敗';
             },
-            { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 }
+            12000
         );
     }
 
@@ -2594,10 +2656,11 @@ ${tripPrefix}${lines.join('
         const token = ++mapToken;
         const helpEl = document.getElementById('mapHelp');
         const useSelected = state.selectedIds.size > 0;
+        const filteredSet = new Set(state.currentFilteredIds);
 
         const source = useSelected
             ? state.locations.filter(x => state.selectedIds.has(x.id))
-            : state.locations.filter(x => new Set(state.currentFilteredIds).has(x.id) && hasValidCoords(x.lat, x.lng)).slice(0, 300);
+            : state.locations.filter(x => filteredSet.has(x.id) && hasValidCoords(x.lat, x.lng)).slice(0, 300);
 
         const entries = source.map(item => {
             if (hasValidCoords(item.lat, item.lng)) return { item, lat: parseFloat(item.lat), lng: parseFloat(item.lng) };
@@ -2627,9 +2690,13 @@ ${tripPrefix}${lines.join('
 
         const setHelp = extra => {
             if (token !== mapToken) return;
-            helpEl.textContent = useSelected
-                ? `目前顯示已勾選的 ${source.length} 筆。${extra || ''}`
-                : `目前顯示篩選結果（${source.length} 筆，最多 300 筆）。在「列表」勾選後可看順序與連線。`;
+            if (useSelected) {
+                helpEl.textContent = `目前顯示已勾選的 ${source.length} 筆。${extra || ''}`;
+            } else if (source.length === 0 && state.currentFilteredIds.length > 0) {
+                helpEl.textContent = `目前篩選結果皆無 GPS 座標；請到「列表」勾選地點後切回地圖，系統會自動嘗試依地址定位。`;
+            } else {
+                helpEl.textContent = `目前顯示篩選結果（${source.length} 筆，最多 300 筆）。在「列表」勾選後可看順序與連線。`;
+            }
         };
 
         draw();
@@ -2728,6 +2795,7 @@ ${tripPrefix}${lines.join('
         const recentEl = document.getElementById('recentList');
         const activeItems = state.locations.filter(x => !x.archived);
         const top2 = [...activeItems].sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0)).slice(0, 2);
+        state._recentIds = top2.map(x => x.id);
         recentEl.innerHTML = top2.length
             ? top2.map(item => renderItemHTML(item, '', false, { showTodo: false, hideDatePill: false })).join('')
             : '<div class="empty-state">尚無位置紀錄，點上方按鈕記下第一個位置吧</div>';
@@ -3042,12 +3110,11 @@ ${tripPrefix}${lines.join('
             csvCell(x.archived ? '已收起' : '活躍'),
             csvCell(`https://www.google.com/maps?q=${x.lat},${x.lng}`)
         ].join(','));
-        deliverExportFile('﻿' + [headers, ...rows].join('
-'), `NticeLoc_${exportStampStr()}_${state.locations.length}items.csv`, 'text/csv');
+        deliverExportFile('\uFEFF' + [headers, ...rows].join('\r\n'), `NticeLoc_${exportStampStr()}_${state.locations.length}items.csv`, 'text/csv');
     }
 
     function parseCsvRows(text) {
-        const clean = text.replace(/^﻿/, '');
+        const clean = text.replace(/^\uFEFF/, '');
         const rows = [];
         let row = [], cell = '', inQuotes = false;
         for (let i = 0; i < clean.length; i++) {
@@ -3059,12 +3126,8 @@ ${tripPrefix}${lines.join('
             } else {
                 if (ch === '"') inQuotes = true;
                 else if (ch === ',') { row.push(cell); cell = ''; }
-                else if (ch === '
-' && clean[i + 1] === '
-') { row.push(cell); rows.push(row); row = []; cell = ''; i++; }
-                else if (ch === '
-' || ch === '
-') { row.push(cell); rows.push(row); row = []; cell = ''; }
+                else if (ch === '\r' && clean[i + 1] === '\n') { row.push(cell); rows.push(row); row = []; cell = ''; i++; }
+                else if (ch === '\r' || ch === '\n') { row.push(cell); rows.push(row); row = []; cell = ''; }
                 else { cell += ch; }
             }
         }
@@ -3143,8 +3206,7 @@ ${tripPrefix}${lines.join('
                 adoptImportedTags(parsed);
                 saveAutoSnapshot('匯入 CSV 前');
                 const snap = snapshotForUndo();
-                const merge = state.locations.length > 0 && confirm(`CSV 讀取到 ${parsed.length} 筆。
-按「確定」合併並自動略過重複；按「取消」則覆蓋現有資料。`);
+                const merge = state.locations.length > 0 && confirm(`CSV 讀取到 ${parsed.length} 筆。\n按「確定」合併並自動略過重複；按「取消」則覆蓋現有資料。`);
                 if (merge) {
                     const { merged, addedCount } = mergeWithoutDuplicates(parsed, state.locations);
                     state.locations = merged;
@@ -3233,7 +3295,7 @@ ${tripPrefix}${lines.join('
             a.style.display = 'none';
             document.body.appendChild(a);
             a.click();
-            setTimeout(() => { document.body.removeChild(a); }, 1500);
+            setTimeout(() => { try { document.body.removeChild(a); } catch (e) {} }, 1500);
             exportStatusMsg.textContent = `✅ 已觸發下載「${filename}」。若沒反應，請使用下方備援。`;
         } catch (e) {
             exportStatusMsg.textContent = '⚠️ 瀏覽器阻擋下載，請使用下方「分享／另存」或「複製內容」。';
@@ -3260,13 +3322,12 @@ ${tripPrefix}${lines.join('
 
     function applyImportedJsonString(jsonStr) {
         try {
-            const parsed = normalizeRecords(JSON.parse(jsonStr.replace(/^﻿/, '')));
+            const parsed = normalizeRecords(JSON.parse(jsonStr.replace(/^\uFEFF/, '')));
             if (!parsed.length) throw new Error('空資料');
             adoptImportedTags(parsed);
             saveAutoSnapshot('匯入備份前');
             const snap = snapshotForUndo();
-            const merge = state.locations.length > 0 && confirm(`讀取到 ${parsed.length} 筆。
-按「確定」合併並自動略過重複；按「取消」則覆蓋現有資料。`);
+            const merge = state.locations.length > 0 && confirm(`讀取到 ${parsed.length} 筆。\n按「確定」合併並自動略過重複；按「取消」則覆蓋現有資料。`);
             if (merge) {
                 const { merged, addedCount } = mergeWithoutDuplicates(parsed, state.locations);
                 state.locations = merged;
@@ -3307,6 +3368,7 @@ ${tripPrefix}${lines.join('
             state.trips.current = activeTripSelect.value;
             persistTripsData();
             renameTripBtn.disabled = !state.trips.current;
+            renameTripBox.style.display = 'none';
             updateSelectionButtons();
             showToast(state.trips.current ? `🧳 當前團名：${state.trips.current}` : '已切換為一般紀錄（無團名）');
         });
@@ -3314,34 +3376,34 @@ ${tripPrefix}${lines.join('
         renameTripBtn.addEventListener('click', () => {
             const cur = state.trips.current;
             if (!cur) return;
-            const next = prompt(`重新命名團名「${cur}」：`, cur);
-            if (next === null) return;
-            const trimmed = next.trim();
-            if (!trimmed || trimmed === cur) return;
+            const open = renameTripBox.style.display !== 'flex';
+            newTripBox.style.display = 'none';
+            renameTripBox.style.display = open ? 'flex' : 'none';
+            if (open) {
+                renameTripInput.value = cur;
+                renameTripInput.focus();
+                renameTripInput.select();
+            }
+        });
 
-            saveAutoSnapshot(`重新命名團名 ${cur} 前`);
-            const snap = snapshotForUndo();
-            state.locations.forEach(item => {
-                if (item.tripName === cur) item.tripName = trimmed;
-            });
-            state.trips.list = state.trips.list.map(t => (t === cur ? trimmed : t));
-            if (!state.trips.list.includes(trimmed)) state.trips.list.unshift(trimmed);
-            state.trips.current = trimmed;
-            if (state.filterTrip === cur) state.filterTrip = trimmed;
-            persistTripsData();
-            saveData({ trackChange: true });
-            refreshViews();
-            offerUndo(`✏️ 已將團名改為「${trimmed}」`, snap);
+        document.getElementById('confirmRenameTripBtn').addEventListener('click', applyRenameTripName);
+        document.getElementById('cancelRenameTripBtn').addEventListener('click', () => {
+            renameTripBox.style.display = 'none';
+            renameTripInput.value = '';
+        });
+        renameTripInput.addEventListener('keydown', e => {
+            if (e.key === 'Enter') { e.preventDefault(); applyRenameTripName(); }
         });
 
         document.getElementById('newTripBtn').addEventListener('click', () => {
             const open = newTripBox.style.display !== 'flex';
+            renameTripBox.style.display = 'none';
             newTripBox.style.display = open ? 'flex' : 'none';
             if (open) { newTripInput.value = ''; newTripInput.focus(); }
         });
 
         document.getElementById('confirmNewTripBtn').addEventListener('click', applyNewTripName);
-        newTripInput.addEventListener('keydown', e => { if (e.key === 'Enter') applyNewTripName(); });
+        newTripInput.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); applyNewTripName(); } });
 
         filterTripSelect.addEventListener('change', () => {
             state.filterTrip = filterTripSelect.value;
@@ -3464,8 +3526,7 @@ ${tripPrefix}${lines.join('
                 ? document.getElementById('driverBoardSlot').textContent.trim()
                 : '';
             const addr = document.getElementById('driverBoardAddr').textContent.trim();
-            const combined = [note, slot, addr && addr !== '無地址資料' ? addr : ''].filter(Boolean).join('
-');
+            const combined = [note, slot, addr && addr !== '無地址資料' ? addr : ''].filter(Boolean).join('\n');
             if (combined) copyTextSafe(combined, '已複製名稱與地址');
         });
         document.getElementById('driverBoardAddr').addEventListener('click', () => {
@@ -3545,7 +3606,7 @@ ${tripPrefix}${lines.join('
             if (!navigator.geolocation) { document.getElementById('manualStatus').textContent = '❌ 瀏覽器不支援定位'; return; }
             const msgEl = document.getElementById('manualStatus');
             msgEl.textContent = '🎯 正在取得目前位置...';
-            navigator.geolocation.getCurrentPosition(
+            getGeolocationWithFallback(
                 async pos => {
                     const lat = pos.coords.latitude.toFixed(6);
                     const lng = pos.coords.longitude.toFixed(6);
@@ -3564,7 +3625,7 @@ ${tripPrefix}${lines.join('
                     msgEl.textContent = `✅ 已帶入目前座標（${lat}, ${lng}）與地址`;
                 },
                 () => { msgEl.textContent = '❌ 無法取得目前位置，請確認定位權限'; },
-                { enableHighAccuracy: true, timeout: 10000 }
+                10000
             );
         });
 
@@ -3581,13 +3642,15 @@ ${tripPrefix}${lines.join('
             }
         });
         document.getElementById('iconPicker').addEventListener('click', e => {
-            const ic = e.target.getAttribute('data-ic');
+            const btn = e.target.closest('[data-ic]');
+            const ic = btn ? btn.getAttribute('data-ic') : '';
             if (!ic) return;
             draftStyleIcon = ic;
             renderStylePickers(document.getElementById('styleTagSelect').value);
         });
         document.getElementById('colorPicker').addEventListener('click', e => {
-            const idx = e.target.getAttribute('data-cidx');
+            const btn = e.target.closest('[data-cidx]');
+            const idx = btn ? btn.getAttribute('data-cidx') : null;
             if (idx === null) return;
             draftStyleColor = COLOR_PALETTE[parseInt(idx, 10)] || draftStyleColor;
             renderStylePickers(document.getElementById('styleTagSelect').value);
@@ -3620,7 +3683,8 @@ ${tripPrefix}${lines.join('
         });
 
         document.getElementById('batchTagQuickChips').addEventListener('click', e => {
-            const t = e.target.getAttribute('data-btag');
+            const btn = e.target.closest('[data-btag]');
+            const t = btn ? btn.getAttribute('data-btag') : '';
             if (t) {
                 batchTagSelect.value = t;
                 batchCustomTagBox.style.display = 'none';
@@ -3713,7 +3777,8 @@ ${tripPrefix}${lines.join('
         });
 
         document.getElementById('parkFloorChips').addEventListener('click', e => {
-            const fl = e.target.getAttribute('data-floor');
+            const btn = e.target.closest('[data-floor]');
+            const fl = btn ? btn.getAttribute('data-floor') : '';
             if (!fl) return;
             const inp = document.getElementById('parkSlotInput');
             inp.value = fl + inp.value.replace(/^(B[1-4]|戶外|路邊)\s*/i, '');
@@ -3721,8 +3786,10 @@ ${tripPrefix}${lines.join('
         });
 
         document.getElementById('quickPresetBar').addEventListener('click', e => {
-            const preset = e.target.getAttribute('data-preset');
-            const targetTag = e.target.getAttribute('data-tag');
+            const btn = e.target.closest('[data-preset]');
+            if (!btn) return;
+            const preset = btn.getAttribute('data-preset');
+            const targetTag = btn.getAttribute('data-tag');
             if (!preset) return;
             noteInput.value = preset;
             if (targetTag) { tagInput.value = targetTag; syncRecordTagUI(); }
@@ -3963,7 +4030,7 @@ ${tripPrefix}${lines.join('
                     const moreBtn = e.target.closest('[data-action="more"]');
                     if (moreBtn) {
                         const id = moreBtn.getAttribute('data-id');
-                        if (id) openActionSheet(id);
+                        if (id) openActionSheet(id, state.currentFilteredIds);
                         return;
                     }
                     const cardEl = e.target.closest('.record-item[data-item-id]');
@@ -4020,7 +4087,10 @@ ${tripPrefix}${lines.join('
 
                 const actBtn = e.target.closest('[data-action="more"]');
                 const id = actBtn ? actBtn.getAttribute('data-id') : '';
-                if (id) openActionSheet(id);
+                if (id) {
+                    const pool = listId === 'recentList' ? (state._recentIds || []) : state.currentFilteredIds;
+                    openActionSheet(id, pool);
+                }
             });
         });
     }
