@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <title>位置紀錄工作台 v3.1.5</title>
+    <title>位置紀錄工作台 v3.1.6</title>
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
     <style>
         :root {
@@ -307,6 +307,9 @@
     <div class="top-bar">
         <h1>📍 位置紀錄工作台</h1>
         <div class="top-actions">
+            <button id="goHomeBtn" class="btn-outline btn-xs" type="button" style="display:none; background:#ecfdf5; border-color:#a7f3d0; color:#065f46;">🏠 家裡</button>
+            <button id="goOfficeBtn" class="btn-outline btn-xs" type="button" style="display:none; background:#eff6ff; border-color:#bfdbfe; color:#1e40af;">🏢 公司</button>
+            <button id="openHomeOfficeModalBtn" class="btn-outline btn-xs" type="button">⚙️ 家/公司</button>
             <button id="goHotelBtn" class="btn-hotel btn-xs" type="button">🏨 回住宿</button>
             <button id="openToolsBtn" class="btn-outline btn-xs" type="button">🛠️ 備份與工具</button>
             <span id="totalBadge" class="count-badge">共 0 筆</span>
@@ -412,7 +415,7 @@
                     <select id="tagInput" style="max-width: 128px;"></select>
                 </div>
                 <div id="customTagBox" class="input-row" style="display: none;">
-                    <input type="text" id="customTagInput" placeholder="輸入新分類名稱（例：露營、加油）" maxlength="16">
+                    <input type="text" id="customTagInput" placeholder="輸入新分類名稱（例：露營、購物）" maxlength="16">
                     <button id="confirmCustomTagBtn" class="btn-primary btn-xs" type="button">加入</button>
                 </div>
 
@@ -900,8 +903,11 @@
             <span class="field-label">預覽</span>
             <span id="tagStylePreview" class="pill" style="padding: 4px 10px; font-size: 0.82rem;">🗓️ 行程</span>
         </div>
-        <div class="input-row" style="justify-content: space-between; margin-top: 10px;">
-            <button id="deleteCustomTagBtn" class="btn-danger" type="button" style="display:none;">🗑️ 刪除此自訂分類</button>
+        <div class="input-row" style="justify-content: space-between; margin-top: 10px; flex-wrap:wrap; gap:6px;">
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                <button id="deleteCustomTagBtn" class="btn-danger btn-xs" type="button" style="display:none;">🗑️ 刪除此自訂分類</button>
+                <button id="pruneUnusedTagsBtn" class="btn-outline btn-xs" type="button">🧹 清理未使用自訂分類</button>
+            </div>
             <div style="display:flex; gap:6px; margin-left:auto;">
                 <button id="cancelTagStyleBtn" class="btn-outline" type="button">關閉</button>
                 <button id="saveTagStyleBtn" class="btn-primary" type="button">套用</button>
@@ -921,6 +927,57 @@
     </div>
 </div>
 
+
+<div id="homeOfficeModal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-card">
+        <div class="section-head">
+            <div class="modal-title" style="margin:0;">⚙️ 家裡與公司據點設定</div>
+            <button id="closeHomeOfficeModalBtn" class="btn-outline btn-xs" type="button">✕ 關閉</button>
+        </div>
+        <div class="help-text" style="margin:0 0 8px;">獨立儲存於固定據點設定，不會混入一般行程紀錄表；家裡與公司可各自獨立存在、修改或刪除。</div>
+
+        <div class="card" style="margin-bottom:8px; padding:9px 10px;">
+            <div class="section-head" style="margin-bottom:6px;">
+                <div class="section-title">🏠 家裡設定</div>
+                <div style="display:flex; gap:4px;">
+                    <button id="locateHomeBtn" class="btn-outline btn-xs" type="button">📍 用目前位置</button>
+                    <button id="deleteHomeBtn" class="btn-danger btn-xs" type="button">🗑️ 刪除家裡</button>
+                </div>
+            </div>
+            <div class="grid-2">
+                <input type="text" id="homeLabelInput" placeholder="顯示名稱（預設：家裡）" maxlength="20">
+                <input type="text" id="homeAddressInput" placeholder="地址（選填）">
+            </div>
+            <div class="grid-2" style="margin-bottom:0;">
+                <input type="text" id="homeLatInput" placeholder="緯度（例：24.687000）">
+                <input type="text" id="homeLngInput" placeholder="經度（例：120.876000）">
+            </div>
+        </div>
+
+        <div class="card" style="margin-bottom:8px; padding:9px 10px;">
+            <div class="section-head" style="margin-bottom:6px;">
+                <div class="section-title">🏢 公司設定</div>
+                <div style="display:flex; gap:4px;">
+                    <button id="locateOfficeBtn" class="btn-outline btn-xs" type="button">📍 用目前位置</button>
+                    <button id="deleteOfficeBtn" class="btn-danger btn-xs" type="button">🗑️ 刪除公司</button>
+                </div>
+            </div>
+            <div class="grid-2">
+                <input type="text" id="officeLabelInput" placeholder="顯示名稱（預設：公司）" maxlength="20">
+                <input type="text" id="officeAddressInput" placeholder="地址（選填）">
+            </div>
+            <div class="grid-2" style="margin-bottom:0;">
+                <input type="text" id="officeLatInput" placeholder="緯度（例：24.780000）">
+                <input type="text" id="officeLngInput" placeholder="經度（例：120.990000）">
+            </div>
+        </div>
+
+        <div class="input-row" style="justify-content:flex-end; margin-bottom:0;">
+            <button id="saveHomeOfficeBtn" class="btn-primary" type="button" style="width:100%;">💾 儲存家裡／公司設定</button>
+        </div>
+    </div>
+</div>
+
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 <script>
 (function() {
@@ -930,6 +987,7 @@
     const TAG_STYLES_KEY = 'ntice_tag_styles_v1';
     const TRIPS_KEY = 'ntice_trips_v1';
     const CUSTOM_TAGS_KEY = 'ntice_custom_tags_v1';
+    const HOME_OFFICE_KEY = 'ntice_home_office_v1';
 
     const memoryStore = Object.create(null);
     function safeGetStorage(key, fallback) {
@@ -960,7 +1018,7 @@
         }
     }
 
-    const BASE_TAGS = ['行程', '住宿', '餐飲', '停車', '工作', '其他'];
+    const BASE_TAGS = ['行程', '餐飲', '住宿', '停車'];
     const TW_CITIES = [
         '台北市', '新北市', '桃園市', '台中市', '台南市', '高雄市',
         '基隆市', '新竹市', '新竹縣', '苗栗縣', '彰化縣', '南投縣',
@@ -995,6 +1053,7 @@
         customTags: [],
         tagStyles: {},
         trips: { current: '', list: [] },
+        homeOffice: { home: null, office: null },
         currentRefCoords: null,
         detectedCity: '',
         searchRegion: '__NEARBY__',
@@ -1117,6 +1176,9 @@
     const routeOrderModal = document.getElementById('routeOrderModal');
     const tagStyleModal = document.getElementById('tagStyleModal');
     const dupModal = document.getElementById('dupModal');
+    const homeOfficeModal = document.getElementById('homeOfficeModal');
+    const goHomeBtn = document.getElementById('goHomeBtn');
+    const goOfficeBtn = document.getElementById('goOfficeBtn');
     const exportStatusMsg = document.getElementById('exportStatusMsg');
     const selectBar = document.getElementById('selectBar');
     const selectModeBtn = document.getElementById('selectModeBtn');
@@ -2012,6 +2074,7 @@
 
     function refreshViews() {
         pruneUnusedTrips();
+        syncHomeOfficeNavButtons();
         const activeCount = state.locations.filter(x => !x.archived).length;
         const archCount = state.locations.length - activeCount;
         document.getElementById('totalBadge').textContent = archCount > 0
@@ -2422,6 +2485,182 @@
             syncDetectedCityUI();
         }
         return state.detectedCity;
+    }
+
+    function loadHomeOfficeData() {
+        const def = { home: null, office: null };
+        try {
+            const raw = JSON.parse(safeGetStorage(HOME_OFFICE_KEY, 'null'));
+            if (!raw || typeof raw !== 'object') return def;
+            const normSlot = (s, defaultLabel) => {
+                if (!s || typeof s !== 'object') return null;
+                const label = String(s.label || defaultLabel).trim().slice(0, 20) || defaultLabel;
+                const address = String(s.address || '').trim();
+                const lat = String(s.lat || '').trim();
+                const lng = String(s.lng || '').trim();
+                const hasCoord = hasValidCoords(lat, lng);
+                if (!hasCoord && !address) return null;
+                return {
+                    label,
+                    address,
+                    lat: hasCoord ? parseFloat(lat).toFixed(6) : '',
+                    lng: hasCoord ? parseFloat(lng).toFixed(6) : '',
+                    updatedAt: Number(s.updatedAt) || Date.now()
+                };
+            };
+            return {
+                home: normSlot(raw.home, '家裡'),
+                office: normSlot(raw.office, '公司')
+            };
+        } catch (e) {
+            return def;
+        }
+    }
+
+    function persistHomeOfficeData() {
+        safeSetStorage(HOME_OFFICE_KEY, JSON.stringify(state.homeOffice));
+    }
+
+    function syncHomeOfficeNavButtons() {
+        const h = state.homeOffice.home;
+        const o = state.homeOffice.office;
+        if (goHomeBtn) {
+            goHomeBtn.style.display = h ? 'inline-block' : 'none';
+            if (h) goHomeBtn.textContent = `🏠 ${h.label || '家裡'}`;
+        }
+        if (goOfficeBtn) {
+            goOfficeBtn.style.display = o ? 'inline-block' : 'none';
+            if (o) goOfficeBtn.textContent = `🏢 ${o.label || '公司'}`;
+        }
+    }
+
+    function buildFixedSpotNavUrl(spot) {
+        if (!spot) return '';
+        if (hasValidCoords(spot.lat, spot.lng)) {
+            return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(spot.lat + ',' + spot.lng)}&travelmode=driving`;
+        }
+        const q = encodeURIComponent(spot.address || spot.label || '');
+        return `https://www.google.com/maps/dir/?api=1&destination=${q}&travelmode=driving`;
+    }
+
+    function openHomeOfficeModal() {
+        const h = state.homeOffice.home || {};
+        const o = state.homeOffice.office || {};
+        document.getElementById('homeLabelInput').value = h.label || '';
+        document.getElementById('homeAddressInput').value = h.address || '';
+        document.getElementById('homeLatInput').value = h.lat || '';
+        document.getElementById('homeLngInput').value = h.lng || '';
+        document.getElementById('deleteHomeBtn').disabled = !state.homeOffice.home;
+
+        document.getElementById('officeLabelInput').value = o.label || '';
+        document.getElementById('officeAddressInput').value = o.address || '';
+        document.getElementById('officeLatInput').value = o.lat || '';
+        document.getElementById('officeLngInput').value = o.lng || '';
+        document.getElementById('deleteOfficeBtn').disabled = !state.homeOffice.office;
+
+        homeOfficeModal.classList.add('show');
+    }
+
+    function fillSpotFromCurrentLocation(kind) {
+        if (!navigator.geolocation) { showToast('此瀏覽器不支援定位'); return; }
+        showToast('📍 取得目前位置中...');
+        getGeolocationWithFallback(
+            async pos => {
+                const lat = pos.coords.latitude.toFixed(6);
+                const lng = pos.coords.longitude.toFixed(6);
+                state.currentRefCoords = { lat: parseFloat(lat), lng: parseFloat(lng) };
+                const geo = await reverseGeocode(lat, lng);
+                const prefix = kind === 'home' ? 'home' : 'office';
+                document.getElementById(`${prefix}LatInput`).value = lat;
+                document.getElementById(`${prefix}LngInput`).value = lng;
+                if (geo.address && !String(geo.address).startsWith('（')) {
+                    document.getElementById(`${prefix}AddressInput`).value = geo.address;
+                }
+                showToast('✅ 已帶入目前座標與地址，按儲存即可生效');
+            },
+            () => showToast('❌ 無法取得目前位置'),
+            10000
+        );
+    }
+
+    function saveHomeOfficeModal() {
+        const parseSpot = (kind, defaultLabel) => {
+            const p = kind === 'home' ? 'home' : 'office';
+            const label = (document.getElementById(`${p}LabelInput`).value || '').trim().slice(0, 20) || defaultLabel;
+            const address = (document.getElementById(`${p}AddressInput`).value || '').trim();
+            const rawLat = parseFloat((document.getElementById(`${p}LatInput`).value || '').trim());
+            const rawLng = parseFloat((document.getElementById(`${p}LngInput`).value || '').trim());
+            const validCoord = Number.isFinite(rawLat) && Number.isFinite(rawLng) && Math.abs(rawLat) <= 90 && Math.abs(rawLng) <= 180 && !(rawLat === 0 && rawLng === 0);
+            if (!validCoord && !address) {
+                return { empty: true, label };
+            }
+            if ((document.getElementById(`${p}LatInput`).value.trim() || document.getElementById(`${p}LngInput`).value.trim()) && !validCoord) {
+                return { invalid: true, label };
+            }
+            return {
+                spot: {
+                    label,
+                    address,
+                    lat: validCoord ? rawLat.toFixed(6) : '',
+                    lng: validCoord ? rawLng.toFixed(6) : '',
+                    updatedAt: Date.now()
+                }
+            };
+        };
+
+        const hRes = parseSpot('home', '家裡');
+        const oRes = parseSpot('office', '公司');
+        if (hRes.invalid) { showToast('⚠️ 「家裡」座標格式不正確'); return; }
+        if (oRes.invalid) { showToast('⚠️ 「公司」座標格式不正確'); return; }
+
+        if (!hRes.empty) state.homeOffice.home = hRes.spot;
+        if (!oRes.empty) state.homeOffice.office = oRes.spot;
+        persistHomeOfficeData();
+        syncHomeOfficeNavButtons();
+        homeOfficeModal.classList.remove('show');
+        showToast('✅ 已儲存家裡／公司設定（不會寫入紀錄表）');
+    }
+
+    function deleteFixedSpot(kind) {
+        const isHome = kind === 'home';
+        const label = isHome ? ((state.homeOffice.home && state.homeOffice.home.label) || '家裡') : ((state.homeOffice.office && state.homeOffice.office.label) || '公司');
+        if (isHome) {
+            state.homeOffice.home = null;
+            document.getElementById('homeLabelInput').value = '';
+            document.getElementById('homeAddressInput').value = '';
+            document.getElementById('homeLatInput').value = '';
+            document.getElementById('homeLngInput').value = '';
+            document.getElementById('deleteHomeBtn').disabled = true;
+        } else {
+            state.homeOffice.office = null;
+            document.getElementById('officeLabelInput').value = '';
+            document.getElementById('officeAddressInput').value = '';
+            document.getElementById('officeLatInput').value = '';
+            document.getElementById('officeLngInput').value = '';
+            document.getElementById('deleteOfficeBtn').disabled = true;
+        }
+        persistHomeOfficeData();
+        syncHomeOfficeNavButtons();
+        showToast(`🗑️ 已刪除「${label}」設定`);
+    }
+
+    function pruneUnusedCustomTags() {
+        const unused = state.customTags.filter(t => !BASE_TAGS.includes(t) && countTagUsage(t) === 0);
+        if (!unused.length) {
+            showToast('沒有未使用的自訂分類可清理');
+            return;
+        }
+        state.customTags = state.customTags.filter(t => !unused.includes(t));
+        persistCustomTags();
+        unused.forEach(t => {
+            if (state.tagStyles[t] && !DEFAULT_TAG_STYLES[t]) delete state.tagStyles[t];
+        });
+        persistTagStyles();
+        if (unused.includes(state.activeTag)) state.activeTag = 'ALL';
+        syncAllTagSelects('行程');
+        renderTagChips();
+        renderMainList();
+        showToast(`🧹 已清理 ${unused.length} 個未使用的自訂分類`);
     }
 
     function formatTwAddress(addrObj, fallbackDisplay) {
@@ -4179,6 +4418,42 @@
             showToast('已清除日期篩選');
         });
 
+        if (goHomeBtn) {
+            goHomeBtn.addEventListener('click', () => {
+                if (!state.homeOffice.home) { openHomeOfficeModal(); return; }
+                const url = buildFixedSpotNavUrl(state.homeOffice.home);
+                showToast(`🏠 導航前往「${state.homeOffice.home.label}」`);
+                openExternalUrl(url);
+            });
+        }
+        if (goOfficeBtn) {
+            goOfficeBtn.addEventListener('click', () => {
+                if (!state.homeOffice.office) { openHomeOfficeModal(); return; }
+                const url = buildFixedSpotNavUrl(state.homeOffice.office);
+                showToast(`🏢 導航前往「${state.homeOffice.office.label}」`);
+                openExternalUrl(url);
+            });
+        }
+        document.getElementById('openHomeOfficeModalBtn').addEventListener('click', openHomeOfficeModal);
+        document.getElementById('closeHomeOfficeModalBtn').addEventListener('click', () => homeOfficeModal.classList.remove('show'));
+        homeOfficeModal.addEventListener('click', e => { if (e.target === homeOfficeModal) homeOfficeModal.classList.remove('show'); });
+        document.getElementById('locateHomeBtn').addEventListener('click', () => fillSpotFromCurrentLocation('home'));
+        document.getElementById('locateOfficeBtn').addEventListener('click', () => fillSpotFromCurrentLocation('office'));
+        document.getElementById('deleteHomeBtn').addEventListener('click', () => deleteFixedSpot('home'));
+        document.getElementById('deleteOfficeBtn').addEventListener('click', () => deleteFixedSpot('office'));
+        document.getElementById('saveHomeOfficeBtn').addEventListener('click', saveHomeOfficeModal);
+        document.getElementById('pruneUnusedTagsBtn').addEventListener('click', () => {
+            pruneUnusedCustomTags();
+            const sel = document.getElementById('styleTagSelect');
+            if (sel) {
+                const tags = getAllKnownTags();
+                sel.innerHTML = tags.map(t => `<option value="${esc(t)}">${esc(getTagStyle(t).icon)} ${esc(t)}</option>`).join('');
+                const cur = tags.includes(sel.value) ? sel.value : tags[0];
+                sel.value = cur;
+                loadStyleFormForTag(cur);
+            }
+        });
+
         document.getElementById('goHotelBtn').addEventListener('click', () => {
             const hotels = findHotelRecords();
             if (!hotels.length) {
@@ -4839,6 +5114,7 @@
         state.customTags = loadCustomTags();
         state.tagStyles = loadTagStyles();
         state.trips = loadTripsData();
+        state.homeOffice = loadHomeOfficeData();
         try {
             state.locations = normalizeRecords(JSON.parse(safeGetStorage(STORAGE_KEY, '[]')));
         } catch (e) {
