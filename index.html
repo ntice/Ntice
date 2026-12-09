@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <title>位置紀錄工作台 v3.1.6</title>
+    <title>位置紀錄工作台 v3.2.0</title>
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
     <style>
         :root {
@@ -294,6 +294,16 @@
         .route-order-name { font-size: 0.84rem; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
         .route-order-sub { font-size: 0.72rem; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
+        .ho-search-row { display: flex; gap: 5px; margin-bottom: 6px; align-items: center; }
+        .ho-search-row input { flex: 1; }
+        .ho-results { display: none; background: #f8fafc; border: 1px solid var(--border); border-radius: 8px; padding: 4px 8px; margin-bottom: 6px; max-height: 165px; overflow-y: auto; }
+        .ho-results.show { display: block; }
+        .ho-cand { display: flex; justify-content: space-between; align-items: center; gap: 6px; padding: 5px 0; border-bottom: 1px dashed var(--border); }
+        .ho-cand:last-child { border-bottom: none; }
+        .ho-cand-info { min-width: 0; flex: 1; }
+        .ho-cand-name { font-size: 0.8rem; font-weight: 700; color: #0f172a; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .ho-cand-addr { font-size: 0.71rem; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .ho-status { font-size: 0.72rem; color: #475569; margin-bottom: 5px; }
         .icon-picker { display: flex; gap: 6px; flex-wrap: wrap; }
         .icon-opt { padding: 5px 8px; border-radius: 7px; border: 1px solid var(--border); background: #f8fafc; font-size: 1rem; cursor: pointer; }
         .icon-opt.active { border-color: var(--primary); background: #eff6ff; }
@@ -934,16 +944,23 @@
             <div class="modal-title" style="margin:0;">⚙️ 家裡與公司據點設定</div>
             <button id="closeHomeOfficeModalBtn" class="btn-outline btn-xs" type="button">✕ 關閉</button>
         </div>
-        <div class="help-text" style="margin:0 0 8px;">獨立儲存於固定據點設定，不會混入一般行程紀錄表；家裡與公司可各自獨立存在、修改或刪除。</div>
+        <div class="help-text" style="margin:0 0 8px;">可直接搜尋地址／地標、貼上 Google 地圖連結或座標填入，或帶入現有紀錄；獨立儲存不混入行程列表。</div>
 
         <div class="card" style="margin-bottom:8px; padding:9px 10px;">
             <div class="section-head" style="margin-bottom:6px;">
                 <div class="section-title">🏠 家裡設定</div>
-                <div style="display:flex; gap:4px;">
-                    <button id="locateHomeBtn" class="btn-outline btn-xs" type="button">📍 用目前位置</button>
-                    <button id="deleteHomeBtn" class="btn-danger btn-xs" type="button">🗑️ 刪除家裡</button>
+                <div style="display:flex; gap:4px; flex-wrap:wrap;">
+                    <button id="locateHomeBtn" class="btn-outline btn-xs" type="button">📍 目前位置</button>
+                    <button id="pickSavedHomeBtn" class="btn-outline btn-xs" type="button">📋 從紀錄選</button>
+                    <button id="deleteHomeBtn" class="btn-danger btn-xs" type="button">🗑️ 刪除</button>
                 </div>
             </div>
+            <div class="ho-search-row">
+                <input type="text" id="homeSearchInput" placeholder="搜尋家裡地址、社區名稱、座標或地圖連結...">
+                <button id="homeSearchBtn" class="btn-primary btn-xs" type="button">🔍 搜尋</button>
+            </div>
+            <div id="homeSearchStatus" class="ho-status" style="display:none;"></div>
+            <div id="homeSearchResults" class="ho-results"></div>
             <div class="grid-2">
                 <input type="text" id="homeLabelInput" placeholder="顯示名稱（預設：家裡）" maxlength="20">
                 <input type="text" id="homeAddressInput" placeholder="地址（選填）">
@@ -957,11 +974,18 @@
         <div class="card" style="margin-bottom:8px; padding:9px 10px;">
             <div class="section-head" style="margin-bottom:6px;">
                 <div class="section-title">🏢 公司設定</div>
-                <div style="display:flex; gap:4px;">
-                    <button id="locateOfficeBtn" class="btn-outline btn-xs" type="button">📍 用目前位置</button>
-                    <button id="deleteOfficeBtn" class="btn-danger btn-xs" type="button">🗑️ 刪除公司</button>
+                <div style="display:flex; gap:4px; flex-wrap:wrap;">
+                    <button id="locateOfficeBtn" class="btn-outline btn-xs" type="button">📍 目前位置</button>
+                    <button id="pickSavedOfficeBtn" class="btn-outline btn-xs" type="button">📋 從紀錄選</button>
+                    <button id="deleteOfficeBtn" class="btn-danger btn-xs" type="button">🗑️ 刪除</button>
                 </div>
             </div>
+            <div class="ho-search-row">
+                <input type="text" id="officeSearchInput" placeholder="搜尋公司名稱、工業區、地址或地圖連結...">
+                <button id="officeSearchBtn" class="btn-primary btn-xs" type="button">🔍 搜尋</button>
+            </div>
+            <div id="officeSearchStatus" class="ho-status" style="display:none;"></div>
+            <div id="officeSearchResults" class="ho-results"></div>
             <div class="grid-2">
                 <input type="text" id="officeLabelInput" placeholder="顯示名稱（預設：公司）" maxlength="20">
                 <input type="text" id="officeAddressInput" placeholder="地址（選填）">
@@ -2543,6 +2567,126 @@
         return `https://www.google.com/maps/dir/?api=1&destination=${q}&travelmode=driving`;
     }
 
+    const hoCandidatesCache = { home: [], office: [] };
+
+    async function searchHomeOfficeCandidates(kind) {
+        const isHome = kind === 'home';
+        const inputEl = document.getElementById(isHome ? 'homeSearchInput' : 'officeSearchInput');
+        const btnEl = document.getElementById(isHome ? 'homeSearchBtn' : 'officeSearchBtn');
+        const statusEl = document.getElementById(isHome ? 'homeSearchStatus' : 'officeSearchStatus');
+        const resEl = document.getElementById(isHome ? 'homeSearchResults' : 'officeSearchResults');
+        const rawQ = (inputEl.value || '').trim();
+        if (!rawQ) {
+            statusEl.style.display = 'block';
+            statusEl.textContent = '請先輸入地址、店名／公司名，或貼上座標／Google 地圖連結。';
+            return;
+        }
+        btnEl.disabled = true;
+        resEl.innerHTML = '';
+        resEl.classList.remove('show');
+        statusEl.style.display = 'block';
+
+        const coords = extractCoordsFromText(rawQ);
+        if (coords && Number.isFinite(coords.lat) && Number.isFinite(coords.lng) && Math.abs(coords.lat) <= 90 && Math.abs(coords.lng) <= 180 && !(coords.lat === 0 && coords.lng === 0)) {
+            const lat = coords.lat.toFixed(6);
+            const lng = coords.lng.toFixed(6);
+            statusEl.textContent = '🔍 偵測到座標／連結，正在反查地址...';
+            const geo = await reverseGeocode(lat, lng);
+            hoCandidatesCache[kind] = [{
+                name: geo.placeName || (isHome ? '家裡' : '公司'),
+                address: geo.address && !geo.address.startsWith('（') ? geo.address : `${lat}, ${lng}`,
+                lat,
+                lng
+            }];
+            statusEl.textContent = '✅ 已解析座標，請點「填入」：';
+            renderHomeOfficeCandidates(kind);
+            btnEl.disabled = false;
+            return;
+        }
+
+        statusEl.textContent = `🔍 正在搜尋「${rawQ}」...`;
+        try {
+            const variants = buildSlimQueryVariants(rawQ);
+            let rawItems = [];
+            for (let i = 0; i < variants.length; i++) {
+                const fetched = await fetchNominatimSearch(variants[i], true, undefined, state.currentRefCoords);
+                if (fetched.length > 0) { rawItems = fetched; break; }
+            }
+            if (!rawItems.length) {
+                rawItems = await fetchNominatimSearch(variants[variants.length - 1] || rawQ, false, undefined, state.currentRefCoords);
+            }
+            if (!rawItems.length) {
+                statusEl.textContent = `找不到「${rawQ}」，建議改用「路名＋門牌」搜尋或貼上 Google 地圖連結。`;
+                btnEl.disabled = false;
+                return;
+            }
+            hoCandidatesCache[kind] = rawItems.slice(0, 5).map(it => {
+                const parsedAddr = formatTwAddress(it.address, it.display_name);
+                return {
+                    name: it.name || parsedAddr || rawQ,
+                    address: parsedAddr || it.display_name || rawQ,
+                    lat: parseFloat(it.lat).toFixed(6),
+                    lng: parseFloat(it.lon).toFixed(6)
+                };
+            });
+            statusEl.textContent = `找到 ${hoCandidatesCache[kind].length} 筆結果，點選「填入」帶入下方欄位：`;
+            renderHomeOfficeCandidates(kind);
+        } catch (err) {
+            statusEl.textContent = '❌ 搜尋失敗，請檢查網路或改貼座標。';
+        } finally {
+            btnEl.disabled = false;
+        }
+    }
+
+    function openSavedRecordsPickerForHO(kind) {
+        const isHome = kind === 'home';
+        const statusEl = document.getElementById(isHome ? 'homeSearchStatus' : 'officeSearchStatus');
+        const resEl = document.getElementById(isHome ? 'homeSearchResults' : 'officeSearchResults');
+        const validItems = state.locations.filter(x => hasValidCoords(x.lat, x.lng) || (x.address && !x.address.startsWith('（'))).slice(0, 15);
+        statusEl.style.display = 'block';
+        if (!validItems.length) {
+            statusEl.textContent = '目前尚無可帶入的歷史紀錄。';
+            resEl.classList.remove('show');
+            return;
+        }
+        hoCandidatesCache[kind] = validItems.map(x => ({
+            name: x.note || (isHome ? '家裡' : '公司'),
+            address: x.address && !x.address.startsWith('（') ? x.address : '',
+            lat: hasValidCoords(x.lat, x.lng) ? x.lat : '',
+            lng: hasValidCoords(x.lat, x.lng) ? x.lng : ''
+        }));
+        statusEl.textContent = `📋 從最近紀錄帶入（共 ${hoCandidatesCache[kind].length} 筆可選）：`;
+        renderHomeOfficeCandidates(kind);
+    }
+
+    function renderHomeOfficeCandidates(kind) {
+        const resEl = document.getElementById(kind === 'home' ? 'homeSearchResults' : 'officeSearchResults');
+        const list = hoCandidatesCache[kind] || [];
+        resEl.innerHTML = list.map((c, idx) => `
+            <div class="ho-cand">
+                <div class="ho-cand-info">
+                    <div class="ho-cand-name">${esc(c.name)}</div>
+                    <div class="ho-cand-addr">${esc(c.address || `${c.lat}, ${c.lng}`)}</div>
+                </div>
+                <button type="button" class="btn-success btn-xs" data-ho-pick="${idx}">✓ 填入</button>
+            </div>
+        `).join('');
+        resEl.classList.add('show');
+    }
+
+    function applyHomeOfficeCandidate(kind, idx) {
+        const cand = (hoCandidatesCache[kind] || [])[idx];
+        if (!cand) return;
+        const p = kind === 'home' ? 'home' : 'office';
+        const labelEl = document.getElementById(`${p}LabelInput`);
+        if (!labelEl.value.trim()) labelEl.value = kind === 'home' ? '家裡' : '公司';
+        document.getElementById(`${p}AddressInput`).value = cand.address || '';
+        document.getElementById(`${p}LatInput`).value = cand.lat || '';
+        document.getElementById(`${p}LngInput`).value = cand.lng || '';
+        document.getElementById(`${p}SearchResults`).classList.remove('show');
+        document.getElementById(`${p}SearchStatus`).textContent = `✅ 已填入「${cand.name}」，請按下方「儲存家裡／公司設定」生效。`;
+    }
+
     function openHomeOfficeModal() {
         const h = state.homeOffice.home || {};
         const o = state.homeOffice.office || {};
@@ -2557,6 +2701,13 @@
         document.getElementById('officeLatInput').value = o.lat || '';
         document.getElementById('officeLngInput').value = o.lng || '';
         document.getElementById('deleteOfficeBtn').disabled = !state.homeOffice.office;
+
+        ['home', 'office'].forEach(k => {
+            document.getElementById(`${k}SearchInput`).value = '';
+            document.getElementById(`${k}SearchStatus`).style.display = 'none';
+            document.getElementById(`${k}SearchResults`).innerHTML = '';
+            document.getElementById(`${k}SearchResults`).classList.remove('show');
+        });
 
         homeOfficeModal.classList.add('show');
     }
@@ -2613,8 +2764,8 @@
         if (hRes.invalid) { showToast('⚠️ 「家裡」座標格式不正確'); return; }
         if (oRes.invalid) { showToast('⚠️ 「公司」座標格式不正確'); return; }
 
-        if (!hRes.empty) state.homeOffice.home = hRes.spot;
-        if (!oRes.empty) state.homeOffice.office = oRes.spot;
+        state.homeOffice.home = hRes.empty ? null : hRes.spot;
+        state.homeOffice.office = oRes.empty ? null : oRes.spot;
         persistHomeOfficeData();
         syncHomeOfficeNavButtons();
         homeOfficeModal.classList.remove('show');
@@ -2900,7 +3051,7 @@
             const { items: rankedItems, strictMatched } = filterAndRankPlaceCandidates(rawItems, targetFilterCity, state.currentRefCoords);
             if (targetFilterCity && !strictMatched) expandedToAllTw = true;
 
-            const strippedMatched = matchedVariant.replace(new RegExp(`^${activeCity}\s*`), '').trim();
+            const strippedMatched = matchedVariant.replace(new RegExp(`^${activeCity}\\s*`), '').trim();
             const usedSlim = strippedMatched !== rawQ;
 
             state.lastSearchCandidates = rankedItems.map(m => {
@@ -4003,22 +4154,36 @@
         reader.readAsText(file);
     }
 
+    function buildFullBackupPayload() {
+        return {
+            version: '3.2.0',
+            exportedAt: Date.now(),
+            locations: state.locations,
+            homeOffice: state.homeOffice,
+            customTags: state.customTags,
+            tagStyles: state.tagStyles,
+            trips: state.trips
+        };
+    }
+
     function exportJSON() {
-        if (!state.locations.length) {
+        const hasFixed = !!(state.homeOffice.home || state.homeOffice.office);
+        if (!state.locations.length && !hasFixed) {
             exportStatusMsg.textContent = '⚠️ 目前共有 0 筆紀錄可備份。';
             return;
         }
         const fname = `NticeLoc_${exportStampStr()}_${state.locations.length}items.json`;
-        deliverExportFile(JSON.stringify(state.locations, null, 2), fname, 'application/json');
+        deliverExportFile(JSON.stringify(buildFullBackupPayload(), null, 2), fname, 'application/json');
         markBackedUp();
     }
 
     function copyJSONText() {
-        if (!state.locations.length) {
+        const hasFixed = !!(state.homeOffice.home || state.homeOffice.office);
+        if (!state.locations.length && !hasFixed) {
             exportStatusMsg.textContent = '⚠️ 目前共有 0 筆紀錄可複製。';
             return;
         }
-        copyTextSafe(JSON.stringify(state.locations), `已複製全部 ${state.locations.length} 筆備份文字`);
+        copyTextSafe(JSON.stringify(buildFullBackupPayload()), `已複製全部 ${state.locations.length} 筆備份文字（含家/公司與自訂分類）`);
         markBackedUp();
     }
 
@@ -4096,8 +4261,32 @@
 
     function applyImportedJsonString(jsonStr) {
         try {
-            const parsed = normalizeRecords(JSON.parse(jsonStr.replace(/^\uFEFF/, '')));
-            if (!parsed.length) throw new Error('空資料');
+            const rawObj = JSON.parse(jsonStr.replace(/^\uFEFF/, ''));
+            const isWrapped = rawObj && typeof rawObj === 'object' && !Array.isArray(rawObj) && Array.isArray(rawObj.locations);
+            const parsed = normalizeRecords(isWrapped ? rawObj.locations : rawObj);
+            if (isWrapped) {
+                if (rawObj.homeOffice && typeof rawObj.homeOffice === 'object') {
+                    if (rawObj.homeOffice.home && !state.homeOffice.home) state.homeOffice.home = rawObj.homeOffice.home;
+                    if (rawObj.homeOffice.office && !state.homeOffice.office) state.homeOffice.office = rawObj.homeOffice.office;
+                    persistHomeOfficeData();
+                }
+                if (Array.isArray(rawObj.customTags)) {
+                    rawObj.customTags.forEach(t => {
+                        const clean = String(t || '').trim();
+                        if (clean && !BASE_TAGS.includes(clean) && !state.customTags.includes(clean)) state.customTags.push(clean);
+                    });
+                    persistCustomTags();
+                }
+                if (rawObj.tagStyles && typeof rawObj.tagStyles === 'object') {
+                    Object.assign(state.tagStyles, rawObj.tagStyles);
+                    persistTagStyles();
+                }
+                if (rawObj.trips && Array.isArray(rawObj.trips.list)) {
+                    rawObj.trips.list.forEach(tr => { if (tr && !state.trips.list.includes(tr)) state.trips.list.push(tr); });
+                    persistTripsData();
+                }
+            }
+            if (!parsed.length && !(isWrapped && (state.homeOffice.home || state.homeOffice.office))) throw new Error('空資料');
             adoptImportedTags(parsed);
             saveAutoSnapshot('匯入備份前');
             const snap = snapshotForUndo();
@@ -4439,6 +4628,20 @@
         homeOfficeModal.addEventListener('click', e => { if (e.target === homeOfficeModal) homeOfficeModal.classList.remove('show'); });
         document.getElementById('locateHomeBtn').addEventListener('click', () => fillSpotFromCurrentLocation('home'));
         document.getElementById('locateOfficeBtn').addEventListener('click', () => fillSpotFromCurrentLocation('office'));
+        document.getElementById('pickSavedHomeBtn').addEventListener('click', () => openSavedRecordsPickerForHO('home'));
+        document.getElementById('pickSavedOfficeBtn').addEventListener('click', () => openSavedRecordsPickerForHO('office'));
+        document.getElementById('homeSearchBtn').addEventListener('click', () => searchHomeOfficeCandidates('home'));
+        document.getElementById('officeSearchBtn').addEventListener('click', () => searchHomeOfficeCandidates('office'));
+        document.getElementById('homeSearchInput').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); searchHomeOfficeCandidates('home'); } });
+        document.getElementById('officeSearchInput').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); searchHomeOfficeCandidates('office'); } });
+        document.getElementById('homeSearchResults').addEventListener('click', e => {
+            const btn = e.target.closest('[data-ho-pick]');
+            if (btn) applyHomeOfficeCandidate('home', parseInt(btn.getAttribute('data-ho-pick'), 10));
+        });
+        document.getElementById('officeSearchResults').addEventListener('click', e => {
+            const btn = e.target.closest('[data-ho-pick]');
+            if (btn) applyHomeOfficeCandidate('office', parseInt(btn.getAttribute('data-ho-pick'), 10));
+        });
         document.getElementById('deleteHomeBtn').addEventListener('click', () => deleteFixedSpot('home'));
         document.getElementById('deleteOfficeBtn').addEventListener('click', () => deleteFixedSpot('office'));
         document.getElementById('saveHomeOfficeBtn').addEventListener('click', saveHomeOfficeModal);
@@ -4534,6 +4737,7 @@
             if (routeOrderModal.classList.contains('show')) { routeOrderModal.classList.remove('show'); return; }
             if (tagStyleModal.classList.contains('show')) { tagStyleModal.classList.remove('show'); return; }
             if (dupModal.classList.contains('show')) { dupModal.classList.remove('show'); return; }
+            if (homeOfficeModal.classList.contains('show')) { homeOfficeModal.classList.remove('show'); return; }
             if (toolsModal.classList.contains('show')) { toolsModal.classList.remove('show'); return; }
             if (state.selectMode) setSelectMode(false);
         });
