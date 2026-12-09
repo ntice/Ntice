@@ -53,7 +53,7 @@
         .clear-search-btn { position: absolute; right: 6px; background: #e2e8f0; color: #475569; border-radius: 50%; width: 20px; height: 20px; padding: 0; font-size: 0.72rem; line-height: 20px; text-align: center; display: none; }
         .clear-search-btn.show { display: inline-block; }
 
-        input[type="text"], input[type="number"], select, textarea {
+        input[type="text"], input[type="number"], input[type="date"], select, textarea {
             padding: 8px 9px;
             border: 1px solid var(--border);
             border-radius: 8px;
@@ -64,7 +64,7 @@
             color: var(--text);
         }
         @media (min-width: 600px) {
-            input[type="text"], input[type="number"], select, textarea { font-size: 0.85rem; padding: 7px 9px; }
+            input[type="text"], input[type="number"], input[type="date"], select, textarea { font-size: 0.85rem; padding: 7px 9px; }
         }
 
         button {
@@ -98,6 +98,7 @@
         .btn-danger-solid { background: var(--danger); color: #fff; }
         .btn-outline { background: #f8fafc; border: 1px solid var(--border); color: var(--text); }
         .btn-xs { padding: 4px 8px; font-size: 0.74rem; border-radius: 6px; }
+        .btn-xs.active-toggle { background: #dbeafe; border-color: #93c5fd; color: #1d4ed8; }
 
         .scroll-bar { display: flex; flex-wrap: nowrap; overflow-x: auto; gap: 5px; margin-bottom: 6px; padding-bottom: 2px; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
         .scroll-bar::-webkit-scrollbar { display: none; }
@@ -130,9 +131,37 @@
         .export-fallback a.fb-link { text-decoration: none; background: var(--primary); color: #fff; padding: 6px 10px; border-radius: 6px; font-size: 0.78rem; font-weight: 600; }
         .export-fallback textarea { font-family: monospace; font-size: 0.72rem; }
 
+        /* 迷你月曆與日期分組 */
+        .mini-cal-wrap { display: none; margin-top: 6px; padding-top: 8px; border-top: 1px dashed var(--border); }
+        .mini-cal-wrap.show { display: block; }
+        .cal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; gap: 6px; }
+        .cal-month-title { font-size: 0.84rem; font-weight: 700; color: #0f172a; }
+        .cal-weekdays { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; text-align: center; font-size: 0.7rem; color: var(--muted); font-weight: 700; margin-bottom: 3px; }
+        .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; }
+        .cal-day-btn { position: relative; border: 1px solid transparent; background: #f8fafc; color: var(--text); border-radius: 8px; padding: 5px 2px 7px; font-size: 0.78rem; font-weight: 600; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 38px; }
+        .cal-day-btn.is-other-month { color: #cbd5e1; background: transparent; }
+        .cal-day-btn.is-today { border-color: #93c5fd; font-weight: 800; }
+        .cal-day-btn.has-items { background: #eff6ff; color: #1e3a8a; }
+        .cal-day-btn.is-selected { background: var(--primary) !important; color: #fff !important; border-color: var(--primary) !important; }
+        .cal-dot-row { display: flex; align-items: center; gap: 2px; height: 8px; margin-top: 1px; }
+        .cal-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--primary); }
+        .cal-day-btn.is-selected .cal-dot { background: #fff; }
+        .cal-cnt { font-size: 0.62rem; line-height: 1; font-weight: 700; opacity: 0.85; }
+
+        .active-date-chip { display: inline-flex; align-items: center; gap: 4px; background: #dbeafe; color: #1e40af; border: 1px solid #93c5fd; border-radius: 999px; padding: 2px 8px; font-size: 0.72rem; font-weight: 700; cursor: pointer; }
+
+        .day-group-block { border: 1px solid var(--border); border-radius: 10px; padding: 9px 10px; margin-bottom: 10px; background: #fff; }
+        .day-group-block:last-child { margin-bottom: 0; }
+        .day-group-head { display: flex; justify-content: space-between; align-items: center; gap: 6px; padding-bottom: 6px; margin-bottom: 4px; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+        .day-group-title { font-size: 0.86rem; font-weight: 800; color: #0f172a; }
+        .day-group-sub { font-size: 0.72rem; color: var(--muted); font-weight: 600; }
+
+        .todo-chk { width: 18px; height: 18px; margin: 0 2px 0 0; cursor: pointer; accent-color: var(--success); flex-shrink: 0; }
         .record-item { border-bottom: 1px solid var(--border); padding: 7px 0; display: flex; flex-direction: column; gap: 2px; }
         .record-item:first-child { padding-top: 2px; }
         .record-item:last-child { border-bottom: none; padding-bottom: 2px; }
+        .record-item.is-done .record-title { text-decoration: line-through; color: #94a3b8; }
+        .record-item.is-done { opacity: 0.72; }
         .record-item.is-archived { opacity: 0.82; background: #f8fafc; padding: 7px; border-radius: 8px; margin-bottom: 4px; }
         .record-top { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; }
         .record-title-wrap { display: flex; align-items: center; gap: 4px; min-width: 0; flex-wrap: wrap; }
@@ -140,6 +169,7 @@
         .pill { font-size: 0.68rem; padding: 1px 6px; border-radius: 5px; font-weight: 600; flex-shrink: 0; display: inline-flex; align-items: center; gap: 2px; }
         .pill-clickable { cursor: pointer; }
         .trip-pill { background: #ede9fe; color: #5b21b6; }
+        .date-pill { background: #f1f5f9; color: #475569; }
         .pin-pill { background: #fef3c7; color: #b45309; font-weight: 700; }
         .arch-pill { background: #e2e8f0; color: #475569; }
         .park-pill { background: #dcfce7; color: #166534; }
@@ -282,6 +312,11 @@
             <div id="customTagBox" class="input-row" style="display: none;">
                 <input type="text" id="customTagInput" placeholder="輸入新分類（例：美食、飯店、露營）" maxlength="16">
             </div>
+            <div class="input-row">
+                <span class="trip-label">📅 行程日期</span>
+                <input type="date" id="planDateInput" aria-label="行程日期" style="flex:1;">
+                <button type="button" id="setPlanTodayBtn" class="btn-outline btn-xs">今天</button>
+            </div>
             <div class="scroll-bar" id="quickPresetBar">
                 <button type="button" class="preset-chip" data-preset="飯店" data-tag="飯店">🏨 飯店</button>
                 <button type="button" class="preset-chip" data-preset="住家" data-tag="日常">住家</button>
@@ -362,13 +397,36 @@
                 </select>
             </div>
             <div class="scroll-bar" id="tagChips" style="margin-bottom: 6px;"></div>
-            <div class="input-row" style="justify-content: space-between; margin-bottom: 0;">
-                <span id="filterCount" style="font-size: 0.75rem; color: var(--muted);">顯示 0 筆</span>
-                <div style="display: flex; gap: 5px;">
-                    <button id="openRadiusModalBtn" class="btn-outline btn-xs" type="button">📏 附近半徑</button>
+            <div class="input-row" style="justify-content: space-between; margin-bottom: 0; flex-wrap: wrap; gap: 5px;">
+                <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                    <span id="filterCount" style="font-size: 0.75rem; color: var(--muted);">顯示 0 筆</span>
+                    <span id="activeDateChip" class="active-date-chip" style="display:none;" title="點此取消日期篩選"></span>
+                </div>
+                <div style="display: flex; gap: 4px; flex-wrap: wrap;">
+                    <button id="toggleMiniCalBtn" class="btn-outline btn-xs" type="button">📅 月曆</button>
+                    <button id="toggleGroupModeBtn" class="btn-outline btn-xs" type="button">🗂️ 日期分組</button>
+                    <button id="openRadiusModalBtn" class="btn-outline btn-xs" type="button">📏 半徑</button>
                     <button id="selectModeBtn" class="btn-outline btn-xs" type="button">☑️ 選取</button>
                 </div>
             </div>
+
+            <!-- 可收合迷你月曆 -->
+            <div id="miniCalWrap" class="mini-cal-wrap">
+                <div class="cal-header">
+                    <button type="button" id="prevMonthBtn" class="btn-outline btn-xs">◀ 上月</button>
+                    <div style="display:flex; align-items:center; gap:6px;">
+                        <span id="calMonthTitle" class="cal-month-title"></span>
+                        <button type="button" id="jumpCalTodayBtn" class="btn-outline btn-xs">本月</button>
+                    </div>
+                    <button type="button" id="nextMonthBtn" class="btn-outline btn-xs">下月 ▶</button>
+                </div>
+                <div class="cal-weekdays">
+                    <div>日</div><div>一</div><div>二</div><div>三</div><div>四</div><div>五</div><div>六</div>
+                </div>
+                <div id="calGrid" class="cal-grid"></div>
+                <div class="help-text">點選有亮點的日期可篩選當日地點；再點一次或點上方日期標籤可顯示全部。</div>
+            </div>
+
             <div id="radiusBarWrap" class="collapsible-panel">
                 <div class="scroll-bar" id="radiusChips" style="margin-bottom: 0;">
                     <button type="button" class="radius-chip active" data-radius="0">半徑：不限</button>
@@ -505,8 +563,9 @@
                 <input type="text" id="manualTag" list="tagSuggestions" value="想去" placeholder="分類">
                 <datalist id="tagSuggestions"></datalist>
             </div>
-            <div class="input-row">
+            <div class="grid-2">
                 <input type="text" id="manualTrip" list="tripSuggestions" placeholder="團名／行程（選填）">
+                <input type="date" id="manualDate" aria-label="補登行程日期">
                 <datalist id="tripSuggestions"></datalist>
             </div>
             <div class="input-row">
@@ -578,9 +637,15 @@
                 <input type="text" id="editTag" list="tagSuggestions" maxlength="16">
             </div>
         </div>
-        <div class="field-box">
-            <label class="field-label" for="editTrip">團名／行程（留空表示不歸屬特定團）</label>
-            <input type="text" id="editTrip" list="tripSuggestions" maxlength="30">
+        <div class="grid-2">
+            <div class="field-box" style="margin-bottom:0;">
+                <label class="field-label" for="editTrip">團名／行程（選填）</label>
+                <input type="text" id="editTrip" list="tripSuggestions" maxlength="30">
+            </div>
+            <div class="field-box" style="margin-bottom:0;">
+                <label class="field-label" for="editPlanDate">行程日期</label>
+                <input type="date" id="editPlanDate">
+            </div>
         </div>
         <div class="field-box">
             <label class="field-label" for="editAddress">地址</label>
@@ -610,6 +675,9 @@
             <button id="editRelocateBtn" class="btn-outline btn-xs" style="width:100%;" type="button">🎯 重新定位並更新座標與地址</button>
         </div>
         <div class="field-box" style="display:flex; gap:14px; flex-wrap:wrap; margin-top:4px;">
+            <label style="font-size: 0.78rem; display: flex; align-items: center; gap: 5px; cursor: pointer;">
+                <input type="checkbox" id="editDoneChk"> 已完成／已跑點
+            </label>
             <label style="font-size: 0.78rem; display: flex; align-items: center; gap: 5px; cursor: pointer;">
                 <input type="checkbox" id="resetParkTimerChk"> 停車計時重設
             </label>
@@ -708,6 +776,7 @@
         '工作': { icon: '🏢', bg: '#ccfbf1', fg: '#0f766e' }
     };
 
+    const nowInit = new Date();
     const state = {
         locations: [],
         tagStyles: loadTagStyles(),
@@ -716,6 +785,11 @@
         sortMode: 'new',
         activeTag: 'ALL',
         filterTrip: 'ALL',
+        filterDate: '',
+        groupByDate: false,
+        calOpen: false,
+        calYear: nowInit.getFullYear(),
+        calMonth: nowInit.getMonth(), // 0-11
         radiusMetersFilter: 0,
         pageLimit: 30,
         selectedIds: new Set(),
@@ -759,6 +833,8 @@
     const archiveTripBtn = document.getElementById('archiveTripBtn');
     const newTripBox = document.getElementById('newTripBox');
     const newTripInput = document.getElementById('newTripInput');
+    const planDateInput = document.getElementById('planDateInput');
+    const manualDateInput = document.getElementById('manualDate');
     const tagInput = document.getElementById('tagInput');
     const customTagBox = document.getElementById('customTagBox');
     const customTagInput = document.getElementById('customTagInput');
@@ -774,6 +850,12 @@
     const clearSearchBtn = document.getElementById('clearSearchBtn');
     const sortSelect = document.getElementById('sortSelect');
     const tagChips = document.getElementById('tagChips');
+    const activeDateChip = document.getElementById('activeDateChip');
+    const toggleMiniCalBtn = document.getElementById('toggleMiniCalBtn');
+    const toggleGroupModeBtn = document.getElementById('toggleGroupModeBtn');
+    const miniCalWrap = document.getElementById('miniCalWrap');
+    const calMonthTitle = document.getElementById('calMonthTitle');
+    const calGrid = document.getElementById('calGrid');
     const radiusChips = document.getElementById('radiusChips');
     const radiusBarWrap = document.getElementById('radiusBarWrap');
     const loadMoreBox = document.getElementById('loadMoreBox');
@@ -799,6 +881,45 @@
     const fbTitle = document.getElementById('fbTitle');
     const fbText = document.getElementById('fbText');
 
+    // 初始化預設日期為今天
+    function getTodayDateKey() {
+        const d = new Date();
+        const pad = n => String(n).padStart(2, '0');
+        return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+    }
+    planDateInput.value = getTodayDateKey();
+    manualDateInput.value = getTodayDateKey();
+    document.getElementById('setPlanTodayBtn').addEventListener('click', () => {
+        planDateInput.value = getTodayDateKey();
+        showToast('已設為今天');
+    });
+
+    // 標準化任何日期字串為 YYYY-MM-DD（防 CSV/手動輸入格式差異）
+    function normalizeDateKey(raw) {
+        if (!raw) return '';
+        const m = String(raw).match(/(\d{4})[\/\-年](\d{1,2})[\/\-月](\d{1,2})/);
+        if (!m) return '';
+        const y = parseInt(m[1], 10);
+        const mo = parseInt(m[2], 10);
+        const day = parseInt(m[3], 10);
+        if (mo < 1 || mo > 12 || day < 1 || day > 31) return '';
+        return `${y}-${String(mo).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+    }
+
+    function getRecordDateKey(item) {
+        return normalizeDateKey(item.planDate) || normalizeDateKey(item.timestamp) || getTodayDateKey();
+    }
+
+    function formatDateWithWeekday(dateKey) {
+        const key = normalizeDateKey(dateKey);
+        if (!key) return dateKey || '';
+        const [y, m, d] = key.split('-').map(n => parseInt(n, 10));
+        const dt = new Date(y, m - 1, d);
+        const weekdays = ['日', '一', '二', '三', '四', '五', '六'];
+        const w = Number.isNaN(dt.getTime()) ? '' : `（週${weekdays[dt.getDay()]}）`;
+        return `${key.replace(/-/g, '/')}${w}`;
+    }
+
     setInterval(() => {
         if (state.locations.some(x => !x.archived && x.tag === '停車' && x.parkStartMs && x.parkMins > 0)) {
             renderRecentList();
@@ -822,7 +943,6 @@
         try { localStorage.setItem(TRIPS_KEY, JSON.stringify(state.trips)); } catch (e) {}
     }
 
-    // 移除已無任何紀錄點使用的團名
     function pruneUnusedTrips() {
         const activeTripNames = new Set(
             state.locations.map(x => String(x.tripName || '').trim()).filter(Boolean)
@@ -836,7 +956,6 @@
         if (changed) persistTripsData();
     }
 
-    // 篩選與建議用：只取有紀錄點使用的團名（加上剛建好但尚無紀錄點的 current 團名）
     function getActiveTripNames() {
         const set = new Set();
         state.locations.forEach(x => { if (x.tripName) set.add(x.tripName); });
@@ -895,10 +1014,20 @@
     document.getElementById('confirmNewTripBtn').addEventListener('click', applyNewTripName);
     newTripInput.addEventListener('keydown', e => { if (e.key === 'Enter') applyNewTripName(); });
 
+    // 切換團名時清除舊日期鎖定，並自動跳轉到該團最新一筆的月份
     filterTripSelect.addEventListener('change', () => {
         state.filterTrip = filterTripSelect.value;
+        state.filterDate = '';
         state.pageLimit = PAGE_SIZE;
         state.selectedIds.clear();
+        if (state.filterTrip !== 'ALL' && state.filterTrip !== '__NONE__') {
+            const matchItem = state.locations.find(x => x.tripName === state.filterTrip);
+            if (matchItem) {
+                const dk = getRecordDateKey(matchItem);
+                const [y, m] = dk.split('-').map(n => parseInt(n, 10));
+                if (y && m) { state.calYear = y; state.calMonth = m - 1; }
+            }
+        }
         syncTripSelectors();
         renderMainList();
     });
@@ -921,6 +1050,146 @@
         refreshViews();
         offerUndo(`🏁 已收起「${trip}」${targets.length} 個地點`, snap);
     });
+
+    // ---------- 迷你月曆與日期分組 ----------
+    function getScopeItemsForCalendar() {
+        const wantArchived = state.activeTag === 'ARCHIVED';
+        return state.locations.filter(item => {
+            if (!!item.archived !== wantArchived) return false;
+            if (state.filterTrip === '__NONE__' && item.tripName) return false;
+            if (state.filterTrip !== 'ALL' && state.filterTrip !== '__NONE__' && item.tripName !== state.filterTrip) return false;
+            return true;
+        });
+    }
+
+    function renderMiniCalendar() {
+        miniCalWrap.classList.toggle('show', state.calOpen);
+        toggleMiniCalBtn.classList.toggle('active-toggle', state.calOpen);
+        if (!state.calOpen) return;
+
+        const year = state.calYear;
+        const month = state.calMonth;
+        calMonthTitle.textContent = `${year} 年 ${month + 1} 月`;
+
+        const scopeItems = getScopeItemsForCalendar();
+        const countsByDate = new Map();
+        scopeItems.forEach(it => {
+            const dk = getRecordDateKey(it);
+            countsByDate.set(dk, (countsByDate.get(dk) || 0) + 1);
+        });
+
+        const firstDayOfMonth = new Date(year, month, 1);
+        const startWeekday = firstDayOfMonth.getDay(); // 0=日
+        const daysInMonth = new Date(year, month + 1, 0).getDate();
+        const daysInPrevMonth = new Date(year, month, 0).getDate();
+        const todayKey = getTodayDateKey();
+        const pad = n => String(n).padStart(2, '0');
+
+        const cells = [];
+        // 前月補位
+        for (let i = startWeekday - 1; i >= 0; i--) {
+            const dNum = daysInPrevMonth - i;
+            const prevDate = new Date(year, month - 1, dNum);
+            const key = `${prevDate.getFullYear()}-${pad(prevDate.getMonth() + 1)}-${pad(prevDate.getDate())}`;
+            cells.push({ day: dNum, key, other: true, cnt: countsByDate.get(key) || 0 });
+        }
+        // 本月日期
+        for (let d = 1; d <= daysInMonth; d++) {
+            const key = `${year}-${pad(month + 1)}-${pad(d)}`;
+            cells.push({ day: d, key, other: false, cnt: countsByDate.get(key) || 0 });
+        }
+        // 下月補滿 7 的倍數
+        while (cells.length % 7 !== 0) {
+            const idx = cells.length - (startWeekday + daysInMonth) + 1;
+            const nextDate = new Date(year, month + 1, idx);
+            const key = `${nextDate.getFullYear()}-${pad(nextDate.getMonth() + 1)}-${pad(nextDate.getDate())}`;
+            cells.push({ day: idx, key, other: true, cnt: countsByDate.get(key) || 0 });
+        }
+
+        calGrid.innerHTML = cells.map(c => {
+            const cls = ['cal-day-btn'];
+            if (c.other) cls.push('is-other-month');
+            if (c.key === todayKey) cls.push('is-today');
+            if (c.cnt > 0) cls.push('has-items');
+            if (state.filterDate === c.key) cls.push('is-selected');
+            const dotHtml = c.cnt > 0
+                ? `<div class="cal-dot-row"><span class="cal-dot"></span><span class="cal-cnt">${c.cnt}</span></div>`
+                : `<div class="cal-dot-row"></div>`;
+            return `<button type="button" class="${cls.join(' ')}" data-cal-date="${c.key}"><span>${c.day}</span>${dotHtml}</button>`;
+        }).join('');
+    }
+
+    toggleMiniCalBtn.addEventListener('click', () => {
+        state.calOpen = !state.calOpen;
+        renderMiniCalendar();
+    });
+
+    toggleGroupModeBtn.addEventListener('click', () => {
+        state.groupByDate = !state.groupByDate;
+        toggleGroupModeBtn.classList.toggle('active-toggle', state.groupByDate);
+        state.pageLimit = PAGE_SIZE;
+        renderMainList();
+    });
+
+    document.getElementById('prevMonthBtn').addEventListener('click', () => {
+        state.calMonth--;
+        if (state.calMonth < 0) { state.calMonth = 11; state.calYear--; }
+        renderMiniCalendar();
+    });
+
+    document.getElementById('nextMonthBtn').addEventListener('click', () => {
+        state.calMonth++;
+        if (state.calMonth > 11) { state.calMonth = 0; state.calYear++; }
+        renderMiniCalendar();
+    });
+
+    document.getElementById('jumpCalTodayBtn').addEventListener('click', () => {
+        const d = new Date();
+        state.calYear = d.getFullYear();
+        state.calMonth = d.getMonth();
+        renderMiniCalendar();
+    });
+
+    calGrid.addEventListener('click', e => {
+        const btn = e.target.closest('[data-cal-date]');
+        if (!btn) return;
+        const dk = btn.getAttribute('data-cal-date');
+        if (!dk) return;
+        if (state.filterDate === dk) {
+            state.filterDate = '';
+            showToast('已顯示全部日期');
+        } else {
+            state.filterDate = dk;
+            const [y, m] = dk.split('-').map(n => parseInt(n, 10));
+            if (y && m) { state.calYear = y; state.calMonth = m - 1; }
+            showToast(`📅 篩選日期：${formatDateWithWeekday(dk)}`);
+        }
+        state.pageLimit = PAGE_SIZE;
+        state.selectedIds.clear();
+        renderMainList();
+    });
+
+    activeDateChip.addEventListener('click', () => {
+        state.filterDate = '';
+        state.pageLimit = PAGE_SIZE;
+        state.selectedIds.clear();
+        renderMainList();
+        showToast('已清除日期篩選');
+    });
+
+    function copyDayItineraryText(dateKey, dayEntries) {
+        const lines = dayEntries.map(({ item }, idx) => {
+            const doneMark = item.done ? '✅ ' : '';
+            const slot = item.parkSlot ? `（${item.parkSlot}）` : '';
+            const addr = item.address && !item.address.startsWith('（') ? ` - ${item.address}` : '';
+            return `${idx + 1}. ${doneMark}[${item.tag || '日常'}] ${item.note}${slot}${addr}`;
+        });
+        const tripPrefix = (state.filterTrip && state.filterTrip !== 'ALL' && state.filterTrip !== '__NONE__')
+            ? `🧳 ${state.filterTrip}\n`
+            : '';
+        const text = `📅 ${formatDateWithWeekday(dateKey)} 行程紀錄（${dayEntries.length} 站）\n${tripPrefix}${lines.join('\n')}`;
+        copyTextSafe(text, `已複製 ${dateKey} 行程表`);
+    }
 
     // ---------- 一鍵回飯店 ----------
     function findHotelRecord() {
@@ -999,6 +1268,7 @@
     document.getElementById('jumpBackToListFromMapBtn').addEventListener('click', () => switchMainPage('page-list'));
 
     document.getElementById('openToolsBtn').addEventListener('click', () => {
+        if (!manualDateInput.value) manualDateInput.value = planDateInput.value || getTodayDateKey();
         syncTripSelectors();
         updateBackupUI();
         updateSnapshotUI();
@@ -1043,6 +1313,7 @@
         ['parseInput', 'manualNote', 'manualTrip', 'manualAddress', 'manualLat', 'manualLng', 'manualSlot'].forEach(id => {
             document.getElementById(id).value = '';
         });
+        manualDateInput.value = getTodayDateKey();
         document.getElementById('manualStatus').textContent = '已清空補登欄位';
     });
 
@@ -1390,6 +1661,8 @@
             note: cand.name,
             tag: '想去',
             tripName: state.trips.current || '',
+            planDate: normalizeDateKey(planDateInput.value) || getTodayDateKey(),
+            done: false,
             pinned: false,
             archived: false,
             parkSlot: '',
@@ -1516,6 +1789,26 @@
     ['recentList', 'recordList'].forEach(listId => {
         const el = document.getElementById(listId);
         el.addEventListener('click', e => {
+            const copyDayBtn = e.target.closest('[data-copy-day]');
+            if (copyDayBtn) {
+                const dk = copyDayBtn.getAttribute('data-copy-day');
+                const dayList = (state._lastGroupedMap && state._lastGroupedMap.get(dk)) || [];
+                copyDayItineraryText(dk, dayList);
+                return;
+            }
+            const datePill = e.target.closest('[data-filter-date]');
+            if (datePill) {
+                const dk = datePill.getAttribute('data-filter-date');
+                if (dk) {
+                    state.filterDate = (state.filterDate === dk) ? '' : dk;
+                    const [y, m] = dk.split('-').map(n => parseInt(n, 10));
+                    if (y && m) { state.calYear = y; state.calMonth = m - 1; }
+                    state.pageLimit = PAGE_SIZE;
+                    switchMainPage('page-list');
+                    showToast(state.filterDate ? `📅 已篩選 ${dk}` : '已取消日期篩選');
+                }
+                return;
+            }
             const addrEl = e.target.closest('.record-address');
             if (addrEl) {
                 const addrText = addrEl.textContent.trim();
@@ -1539,6 +1832,17 @@
             if (id && action === 'more') openActionSheet(id);
         });
         el.addEventListener('change', e => {
+            if (e.target.classList.contains('todo-chk')) {
+                const id = e.target.getAttribute('data-id');
+                const item = state.locations.find(x => x.id === id);
+                if (item) {
+                    item.done = e.target.checked;
+                    saveData({ trackChange: false });
+                    refreshViews();
+                    showToast(item.done ? `✅ 已標記完成「${item.note}」` : `↩️ 取消完成「${item.note}」`);
+                }
+                return;
+            }
             if (e.target.classList.contains('route-chk')) {
                 const id = e.target.getAttribute('data-id');
                 if (e.target.checked) state.selectedIds.add(id);
@@ -1671,11 +1975,15 @@
             let id = String(x.id || '');
             if (!id || seen.has(id)) id = newId();
             seen.add(id);
+            const ts = String(x.timestamp == null ? nowTimeStr() : x.timestamp);
+            const pDate = normalizeDateKey(x.planDate) || normalizeDateKey(ts) || getTodayDateKey();
             out.push({
                 id,
                 note: String(x.note == null ? '' : x.note).trim() || '未命名地點',
                 tag: String(x.tag || '日常').trim() || '日常',
                 tripName: String(x.tripName == null ? '' : x.tripName).trim(),
+                planDate: pDate,
+                done: !!x.done,
                 pinned: !!x.pinned,
                 archived: !!x.archived,
                 parkSlot: String(x.parkSlot == null ? '' : x.parkSlot),
@@ -1685,7 +1993,7 @@
                 lat: String(x.lat == null ? '0.000000' : x.lat),
                 lng: String(x.lng == null ? '0.000000' : x.lng),
                 accuracy: Number(x.accuracy) || 0,
-                timestamp: String(x.timestamp == null ? nowTimeStr() : x.timestamp)
+                timestamp: ts
             });
         });
         return out;
@@ -1849,7 +2157,7 @@
             <div class="sheet-title">${esc(item.note)}</div>
             <div class="sheet-sub">${valid ? esc(item.lat) + ', ' + esc(item.lng) : '無座標'}</div>
             <button class="sheet-item" type="button" data-sheet="board">🔍 大字顯示給司機／路人看</button>
-            <button class="sheet-item" type="button" data-sheet="edit">✏️ 編輯內容、分類與團名</button>
+            <button class="sheet-item" type="button" data-sheet="edit">✏️ 編輯內容、日期、分類與團名</button>
             <button class="sheet-item" type="button" data-sheet="pin">${item.pinned ? '📌 取消常用釘選' : '⭐ 設為常用捷徑'}</button>
             <button class="sheet-item" type="button" data-sheet="archive">${item.archived ? '📤 還原到一般列表' : '📦 收起此地點'}</button>
             <button class="sheet-item" type="button" data-sheet="relocate">🎯 重新定位目前位置</button>
@@ -1928,7 +2236,8 @@
         const { mapHref } = getItemNavAndMapLinks(item);
         const slotStr = item.parkSlot ? `（車格：${item.parkSlot}）` : '';
         const tripStr = item.tripName ? `\n團名／行程：${item.tripName}` : '';
-        const text = `📍 ${item.note}${slotStr}\n分類：${item.tag || '日常'}${tripStr}\n地址：${item.address || '無地址'}\n地圖：${mapHref}`;
+        const dateStr = `\n日期：${getRecordDateKey(item)}`;
+        const text = `📍 ${item.note}${slotStr}\n分類：${item.tag || '日常'}${tripStr}${dateStr}\n地址：${item.address || '無地址'}\n地圖：${mapHref}`;
         if (navigator.share) {
             try { await navigator.share({ title: item.note, text, url: mapHref }); return; }
             catch (err) { if (err && err.name === 'AbortError') return; }
@@ -2167,6 +2476,7 @@
         }
         chosenTag = chosenTag || '日常';
         const tripName = (state.trips.current || '').trim();
+        const pDate = normalizeDateKey(planDateInput.value) || getTodayDateKey();
 
         recordBtn.disabled = true;
         statusMsg.textContent = '⏳ 定位中...';
@@ -2192,6 +2502,8 @@
                     note: finalNote,
                     tag: chosenTag,
                     tripName,
+                    planDate: pDate,
+                    done: false,
                     pinned: false,
                     archived: false,
                     parkSlot,
@@ -2214,7 +2526,7 @@
 
                 const archNote = archivedOldParking > 0 ? `，並自動收起先前 ${archivedOldParking} 筆停車` : '';
                 const tripNote = tripName ? ` [🧳 ${tripName}]` : '';
-                statusMsg.textContent = `✅ 已紀錄「${finalNote}」${tripNote}（±${acc}m）${archNote}`;
+                statusMsg.textContent = `✅ 已紀錄「${finalNote}」${tripNote}（${pDate}，±${acc}m）${archNote}`;
             },
             err => {
                 recordBtn.disabled = false;
@@ -2269,11 +2581,14 @@
 
         const tag = tagEl.value.trim() || '想去';
         const tripName = tripEl.value.trim() || state.trips.current || '';
+        const pDate = normalizeDateKey(manualDateInput.value) || getTodayDateKey();
 
         prependRecord({
             note: noteEl.value.trim() || buildSmartDefaultName({ address: addrText }, tag),
             tag,
             tripName,
+            planDate: pDate,
+            done: false,
             pinned: false,
             archived: false,
             parkSlot: slotEl.value.trim(),
@@ -2290,7 +2605,8 @@
         ['parseInput', 'manualNote', 'manualTrip', 'manualAddress', 'manualLat', 'manualLng', 'manualSlot'].forEach(id => {
             document.getElementById(id).value = '';
         });
-        msgEl.textContent = '✅ 已新增補登紀錄，可切到「列表」查看。';
+        manualDateInput.value = getTodayDateKey();
+        msgEl.textContent = `✅ 已新增補登紀錄（日期 ${pDate}），可切到「列表」查看。`;
     }
 
     function scanDuplicateLocations() {
@@ -2348,6 +2664,7 @@
             primary.address = group.map(x => x.address).find(a => a && !a.startsWith('（')) || primary.address;
             primary.parkSlot = Array.from(new Set(group.map(x => x.parkSlot).filter(Boolean))).join('、');
             primary.tripName = primary.tripName || group.map(x => x.tripName).find(Boolean) || '';
+            primary.done = group.every(x => x.done);
             primary.pinned = group.some(x => x.pinned);
             group.forEach(x => { if (x.id !== primary.id) { removeIds.add(x.id); mergedCount++; } });
         });
@@ -2523,13 +2840,23 @@
         refreshViews();
     }
 
-    function renderItemHTML(item, distText, showCheckbox) {
+    function renderItemHTML(item, distText, showCheckbox, opts) {
         const tag = item.tag || '日常';
         const st = getTagStyle(tag);
         const { navHref } = getItemNavAndMapLinks(item);
         const valid = hasValidCoords(item.lat, item.lng);
+        const showTodo = !!(opts && opts.showTodo);
+        const showDatePill = !(opts && opts.hideDatePill);
+        const dateKey = getRecordDateKey(item);
+
+        const todoHtml = showTodo
+            ? `<input type="checkbox" class="todo-chk" data-id="${esc(item.id)}" ${item.done ? 'checked' : ''} title="標記已完成／未完成">`
+            : '';
         const chkHtml = (showCheckbox && state.selectMode)
             ? `<input type="checkbox" class="route-chk" data-id="${esc(item.id)}" ${state.selectedIds.has(item.id) ? 'checked' : ''} style="margin:0 3px 0 0; width:17px; height:17px;">`
+            : '';
+        const datePill = showDatePill
+            ? `<span class="pill date-pill pill-clickable" data-filter-date="${esc(dateKey)}" title="點此篩選此日期">📅 ${esc(dateKey.slice(5))}</span>`
             : '';
         const tripBadge = item.tripName ? `<span class="pill trip-pill">🧳 ${esc(item.tripName)}</span>` : '';
         const pinBadge = item.pinned ? '<span class="pill pin-pill">⭐常用</span>' : '';
@@ -2539,13 +2866,19 @@
         if (distText) metaParts.push(`距 ${distText}`);
         if (!valid) metaParts.push('無座標');
 
+        const itemCls = ['record-item'];
+        if (item.archived) itemCls.push('is-archived');
+        if (item.done) itemCls.push('is-done');
+
         return `
-            <div class="record-item ${item.archived ? 'is-archived' : ''}">
+            <div class="${itemCls.join(' ')}">
                 <div class="record-top">
                     <div class="record-title-wrap">
+                        ${todoHtml}
                         ${chkHtml}
                         <span class="record-title">${esc(item.note)}</span>
                         <span class="pill pill-clickable" data-filter-tag="${esc(tag)}" style="background:${st.bg}; color:${st.fg};" title="點此篩選此分類">${esc(st.icon)} ${esc(tag)}</span>
+                        ${datePill}
                         ${tripBadge}
                         ${parkBadge}
                         ${pinBadge}
@@ -2570,7 +2903,7 @@
         const activeItems = state.locations.filter(x => !x.archived);
         const top2 = [...activeItems].sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0)).slice(0, 2);
         recentEl.innerHTML = top2.length
-            ? top2.map(item => renderItemHTML(item, '', false)).join('')
+            ? top2.map(item => renderItemHTML(item, '', false, { showTodo: false, hideDatePill: false })).join('')
             : '<div class="empty-state">尚無位置紀錄，點上方按鈕記下第一個位置吧</div>';
     }
 
@@ -2601,24 +2934,35 @@
         const kw = searchInput.value.trim().toLowerCase();
 
         renderTagChips();
+        renderMiniCalendar();
+
+        if (state.filterDate) {
+            activeDateChip.style.display = 'inline-flex';
+            activeDateChip.textContent = `📅 ${state.filterDate} ✕`;
+        } else {
+            activeDateChip.style.display = 'none';
+        }
 
         let list = state.locations.map((item, idx) => {
             let distMeters = null;
             if (state.currentRefCoords && hasValidCoords(item.lat, item.lng)) {
                 distMeters = calcDistanceMeters(state.currentRefCoords.lat, state.currentRefCoords.lng, parseFloat(item.lat), parseFloat(item.lng));
             }
-            return { item, idx, distMeters };
-        }).filter(({ item, distMeters }) => {
+            const dateKey = getRecordDateKey(item);
+            return { item, idx, distMeters, dateKey };
+        }).filter(({ item, distMeters, dateKey }) => {
             const matchArchive = state.activeTag === 'ARCHIVED' ? !!item.archived : !item.archived;
             if (!matchArchive) return false;
             if (state.activeTag !== 'ALL' && state.activeTag !== 'ARCHIVED' && (item.tag || '日常') !== state.activeTag) return false;
             if (state.filterTrip === '__NONE__' && item.tripName) return false;
             if (state.filterTrip !== 'ALL' && state.filterTrip !== '__NONE__' && item.tripName !== state.filterTrip) return false;
+            if (state.filterDate && dateKey !== state.filterDate) return false;
             if (state.radiusMetersFilter > 0 && (distMeters === null || distMeters > state.radiusMetersFilter)) return false;
             if (!kw) return true;
             return String(item.note || '').toLowerCase().includes(kw) ||
                 String(item.tag || '').toLowerCase().includes(kw) ||
                 String(item.tripName || '').toLowerCase().includes(kw) ||
+                dateKey.includes(kw) ||
                 String(item.parkSlot || '').toLowerCase().includes(kw) ||
                 String(item.address || '').toLowerCase().includes(kw) ||
                 String(item.timestamp || '').toLowerCase().includes(kw);
@@ -2639,20 +2983,65 @@
         });
 
         state.currentFilteredIds = list.map(x => x.item.id);
-        const visible = list.slice(0, state.pageLimit);
         const scopeLabel = state.activeTag === 'ARCHIVED' ? '已收起' : '列表';
         const radLabel = state.radiusMetersFilter > 0 ? ` · ${formatDist(state.radiusMetersFilter)}內` : '';
-        countEl.textContent = `${scopeLabel}${radLabel}顯示 ${visible.length} / ${list.length} 筆`;
-        listEl.innerHTML = visible.length
-            ? visible.map(({ item, distMeters }) => renderItemHTML(item, distMeters !== null ? formatDist(distMeters) : '', true)).join('')
-            : `<div class="empty-state">${state.activeTag === 'ARCHIVED' ? '目前沒有已收起的地點' : '查無符合條件的紀錄'}</div>`;
+        const dateLabel = state.filterDate ? ` · ${state.filterDate}` : '';
 
-        if (list.length > state.pageLimit) {
-            loadMoreBox.innerHTML = `<button class="btn-outline load-more" type="button" data-more="1">載入更多（還剩 ${list.length - state.pageLimit} 筆）</button>`;
-        } else if (list.length > PAGE_SIZE) {
-            loadMoreBox.innerHTML = '<div class="list-end">— 已顯示全部 —</div>';
-        } else {
+        // 依日期分組或特定日期鎖定時，確保同一天不被 30 筆分頁切斷
+        const effectiveLimit = (state.groupByDate || state.filterDate) ? list.length : state.pageLimit;
+        const visible = list.slice(0, effectiveLimit);
+        countEl.textContent = `${scopeLabel}${dateLabel}${radLabel}顯示 ${visible.length} / ${list.length} 筆`;
+
+        if (!visible.length) {
+            listEl.innerHTML = `<div class="empty-state">${state.activeTag === 'ARCHIVED' ? '目前沒有已收起的地點' : '查無符合條件的紀錄'}</div>`;
             loadMoreBox.innerHTML = '';
+            updateSelectionButtons();
+            return;
+        }
+
+        if (state.groupByDate) {
+            const grouped = new Map();
+            visible.forEach(entry => {
+                if (!grouped.has(entry.dateKey)) grouped.set(entry.dateKey, []);
+                grouped.get(entry.dateKey).push(entry);
+            });
+            state._lastGroupedMap = grouped;
+
+            // 日期群組排序：若 sortMode 為 'old' 則由舊到新，其餘由新到舊
+            const sortedDates = Array.from(grouped.keys()).sort((a, b) =>
+                state.sortMode === 'old' ? a.localeCompare(b) : b.localeCompare(a)
+            );
+
+            listEl.innerHTML = sortedDates.map(dk => {
+                const itemsInDay = grouped.get(dk) || [];
+                const doneCnt = itemsInDay.filter(x => x.item.done).length;
+                const progressText = doneCnt > 0 ? ` · 已完成 ${doneCnt}/${itemsInDay.length}` : '';
+                return `
+                    <div class="day-group-block">
+                        <div class="day-group-head">
+                            <div>
+                                <span class="day-group-title">📅 ${esc(formatDateWithWeekday(dk))}</span>
+                                <span class="day-group-sub">（${itemsInDay.length} 站${progressText}）</span>
+                            </div>
+                            <button type="button" class="btn-outline btn-xs" data-copy-day="${esc(dk)}">📋 複製本日行程</button>
+                        </div>
+                        ${itemsInDay.map(({ item, distMeters }) => renderItemHTML(item, distMeters !== null ? formatDist(distMeters) : '', true, { showTodo: true, hideDatePill: true })).join('')}
+                    </div>
+                `;
+            }).join('');
+            loadMoreBox.innerHTML = '';
+        } else {
+            listEl.innerHTML = visible.map(({ item, distMeters }) =>
+                renderItemHTML(item, distMeters !== null ? formatDist(distMeters) : '', true, { showTodo: true, hideDatePill: false })
+            ).join('');
+
+            if (list.length > state.pageLimit) {
+                loadMoreBox.innerHTML = `<button class="btn-outline load-more" type="button" data-more="1">載入更多（還剩 ${list.length - state.pageLimit} 筆）</button>`;
+            } else if (list.length > PAGE_SIZE) {
+                loadMoreBox.innerHTML = '<div class="list-end">— 已顯示全部 —</div>';
+            } else {
+                loadMoreBox.innerHTML = '';
+            }
         }
         updateSelectionButtons();
     }
@@ -2664,11 +3053,13 @@
         document.getElementById('editNote').value = item.note || '';
         document.getElementById('editTag').value = item.tag || '日常';
         document.getElementById('editTrip').value = item.tripName || '';
+        document.getElementById('editPlanDate').value = getRecordDateKey(item);
         document.getElementById('editAddress').value = item.address || '';
         document.getElementById('editSlot').value = item.parkSlot || '';
         document.getElementById('editMins').value = item.parkMins || '';
         document.getElementById('editLat').value = item.lat || '';
         document.getElementById('editLng').value = item.lng || '';
+        document.getElementById('editDoneChk').checked = !!item.done;
         document.getElementById('resetParkTimerChk').checked = false;
         document.getElementById('editArchivedChk').checked = !!item.archived;
         editModal.classList.add('show');
@@ -2686,6 +3077,7 @@
 
         const newTag = document.getElementById('editTag').value.trim() || '日常';
         const newTrip = document.getElementById('editTrip').value.trim();
+        const newPlanDate = normalizeDateKey(document.getElementById('editPlanDate').value) || getRecordDateKey(item);
         const newMins = parseInt(document.getElementById('editMins').value, 10) || 0;
         const rawLat = parseFloat(document.getElementById('editLat').value.trim());
         const rawLng = parseFloat(document.getElementById('editLng').value.trim());
@@ -2694,6 +3086,8 @@
         item.note = document.getElementById('editNote').value.trim() || buildSmartDefaultName({ address: document.getElementById('editAddress').value.trim() }, newTag);
         item.tag = newTag;
         item.tripName = newTrip;
+        item.planDate = newPlanDate;
+        item.done = document.getElementById('editDoneChk').checked;
         if (newTrip && !state.trips.list.includes(newTrip)) {
             state.trips.list.unshift(newTrip);
             persistTripsData();
@@ -2722,7 +3116,7 @@
         if (!item) return;
         const slotStr = item.parkSlot ? ` [${item.parkSlot}]` : '';
         const tripStr = item.tripName ? ` {${item.tripName}}` : '';
-        copyTextSafe(`[${item.tag || '日常'}${slotStr}]${tripStr} ${item.note} | ${item.address || ''} | ${item.lat}, ${item.lng}`, '已複製單筆紀錄');
+        copyTextSafe(`[${item.tag || '日常'}${slotStr}]${tripStr} (${getRecordDateKey(item)}) ${item.note} | ${item.address || ''} | ${item.lat}, ${item.lng}`, '已複製單筆紀錄');
     }
 
     function copyTextSafe(text, okLabel) {
@@ -2801,9 +3195,10 @@
             exportStatusMsg.textContent = '⚠️ 目前共有 0 筆紀錄可匯出。';
             return;
         }
-        const headers = '時間,分類,團名/行程,車格,地點名稱/備註,地址,緯度,經度,誤差(公尺),狀態,Google地圖連結';
+        const headers = '時間,行程日期,已完成,分類,團名/行程,車格,地點名稱/備註,地址,緯度,經度,誤差(公尺),狀態,Google地圖連結';
         const rows = state.locations.map(x => [
-            csvCell(x.timestamp), csvCell(x.tag || '日常'), csvCell(x.tripName || ''), csvCell(x.parkSlot || ''),
+            csvCell(x.timestamp), csvCell(getRecordDateKey(x)), csvCell(x.done ? '是' : '否'),
+            csvCell(x.tag || '日常'), csvCell(x.tripName || ''), csvCell(x.parkSlot || ''),
             csvCell(x.note), csvCell(x.address), csvCell(x.lat), csvCell(x.lng), csvCell(x.accuracy),
             csvCell(x.archived ? '已收起' : '活躍'),
             csvCell(`https://www.google.com/maps?q=${x.lat},${x.lng}`)
@@ -2862,9 +3257,10 @@
                 const rows = parseCsvRows(String(reader.result || ''));
                 if (rows.length < 2) throw new Error('無有效資料列');
                 const header = rows[0].map(h => h.trim());
-                const hasTripCol = header.some(h => h.includes('團名') || h.includes('行程') || h.includes('trip'));
                 const findIdx = keys => header.findIndex(h => keys.some(k => h.includes(k)));
                 const idxTime = findIdx(['時間', 'time']);
+                const idxPlanDate = findIdx(['行程日期', '日期', 'date']);
+                const idxDone = findIdx(['已完成', 'done']);
                 const idxTag = findIdx(['分類', '標籤', 'tag']);
                 const idxTrip = findIdx(['團名', '行程', 'trip']);
                 const idxSlot = findIdx(['車格', 'slot']);
@@ -2875,22 +3271,26 @@
                 const idxAcc = findIdx(['誤差', 'acc']);
                 const idxStatus = findIdx(['狀態', 'status']);
                 const stripFormulaQuote = s => String(s || '').replace(/^'(?=[=+\-@])/, '').trim();
-                const offset = hasTripCol ? 0 : -1;
 
                 const parsed = normalizeRecords(rows.slice(1).map(r => {
-                    const latVal = parseFloat(stripFormulaQuote(idxLat >= 0 ? r[idxLat] : r[6 + offset]));
-                    const lngVal = parseFloat(stripFormulaQuote(idxLng >= 0 ? r[idxLng] : r[7 + offset]));
+                    const latVal = parseFloat(stripFormulaQuote(idxLat >= 0 ? r[idxLat] : ''));
+                    const lngVal = parseFloat(stripFormulaQuote(idxLng >= 0 ? r[idxLng] : ''));
                     const statusVal = stripFormulaQuote(idxStatus >= 0 ? r[idxStatus] : '');
+                    const doneVal = stripFormulaQuote(idxDone >= 0 ? r[idxDone] : '');
+                    const tsVal = stripFormulaQuote(idxTime >= 0 ? r[idxTime] : r[0]) || nowTimeStr();
+                    const pDateVal = idxPlanDate >= 0 ? stripFormulaQuote(r[idxPlanDate]) : '';
                     return {
-                        timestamp: stripFormulaQuote(idxTime >= 0 ? r[idxTime] : r[0]) || nowTimeStr(),
-                        tag: stripFormulaQuote(idxTag >= 0 ? r[idxTag] : r[1]) || '日常',
+                        timestamp: tsVal,
+                        planDate: normalizeDateKey(pDateVal) || normalizeDateKey(tsVal) || getTodayDateKey(),
+                        done: doneVal === '是' || doneVal === 'true' || doneVal === '1',
+                        tag: stripFormulaQuote(idxTag >= 0 ? r[idxTag] : '') || '日常',
                         tripName: idxTrip >= 0 ? stripFormulaQuote(r[idxTrip]) : '',
-                        parkSlot: stripFormulaQuote(idxSlot >= 0 ? r[idxSlot] : r[3 + offset]),
-                        note: stripFormulaQuote(idxNote >= 0 ? r[idxNote] : r[4 + offset]) || '匯入地點',
-                        address: stripFormulaQuote(idxAddr >= 0 ? r[idxAddr] : r[5 + offset]),
+                        parkSlot: stripFormulaQuote(idxSlot >= 0 ? r[idxSlot] : ''),
+                        note: stripFormulaQuote(idxNote >= 0 ? r[idxNote] : '') || '匯入地點',
+                        address: stripFormulaQuote(idxAddr >= 0 ? r[idxAddr] : ''),
                         lat: Number.isFinite(latVal) ? latVal.toFixed(6) : '0.000000',
                         lng: Number.isFinite(lngVal) ? lngVal.toFixed(6) : '0.000000',
-                        accuracy: parseInt(stripFormulaQuote(idxAcc >= 0 ? r[idxAcc] : r[8 + offset]), 10) || 0,
+                        accuracy: parseInt(stripFormulaQuote(idxAcc >= 0 ? r[idxAcc] : ''), 10) || 0,
                         archived: statusVal === '已收起' || statusVal === '封存'
                     };
                 }));
