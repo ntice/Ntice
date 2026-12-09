@@ -237,60 +237,6 @@
         .field-label { font-size: 0.75rem; color: var(--muted); margin-bottom: 3px; display: block; }
         .field-box { margin-bottom: 8px; }
 
-        /* 升級版：車用遠距大字看板（高對比、遠距清晰、給司機口語指令） */
-        .driver-board-backdrop { background: #000000; padding: 10px; z-index: 1200; }
-        .driver-board-card {
-            width: 100%; max-width: 860px; min-height: 92vh; min-height: 92dvh;
-            background: #020617; color: #ffffff; border-radius: 16px; padding: 14px 16px;
-            display: flex; flex-direction: column; justify-content: space-between; gap: 10px;
-            border: 2px solid #334155;
-        }
-        .driver-board-meta { display: flex; justify-content: space-between; align-items: center; gap: 6px; flex-wrap: wrap; }
-        .driver-board-tag { background: #1e293b; color: #93c5fd; padding: 5px 12px; border-radius: 999px; font-size: 0.9rem; font-weight: 700; }
-        .driver-board-main { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 12px; padding: 6px 0; }
-        .driver-board-note {
-            font-size: clamp(2.3rem, 9.5vw, 4.2rem);
-            font-weight: 900; line-height: 1.15; color: #ffffff;
-            letter-spacing: 0.02em; word-break: break-word;
-        }
-        .driver-board-slot {
-            display: inline-block; align-self: flex-start;
-            background: #059669; color: #ffffff; padding: 6px 14px;
-            border-radius: 10px; font-size: clamp(1.2rem, 4.5vw, 1.8rem); font-weight: 900;
-        }
-        .driver-board-addr {
-            font-size: clamp(1.6rem, 6.5vw, 2.8rem);
-            font-weight: 800; line-height: 1.28; color: #fde047;
-            background: #0f172a; border: 2px solid #334155;
-            padding: 14px 16px; border-radius: 14px; word-break: break-word; cursor: pointer;
-        }
-        .driver-cue-banner {
-            display: none; background: #dc2626; color: #ffffff;
-            font-size: clamp(1.5rem, 6vw, 2.4rem); font-weight: 900;
-            text-align: center; padding: 10px 14px; border-radius: 12px;
-            animation: pulseCue 1.5s infinite;
-        }
-        .driver-cue-banner.show { display: block; }
-        @keyframes pulseCue { 0%, 100% { opacity: 1; } 50% { opacity: 0.82; } }
-
-        .driver-cue-bar { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
-        .driver-cue-bar::-webkit-scrollbar { display: none; }
-        .driver-cue-chip {
-            flex-shrink: 0; background: #1e293b; color: #e2e8f0; border: 1px solid #475569;
-            padding: 7px 11px; border-radius: 999px; font-size: 0.82rem; font-weight: 700;
-        }
-        .driver-cue-chip.active { background: #dc2626; color: #fff; border-color: #f87171; }
-
-        .driver-board-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-        .driver-board-actions button, .driver-board-actions a {
-            text-align: center; text-decoration: none; padding: 11px 12px;
-            border-radius: 10px; font-size: 0.92rem; font-weight: 800;
-        }
-
-        /* 橫屏模式放大字體 */
-        .driver-board-card.is-landscape .driver-board-note { font-size: clamp(2.8rem, 7vw, 4.8rem); }
-        .driver-board-card.is-landscape .driver-board-addr { font-size: clamp(2rem, 5vw, 3.2rem); }
-
         #toast { display: flex; align-items: center; justify-content: center; gap: 10px; position: fixed; left: 50%; bottom: calc(22px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); background: rgba(15,23,42,0.95); color: #fff; padding: 9px 15px; border-radius: 999px; font-size: 0.82rem; z-index: 2000; opacity: 0; pointer-events: none; transition: opacity .2s; max-width: 92%; text-align: center; box-shadow: 0 4px 12px rgba(0,0,0,0.25); }
         #toast.show { opacity: 1; }
         #toast.has-action { pointer-events: auto; }
@@ -630,43 +576,6 @@
     </div>
 </div>
 
-<!-- 升級版：大字顯示給司機看 -->
-<div id="driverBoardModal" class="modal-backdrop driver-board-backdrop" role="dialog" aria-modal="true">
-    <div class="driver-board-card" id="driverBoardCard">
-        <div>
-            <div class="driver-board-meta">
-                <span id="driverBoardBadge" class="driver-board-tag">📍 分類</span>
-                <div style="display:flex; gap:5px; flex-wrap:wrap;">
-                    <button id="driverBoardLandscapeBtn" class="btn-outline btn-xs" type="button">🔄 橫向放大</button>
-                    <button id="driverBoardPrevBtn" class="btn-outline btn-xs" type="button">◀ 上一筆</button>
-                    <button id="driverBoardNextBtn" class="btn-outline btn-xs" type="button">下一筆 ▶</button>
-                    <button id="closeDriverBoardBtn" class="btn-danger-solid btn-xs" type="button">✕ 關閉</button>
-                </div>
-            </div>
-        </div>
-
-        <div class="driver-board-main">
-            <div id="driverCueBanner" class="driver-cue-banner"></div>
-            <div id="driverBoardNote" class="driver-board-note"></div>
-            <div id="driverBoardSlot" class="driver-board-slot" style="display:none;"></div>
-            <div id="driverBoardAddr" class="driver-board-addr" title="點一下複製地址"></div>
-        </div>
-
-        <div>
-            <div class="driver-cue-bar" id="driverCueBar">
-                <button type="button" class="driver-cue-chip" data-cue="🛑 請在這裡停車 / 下車">🛑 在此下車</button>
-                <button type="button" class="driver-cue-chip" data-cue="➡️ 前面路口請右轉">➡️ 前方右轉</button>
-                <button type="button" class="driver-cue-chip" data-cue="⬅️ 前面路口請左轉">⬅️ 前方左轉</button>
-                <button type="button" class="driver-cue-chip" data-cue="⬆️ 請直走往前開">⬆️ 繼續直走</button>
-                <button type="button" class="driver-cue-chip" data-cue="⏳ 請稍等一下，馬上回來">⏳ 請稍等一下</button>
-            </div>
-            <div class="driver-board-actions" style="margin-top:8px;">
-                <button id="driverBoardCopyBtn" class="btn-outline" type="button">📋 複製名稱與地址</button>
-                <a id="driverBoardNavLink" class="btn-success" href="#" target="_blank" rel="noopener noreferrer">🧭 開啟導航</a>
-            </div>
-        </div>
-    </div>
-</div>
 
 <!-- 團名／行程管理視窗 -->
 <div id="tripManageModal" class="modal-backdrop" role="dialog" aria-modal="true">
@@ -1087,10 +996,6 @@
         lastQuickParkingId: null,
         selectMode: false,
         actionSheetId: null,
-        driverBoardId: null,
-        driverBoardPoolIds: [],
-        activeDriverCue: '',
-        wakeLockSentinel: null,
         hotelPickerItems: [],
         currentFilteredIds: [],
         lastSearchCandidates: [],
@@ -1183,7 +1088,6 @@
     const batchDelBtn = document.getElementById('batchDelBtn');
     const selectAllChk = document.getElementById('selectAllChk');
     const toolsModal = document.getElementById('toolsModal');
-    const driverBoardModal = document.getElementById('driverBoardModal');
     const editModal = document.getElementById('editModal');
     const batchTagModal = document.getElementById('batchTagModal');
     const routeOrderModal = document.getElementById('routeOrderModal');
@@ -1581,93 +1485,6 @@
         actionSheet.classList.add('show');
     }
 
-    /* 螢幕恆亮管理（給司機看時不熄滅） */
-    async function requestBoardWakeLock() {
-        try {
-            if ('wakeLock' in navigator && !state.wakeLockSentinel) {
-                state.wakeLockSentinel = await navigator.wakeLock.request('screen');
-                state.wakeLockSentinel.addEventListener('release', () => { state.wakeLockSentinel = null; });
-            }
-        } catch (e) {}
-    }
-
-    function releaseBoardWakeLock() {
-        try {
-            if (state.wakeLockSentinel) {
-                state.wakeLockSentinel.release();
-                state.wakeLockSentinel = null;
-            }
-        } catch (e) {}
-    }
-
-    /* 清理給司機看的地址（移除郵遞區號與系統預設括號） */
-    function formatDriverFriendlyAddress(rawAddr) {
-        const s = String(rawAddr || '').trim();
-        if (!s || s.startsWith('（')) return '請依下方導航或地標前往';
-        return s.replace(/^\d{3,6}\s*/, '').trim();
-    }
-
-    function openDriverBoard(id, poolOverride) {
-        const item = state.locations.find(x => x.id === id);
-        if (!item) return;
-        state.driverBoardId = id;
-        state.activeDriverCue = '';
-        if (Array.isArray(poolOverride) && poolOverride.length) {
-            state.driverBoardPoolIds = poolOverride;
-        } else if (!state.driverBoardPoolIds.includes(id)) {
-            state.driverBoardPoolIds = state.currentFilteredIds.includes(id)
-                ? [...state.currentFilteredIds]
-                : state.locations.filter(x => !x.archived).map(x => x.id);
-        }
-
-        const st = getTagStyle(item.tag);
-        const { navHref } = getItemNavAndMapLinks(item);
-        document.getElementById('driverBoardBadge').textContent = `${st.icon} ${item.tag || '行程'}`;
-        document.getElementById('driverBoardNote').textContent = item.note || '未命名地點';
-
-        const slotEl = document.getElementById('driverBoardSlot');
-        if (item.parkSlot) {
-            slotEl.textContent = `🅿️ ${item.parkSlot}`;
-            slotEl.style.display = 'inline-block';
-        } else {
-            slotEl.style.display = 'none';
-        }
-
-        document.getElementById('driverBoardAddr').textContent = formatDriverFriendlyAddress(item.address);
-        document.getElementById('driverBoardNavLink').href = navHref;
-
-        const cueBanner = document.getElementById('driverCueBanner');
-        cueBanner.classList.remove('show');
-        cueBanner.textContent = '';
-        document.querySelectorAll('#driverCueBar .driver-cue-chip').forEach(c => c.classList.remove('active'));
-
-        const pool = state.driverBoardPoolIds;
-        const curIdx = pool.indexOf(id);
-        document.getElementById('driverBoardPrevBtn').disabled = curIdx <= 0;
-        document.getElementById('driverBoardNextBtn').disabled = curIdx < 0 || curIdx >= pool.length - 1;
-
-        driverBoardModal.classList.add('show');
-        requestBoardWakeLock();
-    }
-
-    function stepDriverBoard(delta) {
-        if (!state.driverBoardId) return;
-        const pool = state.driverBoardPoolIds.length
-            ? state.driverBoardPoolIds
-            : state.locations.filter(x => !x.archived).map(x => x.id);
-        const idx = pool.indexOf(state.driverBoardId);
-        const nextId = pool[idx + delta];
-        if (nextId) openDriverBoard(nextId, pool);
-    }
-
-    function closeDriverBoard() {
-        state.driverBoardId = null;
-        state.driverBoardPoolIds = [];
-        state.activeDriverCue = '';
-        document.getElementById('driverBoardCard').classList.remove('is-landscape');
-        driverBoardModal.classList.remove('show');
-        releaseBoardWakeLock();
-    }
 
     function isMapTabActive() {
         return document.getElementById('page-map').classList.contains('active');
@@ -1678,6 +1495,7 @@
         document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.getAttribute('data-page') === pageId));
         document.querySelectorAll('.page').forEach(p => p.classList.toggle('active', p.id === pageId));
         selectBar.classList.toggle('show', pageId === 'page-list' && state.selectMode);
+        selectModeBtn.classList.toggle('active-toggle', state.selectMode);
         document.body.classList.toggle('selecting', pageId === 'page-list' && state.selectMode);
         refreshViews();
         if (pageId === 'page-map') {
@@ -2318,13 +2136,11 @@
         const item = state.locations.find(x => x.id === id);
         if (!item) return;
         state.actionSheetId = id;
-        state.driverBoardPoolIds = Array.isArray(poolOverride) ? poolOverride : [];
         state.hotelPickerItems = [];
         const { valid, mapHref, appleHref } = getItemNavAndMapLinks(item);
         sheetBody.innerHTML = `
             <div class="sheet-title">${esc(item.note)}</div>
             <div class="sheet-sub">${valid ? esc(item.lat) + ', ' + esc(item.lng) : '無座標'}</div>
-            <button class="sheet-item" type="button" data-sheet="board">🔍 大字顯示給司機／路人看</button>
             <button class="sheet-item" type="button" data-sheet="show-on-map">🗺️ 在「③ 地圖」定位此點</button>
             <button class="sheet-item" type="button" data-sheet="done">${item.done ? '↩️ 取消完成標記' : '✅ 標記為已完成'}</button>
             <button class="sheet-item" type="button" data-sheet="edit">✏️ 編輯內容、日期、分類與團名</button>
@@ -2372,10 +2188,8 @@
         const act = btn ? btn.getAttribute('data-sheet') : '';
         if (!act) return;
         const id = state.actionSheetId;
-        const pool = state.driverBoardPoolIds;
         closeActionSheet();
         if (!id || act === 'close') return;
-        if (act === 'board') openDriverBoard(id, pool);
         if (act === 'show-on-map') focusSingleRecordOnMap(id);
         if (act === 'done') toggleDoneState(id);
         if (act === 'relocate') relocateRecordInPlace(id, false);
@@ -3216,7 +3030,6 @@
                         <span class="record-title">${esc(item.note)}</span>
                     </div>
                     <div class="record-actions">
-                        <button class="driver-quick-btn" type="button" data-action="board" data-id="${esc(item.id)}" title="大字給司機看">🔍 大字</button>
                         <a class="nav-link" href="${navHref}" target="_blank" rel="noopener noreferrer">🧭 導航</a>
                         <button class="more-btn" type="button" data-action="more" data-id="${esc(item.id)}" aria-label="更多動作">⋯</button>
                     </div>
@@ -3552,7 +3365,7 @@
             csvCell(x.tag || '行程'), csvCell(x.tripName || ''), csvCell(x.parkSlot || ''),
             csvCell(x.note), csvCell(x.address), csvCell(x.lat), csvCell(x.lng), csvCell(x.accuracy),
             csvCell(x.archived ? '已收起' : '活躍'),
-            csvCell(`https://www.google.com/maps?q=${x.lat},${x.lng}`)
+            csvCell(hasValidCoords(x.lat, x.lng) ? `https://www.google.com/maps?q=${x.lat},${x.lng}` : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(x.address || x.note || '')}`)
         ].join(','));
         deliverExportFile('\uFEFF' + [headers, ...rows].join('\r\n'), `NticeLoc_${exportStampStr()}_${state.locations.length}items.csv`, 'text/csv');
     }
@@ -4073,49 +3886,6 @@
             openHotelPickerSheet(hotels);
         });
 
-        /* 大字看板控制事件 */
-        document.getElementById('driverBoardLandscapeBtn').addEventListener('click', () => {
-            const card = document.getElementById('driverBoardCard');
-            const btn = document.getElementById('driverBoardLandscapeBtn');
-            const isLand = card.classList.toggle('is-landscape');
-            btn.textContent = isLand ? '📱 標準字級' : '🔄 特大字級';
-        });
-
-        document.getElementById('driverCueBar').addEventListener('click', e => {
-            const chip = e.target.closest('[data-cue]');
-            if (!chip) return;
-            const cueText = chip.getAttribute('data-cue') || '';
-            const banner = document.getElementById('driverCueBanner');
-            const allChips = document.querySelectorAll('#driverCueBar .driver-cue-chip');
-            if (state.activeDriverCue === cueText) {
-                state.activeDriverCue = '';
-                banner.classList.remove('show');
-                allChips.forEach(c => c.classList.remove('active'));
-            } else {
-                state.activeDriverCue = cueText;
-                banner.textContent = cueText;
-                banner.classList.add('show');
-                allChips.forEach(c => c.classList.toggle('active', c === chip));
-            }
-        });
-
-        document.getElementById('driverBoardPrevBtn').addEventListener('click', () => stepDriverBoard(-1));
-        document.getElementById('driverBoardNextBtn').addEventListener('click', () => stepDriverBoard(1));
-        document.getElementById('closeDriverBoardBtn').addEventListener('click', closeDriverBoard);
-        driverBoardModal.addEventListener('click', e => { if (e.target === driverBoardModal) closeDriverBoard(); });
-        document.getElementById('driverBoardCopyBtn').addEventListener('click', () => {
-            const note = document.getElementById('driverBoardNote').textContent.trim();
-            const slot = document.getElementById('driverBoardSlot').style.display !== 'none'
-                ? document.getElementById('driverBoardSlot').textContent.trim()
-                : '';
-            const addr = document.getElementById('driverBoardAddr').textContent.trim();
-            const combined = [note, slot, addr && addr !== '請依下方導航或地標前往' ? addr : ''].filter(Boolean).join('\n');
-            if (combined) copyTextSafe(combined, '已複製名稱與地址');
-        });
-        document.getElementById('driverBoardAddr').addEventListener('click', () => {
-            const addr = document.getElementById('driverBoardAddr').textContent.trim();
-            if (addr && addr !== '請依下方導航或地標前往') copyTextSafe(addr, '已複製地址');
-        });
 
         /* 地圖頁控制事件 */
         document.getElementById('mapLocateMeBtn').addEventListener('click', () => {
@@ -4174,12 +3944,7 @@
         toolsModal.addEventListener('click', e => { if (e.target === toolsModal) toolsModal.classList.remove('show'); });
 
         document.addEventListener('keydown', e => {
-            if (driverBoardModal.classList.contains('show')) {
-                if (e.key === 'ArrowLeft') { e.preventDefault(); stepDriverBoard(-1); return; }
-                if (e.key === 'ArrowRight') { e.preventDefault(); stepDriverBoard(1); return; }
-            }
             if (e.key !== 'Escape') return;
-            if (driverBoardModal.classList.contains('show')) { closeDriverBoard(); return; }
             if (tripManageModal.classList.contains('show')) { tripManageModal.classList.remove('show'); return; }
             if (batchTripModal.classList.contains('show')) { batchTripModal.classList.remove('show'); return; }
             if (batchDateModal.classList.contains('show')) { batchDateModal.classList.remove('show'); return; }
@@ -4290,6 +4055,12 @@
         });
         document.getElementById('cancelBatchTripBtn').addEventListener('click', () => batchTripModal.classList.remove('show'));
         batchTripModal.addEventListener('click', e => { if (e.target === batchTripModal) batchTripModal.classList.remove('show'); });
+        batchNewTripInput.addEventListener('keydown', e => {
+            if (e.key === 'Enter') { e.preventDefault(); document.getElementById('confirmBatchTripBtn').click(); }
+        });
+        batchDateInput.addEventListener('keydown', e => {
+            if (e.key === 'Enter') { e.preventDefault(); document.getElementById('confirmBatchDateBtn').click(); }
+        });
         document.getElementById('confirmBatchTripBtn').addEventListener('click', () => {
             const cnt = state.selectedIds.size;
             if (!cnt) return batchTripModal.classList.remove('show');
@@ -4674,11 +4445,6 @@
                 const act = actBtn.getAttribute('data-action');
                 const id = actBtn.getAttribute('data-id');
                 if (act === 'toggle-done' && id) { toggleDoneState(id); return; }
-                if (act === 'board' && id) {
-                    const pool = poolType === 'recent' ? (state._recentIds || []) : state.currentFilteredIds;
-                    openDriverBoard(id, pool);
-                    return;
-                }
                 if (act === 'more' && id) {
                     const pool = poolType === 'recent' ? (state._recentIds || []) : state.currentFilteredIds;
                     openActionSheet(id, pool);
@@ -4770,3 +4536,4 @@
 </script>
 </body>
 </html>
+
