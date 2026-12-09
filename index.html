@@ -833,6 +833,35 @@
     const TRIPS_KEY = 'ntice_trips_v1';
     const CUSTOM_TAGS_KEY = 'ntice_custom_tags_v1';
 
+    const memoryStore = Object.create(null);
+    function safeGetStorage(key, fallback) {
+        try {
+            const v = window.localStorage.getItem(key);
+            return v !== null ? v : (Object.prototype.hasOwnProperty.call(memoryStore, key) ? memoryStore[key] : fallback);
+        } catch (e) {
+            return Object.prototype.hasOwnProperty.call(memoryStore, key) ? memoryStore[key] : fallback;
+        }
+    }
+    function safeSetStorage(key, val) {
+        memoryStore[key] = String(val);
+        try { window.localStorage.setItem(key, String(val)); } catch (e) {}
+    }
+
+    function openExternalUrl(url) {
+        if (!url) return;
+        try {
+            const a = document.createElement('a');
+            a.href = url;
+            a.target = '_blank';
+            a.rel = 'noopener noreferrer';
+            document.body.appendChild(a);
+            a.click();
+            setTimeout(() => { try { document.body.removeChild(a); } catch (e) {} }, 300);
+        } catch (e) {
+            window.location.href = url;
+        }
+    }
+
     const BASE_TAGS = ['行程', '住宿', '餐飲', '停車', '工作', '其他'];
     const ICON_CHOICES = ['🗓️', '🏨', '🍜', '🅿️', '🏢', '📌', '🏠', '⭐', '🌲', '🚗'];
     const COLOR_PALETTE = [
@@ -859,9 +888,9 @@
     const nowInit = new Date();
     const state = {
         locations: [],
-        customTags: loadCustomTags(),
-        tagStyles: loadTagStyles(),
-        trips: loadTripsData(),
+        customTags: [],
+        tagStyles: {},
+        trips: { current: '', list: [] },
         currentRefCoords: null,
         sortMode: 'new',
         activeTag: 'ALL',
@@ -901,15 +930,7 @@
     let mapLayerGroup = null;
     let toastTimer = null;
     let toastActionFn = null;
-    let settings = loadSettings();
-    persistSettings();
-
-    try {
-        const rawStored = JSON.parse(localStorage.getItem(STORAGE_KEY) || localStorage.getItem('saved_locations_v1') || '[]');
-        state.locations = normalizeRecords(Array.isArray(rawStored) ? rawStored : []);
-    } catch (e) {
-        state.locations = [];
-    }
+    let settings = { lastBackupMs: 0, baselineMs: Date.now(), changes: 0, snoozeUntil: 0 };
 
     const activeTripSelect = document.getElementById('activeTripSelect');
     const filterTripSelect = document.getElementById('filterTripSelect');
@@ -981,12 +1002,6 @@
         const pad = n => String(n).padStart(2, '0');
         return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
     }
-    planDateInput.value = getTodayDateKey();
-    manualDateInput.value = getTodayDateKey();
-    document.getElementById('setPlanTodayBtn').addEventListener('click', () => {
-        planDateInput.value = getTodayDateKey();
-        showToast('已設為今天');
-    });
 
     function normalizeDateKey(raw) {
         if (!raw) return '';
@@ -1022,13 +1037,13 @@
 
     function loadCustomTags() {
         try {
-            const raw = JSON.parse(localStorage.getItem(CUSTOM_TAGS_KEY) || '[]');
+            const raw = JSON.parse(safeGetStorage(CUSTOM_TAGS_KEY, '[]'));
             return Array.isArray(raw) ? Array.from(new Set(raw.map(s => String(s || '').trim()).filter(s => s && !BASE_TAGS.includes(s)))) : [];
         } catch (e) { return []; }
     }
 
     function persistCustomTags() {
-        try { localStorage.setItem(CUSTOM_TAGS_KEY, JSON.stringify(state.customTags)); } catch (e) {}
+        safeSetStorage(CUSTOM_TAGS_KEY, JSON.stringify(state.customTags));
     }
 
     function countTagUsage(tagName) {
@@ -1094,7 +1109,7 @@
     function loadTripsData() {
         const def = { current: '', list: [] };
         try {
-            const raw = JSON.parse(localStorage.getItem(TRIPS_KEY) || '{}') || {};
+            const raw = JSON.parse(safeGetStorage(TRIPS_KEY, '{}')) || {};
             return {
                 current: typeof raw.current === 'string' ? raw.current : '',
                 list: Array.isArray(raw.list) ? raw.list.filter(Boolean).map(String) : []
@@ -1103,7 +1118,7 @@
     }
 
     function persistTripsData() {
-        try { localStorage.setItem(TRIPS_KEY, JSON.stringify(state.trips)); } catch (e) {}
+        safeSetStorage(TRIPS_KEY, JSON.stringify(state.trips));
     }
 
     function pruneUnusedTrips() {
@@ -1152,43 +1167,6 @@
         archiveTripBtn.textContent = canArchiveTrip ? `🏁 收起「${state.filterTrip}」` : '🏁 收起本團';
     }
 
-    activeTripSelect.addEventListener('change', () => {
-        state.trips.current = activeTripSelect.value;
-        persistTripsData();
-        renameTripBtn.disabled = !state.trips.current;
-        updateSelectionButtons();
-        showToast(state.trips.current ? `🧳 當前團名：${state.trips.current}` : '已切換為一般紀錄（無團名）');
-    });
-
-    renameTripBtn.addEventListener('click', () => {
-        const cur = state.trips.current;
-        if (!cur) return;
-        const next = prompt(`重新命名團名「${cur}」：`, cur);
-        if (next === null) return;
-        const trimmed = next.trim();
-        if (!trimmed || trimmed === cur) return;
-
-        saveAutoSnapshot(`重新命名團名 ${cur} 前`);
-        const snap = snapshotForUndo();
-        state.locations.forEach(item => {
-            if (item.tripName === cur) item.tripName = trimmed;
-        });
-        state.trips.list = state.trips.list.map(t => (t === cur ? trimmed : t));
-        if (!state.trips.list.includes(trimmed)) state.trips.list.unshift(trimmed);
-        state.trips.current = trimmed;
-        if (state.filterTrip === cur) state.filterTrip = trimmed;
-        persistTripsData();
-        saveData({ trackChange: true });
-        refreshViews();
-        offerUndo(`✏️ 已將團名改為「${trimmed}」`, snap);
-    });
-
-    document.getElementById('newTripBtn').addEventListener('click', () => {
-        const open = newTripBox.style.display !== 'flex';
-        newTripBox.style.display = open ? 'flex' : 'none';
-        if (open) { newTripInput.value = ''; newTripInput.focus(); }
-    });
-
     function applyNewTripName() {
         const name = newTripInput.value.trim();
         if (!name) { showToast('請先輸入團名或行程名稱'); return; }
@@ -1201,44 +1179,6 @@
         updateSelectionButtons();
         showToast(`🧳 已建立並切換至「${name}」`);
     }
-    document.getElementById('confirmNewTripBtn').addEventListener('click', applyNewTripName);
-    newTripInput.addEventListener('keydown', e => { if (e.key === 'Enter') applyNewTripName(); });
-
-    filterTripSelect.addEventListener('change', () => {
-        state.filterTrip = filterTripSelect.value;
-        state.filterDate = '';
-        state.pageLimit = PAGE_SIZE;
-        state.selectedIds.clear();
-        if (state.filterTrip !== 'ALL' && state.filterTrip !== '__NONE__') {
-            const matchItem = state.locations.find(x => x.tripName === state.filterTrip);
-            if (matchItem) {
-                const dk = getRecordDateKey(matchItem);
-                const [y, m] = dk.split('-').map(n => parseInt(n, 10));
-                if (y && m) { state.calYear = y; state.calMonth = m - 1; }
-            }
-        }
-        syncTripSelectors();
-        renderMainList();
-    });
-
-    archiveTripBtn.addEventListener('click', () => {
-        const trip = state.filterTrip;
-        if (!trip || trip === 'ALL' || trip === '__NONE__') return;
-        const targets = state.locations.filter(x => !x.archived && x.tripName === trip);
-        if (!targets.length) { showToast(`「${trip}」目前沒有可收起的活躍地點`); return; }
-        if (!confirm(`確定將「${trip}」的 ${targets.length} 個地點全部收起嗎？（8 秒內可點「復原」）`)) return;
-
-        saveAutoSnapshot(`收起整團 ${trip} 前`);
-        const snap = snapshotForUndo();
-        targets.forEach(x => { x.archived = true; x.pinned = false; });
-        if (state.trips.current === trip) {
-            state.trips.current = '';
-            persistTripsData();
-        }
-        saveData({ trackChange: true });
-        refreshViews();
-        offerUndo(`🏁 已收起「${trip}」${targets.length} 個地點`, snap);
-    });
 
     function getScopeItemsForCalendar() {
         const wantArchived = state.activeTag === 'ARCHIVED';
@@ -1304,64 +1244,6 @@
         }).join('');
     }
 
-    toggleMiniCalBtn.addEventListener('click', () => {
-        state.calOpen = !state.calOpen;
-        renderMiniCalendar();
-    });
-
-    toggleGroupModeBtn.addEventListener('click', () => {
-        state.groupByDate = !state.groupByDate;
-        toggleGroupModeBtn.classList.toggle('active-toggle', state.groupByDate);
-        state.pageLimit = PAGE_SIZE;
-        renderMainList();
-    });
-
-    document.getElementById('prevMonthBtn').addEventListener('click', () => {
-        state.calMonth--;
-        if (state.calMonth < 0) { state.calMonth = 11; state.calYear--; }
-        renderMiniCalendar();
-    });
-
-    document.getElementById('nextMonthBtn').addEventListener('click', () => {
-        state.calMonth++;
-        if (state.calMonth > 11) { state.calMonth = 0; state.calYear++; }
-        renderMiniCalendar();
-    });
-
-    document.getElementById('jumpCalTodayBtn').addEventListener('click', () => {
-        const d = new Date();
-        state.calYear = d.getFullYear();
-        state.calMonth = d.getMonth();
-        renderMiniCalendar();
-    });
-
-    calGrid.addEventListener('click', e => {
-        const btn = e.target.closest('[data-cal-date]');
-        if (!btn) return;
-        const dk = btn.getAttribute('data-cal-date');
-        if (!dk) return;
-        if (state.filterDate === dk) {
-            state.filterDate = '';
-            showToast('已顯示全部日期');
-        } else {
-            state.filterDate = dk;
-            const [y, m] = dk.split('-').map(n => parseInt(n, 10));
-            if (y && m) { state.calYear = y; state.calMonth = m - 1; }
-            showToast(`📅 篩選日期：${formatDateWithWeekday(dk)}`);
-        }
-        state.pageLimit = PAGE_SIZE;
-        state.selectedIds.clear();
-        renderMainList();
-    });
-
-    activeDateChip.addEventListener('click', () => {
-        state.filterDate = '';
-        state.pageLimit = PAGE_SIZE;
-        state.selectedIds.clear();
-        renderMainList();
-        showToast('已清除日期篩選');
-    });
-
     function copyDayItineraryText(dateKey, dayEntries) {
         const lines = dayEntries.map(({ item }, idx) => {
             const doneMark = item.done ? '✅ ' : '';
@@ -1394,7 +1276,7 @@
         if (!hotel) return;
         const { navHref } = getItemNavAndMapLinks(hotel);
         showToast(`🏨 導航回「${hotel.note}」`);
-        window.open(navHref, '_blank', 'noopener');
+        openExternalUrl(navHref);
     }
 
     function openHotelPickerSheet(hotels) {
@@ -1421,23 +1303,6 @@
         `;
         actionSheet.classList.add('show');
     }
-
-    document.getElementById('goHotelBtn').addEventListener('click', () => {
-        const hotels = findHotelRecords();
-        if (!hotels.length) {
-            showToast('尚未找到住宿紀錄，已幫你切到「住宿」分類');
-            tagInput.value = '住宿';
-            syncRecordTagUI();
-            if (!noteInput.value.trim()) noteInput.value = '飯店';
-            noteInput.focus();
-            return;
-        }
-        if (hotels.length === 1) {
-            launchHotelNav(hotels[0]);
-            return;
-        }
-        openHotelPickerSheet(hotels);
-    });
 
     function openDriverBoard(id) {
         const item = state.locations.find(x => x.id === id);
@@ -1484,24 +1349,6 @@
         driverBoardModal.classList.remove('show');
     }
 
-    document.getElementById('driverBoardPrevBtn').addEventListener('click', () => stepDriverBoard(-1));
-    document.getElementById('driverBoardNextBtn').addEventListener('click', () => stepDriverBoard(1));
-    document.getElementById('closeDriverBoardBtn').addEventListener('click', closeDriverBoard);
-    driverBoardModal.addEventListener('click', e => { if (e.target === driverBoardModal) closeDriverBoard(); });
-    document.getElementById('driverBoardCopyBtn').addEventListener('click', () => {
-        const note = document.getElementById('driverBoardNote').textContent.trim();
-        const slot = document.getElementById('driverBoardSlot').style.display !== 'none'
-            ? document.getElementById('driverBoardSlot').textContent.trim()
-            : '';
-        const addr = document.getElementById('driverBoardAddr').textContent.trim();
-        const combined = [note, slot, addr && addr !== '無地址資料' ? addr : ''].filter(Boolean).join('\n');
-        if (combined) copyTextSafe(combined, '已複製名稱與地址');
-    });
-    document.getElementById('driverBoardAddr').addEventListener('click', () => {
-        const addr = document.getElementById('driverBoardAddr').textContent.trim();
-        if (addr && addr !== '無地址資料') copyTextSafe(addr, '已複製地址');
-    });
-
     function isMapTabActive() {
         return document.getElementById('page-map').classList.contains('active');
     }
@@ -1514,105 +1361,10 @@
         if (pageId === 'page-map') ensureMapReadyAndRefresh();
     }
 
-    document.querySelectorAll('.tab-btn').forEach(btn => {
-        btn.addEventListener('click', () => switchMainPage(btn.getAttribute('data-page')));
-    });
-    document.getElementById('jumpToAllListBtn').addEventListener('click', () => switchMainPage('page-list'));
-    document.getElementById('jumpBackToListFromMapBtn').addEventListener('click', () => switchMainPage('page-list'));
-
-    document.getElementById('openToolsBtn').addEventListener('click', () => {
-        if (!manualDateInput.value) manualDateInput.value = planDateInput.value || getTodayDateKey();
-        if (!document.getElementById('manualTrip').value.trim() && state.trips.current) {
-            document.getElementById('manualTrip').value = state.trips.current;
-        }
-        syncAllTagSelects();
-        syncManualTagUI();
-        syncTripSelectors();
-        updateBackupUI();
-        updateSnapshotUI();
-        toolsModal.classList.add('show');
-    });
-    document.getElementById('closeToolsModalBtn').addEventListener('click', () => toolsModal.classList.remove('show'));
-    toolsModal.addEventListener('click', e => { if (e.target === toolsModal) toolsModal.classList.remove('show'); });
-
-    document.getElementById('toggleSearchCardBtn').addEventListener('click', () => {
-        const body = document.getElementById('searchCardBody');
-        const btn = document.getElementById('toggleSearchCardBtn');
-        const open = !body.classList.contains('show');
-        body.classList.toggle('show', open);
-        btn.textContent = open ? '收合' : '展開';
-        if (open) placeQueryInput.focus();
-    });
-
-    document.getElementById('openRadiusModalBtn').addEventListener('click', () => {
-        radiusBarWrap.classList.toggle('show');
-    });
-
-    document.addEventListener('keydown', e => {
-        if (driverBoardModal.classList.contains('show')) {
-            if (e.key === 'ArrowLeft') { e.preventDefault(); stepDriverBoard(-1); return; }
-            if (e.key === 'ArrowRight') { e.preventDefault(); stepDriverBoard(1); return; }
-        }
-        if (e.key !== 'Escape') return;
-        if (driverBoardModal.classList.contains('show')) { closeDriverBoard(); return; }
-        const modals = [dupModal, tagStyleModal, routeOrderModal, batchTagModal, editModal, toolsModal];
-        for (let i = modals.length - 1; i >= 0; i--) {
-            if (modals[i].classList.contains('show')) { modals[i].classList.remove('show'); return; }
-        }
-        if (actionSheet.classList.contains('show')) closeActionSheet();
-    });
-
-    document.getElementById('togglePasteJsonBtn').addEventListener('click', () => {
-        const panel = document.getElementById('pasteJsonPanel');
-        const btn = document.getElementById('togglePasteJsonBtn');
-        const open = !panel.classList.contains('show');
-        panel.classList.toggle('show', open);
-        btn.textContent = open ? '收合貼上' : '貼上還原';
-        if (open) document.getElementById('pasteJsonInput').focus();
-    });
-
-    document.getElementById('resetManualFormBtn').addEventListener('click', () => {
-        ['parseInput', 'manualNote', 'manualTrip', 'manualAddress', 'manualLat', 'manualLng', 'manualSlot', 'manualCustomTagInput'].forEach(id => {
-            const el = document.getElementById(id);
-            if (el) el.value = '';
-        });
-        manualDateInput.value = getTodayDateKey();
-        manualTagSelect.value = '行程';
-        syncManualTagUI();
-        document.getElementById('manualStatus').textContent = '已清空補登欄位';
-    });
-
-    document.getElementById('fillCurrentLocBtn').addEventListener('click', () => {
-        if (!navigator.geolocation) { document.getElementById('manualStatus').textContent = '❌ 瀏覽器不支援定位'; return; }
-        const msgEl = document.getElementById('manualStatus');
-        msgEl.textContent = '🎯 正在取得目前位置...';
-        navigator.geolocation.getCurrentPosition(
-            async pos => {
-                const lat = pos.coords.latitude.toFixed(6);
-                const lng = pos.coords.longitude.toFixed(6);
-                state.currentRefCoords = { lat: pos.coords.latitude, lng: pos.coords.longitude };
-                document.getElementById('manualLat').value = lat;
-                document.getElementById('manualLng').value = lng;
-                if (!document.getElementById('manualTrip').value.trim() && state.trips.current) {
-                    document.getElementById('manualTrip').value = state.trips.current;
-                }
-                const geo = await reverseGeocode(lat, lng);
-                const chosenTag = manualTagSelect.value === '__CUSTOM__' ? '行程' : (manualTagSelect.value || '行程');
-                if (geo.address && !geo.address.startsWith('（')) document.getElementById('manualAddress').value = geo.address;
-                if (!document.getElementById('manualNote').value.trim()) {
-                    document.getElementById('manualNote').value = buildSmartDefaultName(geo, chosenTag);
-                }
-                msgEl.textContent = `✅ 已帶入目前座標（${lat}, ${lng}）與地址`;
-            },
-            () => { msgEl.textContent = '❌ 無法取得目前位置，請確認定位權限'; },
-            { enableHighAccuracy: true, timeout: 10000 }
-        );
-    });
-
     function loadTagStyles() {
         const merged = JSON.parse(JSON.stringify(DEFAULT_TAG_STYLES));
         try {
-            const raw = JSON.parse(localStorage.getItem(TAG_STYLES_KEY) || '{}') || {};
+            const raw = JSON.parse(safeGetStorage(TAG_STYLES_KEY, '{}')) || {};
             Object.keys(raw).forEach(k => {
                 if (raw[k] && typeof raw[k] === 'object') {
                     merged[k] = {
@@ -1627,7 +1379,7 @@
     }
 
     function persistTagStyles() {
-        try { localStorage.setItem(TAG_STYLES_KEY, JSON.stringify(state.tagStyles)); } catch (e) {}
+        safeSetStorage(TAG_STYLES_KEY, JSON.stringify(state.tagStyles));
     }
 
     function getTagStyle(tag) {
@@ -1694,39 +1446,6 @@
         prev.textContent = `${draftStyleIcon} ${tag}`;
     }
 
-    document.getElementById('openTagStyleBtn').addEventListener('click', openTagStyleModal);
-    document.getElementById('cancelTagStyleBtn').addEventListener('click', () => tagStyleModal.classList.remove('show'));
-    tagStyleModal.addEventListener('click', e => { if (e.target === tagStyleModal) tagStyleModal.classList.remove('show'); });
-    document.getElementById('styleTagSelect').addEventListener('change', e => loadStyleFormForTag(e.target.value));
-    document.getElementById('deleteCustomTagBtn').addEventListener('click', () => {
-        const sel = document.getElementById('styleTagSelect');
-        const target = sel.value;
-        if (deleteCustomTagIfUnused(target)) {
-            openTagStyleModal();
-        }
-    });
-    document.getElementById('iconPicker').addEventListener('click', e => {
-        const ic = e.target.getAttribute('data-ic');
-        if (!ic) return;
-        draftStyleIcon = ic;
-        renderStylePickers(document.getElementById('styleTagSelect').value);
-    });
-    document.getElementById('colorPicker').addEventListener('click', e => {
-        const idx = e.target.getAttribute('data-cidx');
-        if (idx === null) return;
-        draftStyleColor = COLOR_PALETTE[parseInt(idx, 10)] || draftStyleColor;
-        renderStylePickers(document.getElementById('styleTagSelect').value);
-    });
-    document.getElementById('saveTagStyleBtn').addEventListener('click', () => {
-        const t = document.getElementById('styleTagSelect').value;
-        if (!t) return;
-        state.tagStyles[t] = { icon: draftStyleIcon, bg: draftStyleColor.bg, fg: draftStyleColor.fg };
-        persistTagStyles();
-        tagStyleModal.classList.remove('show');
-        refreshViews();
-        showToast(`✅ 已更新「${t}」樣式`);
-    });
-
     function openBatchTagModal() {
         const cnt = state.selectedIds.size;
         if (!cnt) return;
@@ -1741,60 +1460,6 @@
         }).join('');
         batchTagModal.classList.add('show');
     }
-
-    batchTagSelect.addEventListener('change', () => {
-        const isCustom = batchTagSelect.value === '__CUSTOM__';
-        batchCustomTagBox.style.display = isCustom ? 'flex' : 'none';
-        if (isCustom) batchCustomTagInput.focus();
-    });
-    document.getElementById('confirmBatchCustomTagBtn').addEventListener('click', () => {
-        addNewCustomTag(batchCustomTagInput.value, batchTagSelect);
-        batchCustomTagInput.value = '';
-    });
-    batchCustomTagInput.addEventListener('keydown', e => {
-        if (e.key === 'Enter') {
-            e.preventDefault();
-            addNewCustomTag(batchCustomTagInput.value, batchTagSelect);
-            batchCustomTagInput.value = '';
-        }
-    });
-
-    document.getElementById('batchTagQuickChips').addEventListener('click', e => {
-        const t = e.target.getAttribute('data-btag');
-        if (t) {
-            batchTagSelect.value = t;
-            batchCustomTagBox.style.display = 'none';
-        }
-    });
-    document.getElementById('cancelBatchTagBtn').addEventListener('click', () => batchTagModal.classList.remove('show'));
-    batchTagModal.addEventListener('click', e => { if (e.target === batchTagModal) batchTagModal.classList.remove('show'); });
-
-    document.getElementById('confirmBatchTagBtn').addEventListener('click', () => {
-        let newTag = batchTagSelect.value;
-        if (newTag === '__CUSTOM__') {
-            newTag = addNewCustomTag(batchCustomTagInput.value, batchTagSelect);
-            batchCustomTagInput.value = '';
-            if (!newTag) return;
-        }
-        newTag = (newTag || '').trim();
-        if (!newTag) { showToast('請輸入或選擇分類'); return; }
-        const cnt = state.selectedIds.size;
-        if (!cnt) return;
-
-        saveAutoSnapshot('批次改分類前');
-        const snap = snapshotForUndo();
-        state.locations.forEach(item => {
-            if (state.selectedIds.has(item.id)) {
-                item.tag = newTag;
-                if (newTag === '停車' && !item.parkStartMs) item.parkStartMs = Date.now();
-            }
-        });
-        if (document.getElementById('batchTagAutoClearChk').checked) state.selectedIds.clear();
-        batchTagModal.classList.remove('show');
-        saveData({ trackChange: true });
-        refreshViews();
-        offerUndo(`🏷️ 已將 ${cnt} 筆改為「${newTag}」`, snap);
-    });
 
     function batchAssignCurrentTrip() {
         const cnt = state.selectedIds.size;
@@ -1828,7 +1493,7 @@
         bar.innerHTML = picks.map(item => {
             const { navHref } = getItemNavAndMapLinks(item);
             const st = getTagStyle(item.tag);
-            return `<a class="shortcut-chip" href="${navHref}" target="_blank" rel="noopener">${esc(st.icon)} ${esc(item.note)}</a>`;
+            return `<a class="shortcut-chip" href="${navHref}" target="_blank" rel="noopener noreferrer">${esc(st.icon)} ${esc(item.note)}</a>`;
         }).join('');
     }
 
@@ -1853,25 +1518,19 @@
         banner.classList.add('show');
     }
 
-    document.getElementById('closeGeoFenceBtn').addEventListener('click', () => {
-        document.getElementById('geoFenceBanner').classList.remove('show');
-    });
-
     function saveAutoSnapshot(reason) {
-        try {
-            localStorage.setItem(SNAPSHOT_KEY, JSON.stringify({
-                savedAt: Date.now(),
-                reason: reason || '自動還原點',
-                count: state.locations.length,
-                items: state.locations
-            }));
-            updateSnapshotUI();
-        } catch (e) {}
+        safeSetStorage(SNAPSHOT_KEY, JSON.stringify({
+            savedAt: Date.now(),
+            reason: reason || '自動還原點',
+            count: state.locations.length,
+            items: state.locations
+        }));
+        updateSnapshotUI();
     }
 
     function readAutoSnapshot() {
         try {
-            const raw = JSON.parse(localStorage.getItem(SNAPSHOT_KEY) || 'null');
+            const raw = JSON.parse(safeGetStorage(SNAPSHOT_KEY, 'null'));
             if (!raw || !Array.isArray(raw.items)) return null;
             return {
                 savedAt: Number(raw.savedAt) || 0,
@@ -1890,18 +1549,6 @@
         el.textContent = `最近還原點：${fmtDate(snap.savedAt)}（${snap.reason}，${snap.items.length} 筆）`;
         btn.disabled = false;
     }
-
-    document.getElementById('restoreSnapshotBtn').addEventListener('click', () => {
-        const snap = readAutoSnapshot();
-        if (!snap) { showToast('目前沒有可用的還原點'); return; }
-        if (!confirm(`確定還原 ${fmtDate(snap.savedAt)} 的還原點（${snap.items.length} 筆）嗎？`)) return;
-        const prev = snapshotForUndo();
-        state.locations = JSON.parse(JSON.stringify(snap.items));
-        state.selectedIds.clear();
-        saveData({ trackChange: true });
-        refreshViews();
-        offerUndo(`🛡️ 已還原前次狀態（${state.locations.length} 筆）`, prev);
-    });
 
     function syncRecordButtonLabel() {
         const val = tagInput.value;
@@ -1937,54 +1584,6 @@
         editCustomTagBox.style.display = isCustom ? 'flex' : 'none';
         if (isCustom) editCustomTagInput.focus();
     }
-
-    tagInput.addEventListener('change', syncRecordTagUI);
-    customTagInput.addEventListener('input', syncRecordButtonLabel);
-    document.getElementById('confirmCustomTagBtn').addEventListener('click', () => {
-        addNewCustomTag(customTagInput.value, tagInput);
-        customTagInput.value = '';
-    });
-    customTagInput.addEventListener('keydown', e => {
-        if (e.key === 'Enter') {
-            e.preventDefault();
-            addNewCustomTag(customTagInput.value, tagInput);
-            customTagInput.value = '';
-        }
-    });
-
-    manualTagSelect.addEventListener('change', syncManualTagUI);
-    document.getElementById('confirmManualCustomTagBtn').addEventListener('click', () => {
-        addNewCustomTag(manualCustomTagInput.value, manualTagSelect);
-        manualCustomTagInput.value = '';
-    });
-    manualCustomTagInput.addEventListener('keydown', e => {
-        if (e.key === 'Enter') {
-            e.preventDefault();
-            addNewCustomTag(manualCustomTagInput.value, manualTagSelect);
-            manualCustomTagInput.value = '';
-        }
-    });
-
-    editTagSelect.addEventListener('change', syncEditTagUI);
-    document.getElementById('confirmEditCustomTagBtn').addEventListener('click', () => {
-        addNewCustomTag(editCustomTagInput.value, editTagSelect);
-        editCustomTagInput.value = '';
-    });
-    editCustomTagInput.addEventListener('keydown', e => {
-        if (e.key === 'Enter') {
-            e.preventDefault();
-            addNewCustomTag(editCustomTagInput.value, editTagSelect);
-            editCustomTagInput.value = '';
-        }
-    });
-
-    document.getElementById('parkFloorChips').addEventListener('click', e => {
-        const fl = e.target.getAttribute('data-floor');
-        if (!fl) return;
-        const inp = document.getElementById('parkSlotInput');
-        inp.value = fl + inp.value.replace(/^(B[1-4]|戶外|路邊)\s*/i, '');
-        inp.focus();
-    });
 
     function getAllKnownTags() {
         const set = new Set([...BASE_TAGS, ...state.customTags]);
@@ -2031,93 +1630,6 @@
         }
     }
 
-    document.getElementById('quickPresetBar').addEventListener('click', e => {
-        const preset = e.target.getAttribute('data-preset');
-        const targetTag = e.target.getAttribute('data-tag');
-        if (!preset) return;
-        noteInput.value = preset;
-        if (targetTag) { tagInput.value = targetTag; syncRecordTagUI(); }
-    });
-
-    document.getElementById('toastAction').addEventListener('click', () => {
-        const fn = toastActionFn;
-        toastActionFn = null;
-        const t = document.getElementById('toast');
-        t.classList.remove('show');
-        t.classList.remove('has-action');
-        if (fn) fn();
-    });
-    document.getElementById('bannerBackupBtn').addEventListener('click', () => {
-        syncTripSelectors();
-        updateBackupUI();
-        updateSnapshotUI();
-        toolsModal.classList.add('show');
-        exportJSON();
-    });
-    document.getElementById('bannerSnoozeBtn').addEventListener('click', () => {
-        settings.snoozeUntil = Date.now() + 24 * 3600 * 1000;
-        persistSettings();
-        updateBackupUI();
-    });
-
-    recordBtn.addEventListener('click', recordCurrentLocation);
-    placeSearchBtn.addEventListener('click', searchPlaceCandidates);
-    placeQueryInput.addEventListener('keydown', e => { if (e.key === 'Enter') searchPlaceCandidates(); });
-
-    placeResultsBox.addEventListener('click', e => {
-        const btn = e.target.closest('[data-cand-idx]');
-        if (!btn) return;
-        const idxStr = btn.getAttribute('data-cand-idx');
-        const cand = state.lastSearchCandidates[parseInt(idxStr, 10)];
-        if (!cand) return;
-
-        const rowEl = btn.closest('.place-candidate');
-        const selEl = rowEl ? rowEl.querySelector('select.place-tag-select') : null;
-        const chosenTag = (selEl && selEl.value) ? selEl.value : '行程';
-
-        prependRecord({
-            note: cand.name,
-            tag: chosenTag,
-            tripName: state.trips.current || '',
-            planDate: normalizeDateKey(planDateInput.value) || getTodayDateKey(),
-            done: false,
-            pinned: false,
-            archived: false,
-            parkSlot: '',
-            parkStartMs: chosenTag === '停車' ? Date.now() : 0,
-            parkMins: chosenTag === '停車' ? 60 : 0,
-            address: cand.address,
-            lat: cand.lat,
-            lng: cand.lng,
-            accuracy: 0,
-            timestamp: nowTimeStr()
-        }, { trackChange: true });
-
-        refreshViews();
-        btn.textContent = '✓ 已存入';
-        btn.disabled = true;
-        if (selEl) selEl.disabled = true;
-        placeSearchStatus.textContent = `✅ 已將「${cand.name}」存入「${chosenTag}」！`;
-    });
-
-    function syncClearSearchBtn() {
-        clearSearchBtn.classList.toggle('show', searchInput.value.length > 0);
-    }
-
-    searchInput.addEventListener('input', () => {
-        syncClearSearchBtn();
-        clearTimeout(searchTimer);
-        searchTimer = setTimeout(() => { state.pageLimit = PAGE_SIZE; renderMainList(); }, 180);
-    });
-
-    clearSearchBtn.addEventListener('click', () => {
-        searchInput.value = '';
-        syncClearSearchBtn();
-        state.pageLimit = PAGE_SIZE;
-        renderMainList();
-        searchInput.focus();
-    });
-
     function ensureCurrentCoords(onReady, onFail) {
         if (state.currentRefCoords) { onReady(state.currentRefCoords); return; }
         if (!navigator.geolocation) { showToast('此瀏覽器不支援定位'); if (onFail) onFail(); return; }
@@ -2132,178 +1644,6 @@
             { enableHighAccuracy: true, timeout: 8000 }
         );
     }
-
-    sortSelect.addEventListener('change', () => {
-        const v = sortSelect.value;
-        if (v !== 'dist') { state.sortMode = v; state.pageLimit = PAGE_SIZE; renderMainList(); return; }
-        ensureCurrentCoords(
-            () => { state.sortMode = 'dist'; state.pageLimit = PAGE_SIZE; renderMainList(); },
-            () => { sortSelect.value = state.sortMode; }
-        );
-    });
-
-    radiusChips.addEventListener('click', e => {
-        const rStr = e.target.getAttribute('data-radius');
-        if (rStr === null) return;
-        const rVal = parseInt(rStr, 10) || 0;
-        const applyRadius = () => {
-            state.radiusMetersFilter = rVal;
-            radiusChips.querySelectorAll('.radius-chip').forEach(ch => {
-                ch.classList.toggle('active', parseInt(ch.getAttribute('data-radius'), 10) === rVal);
-            });
-            state.pageLimit = PAGE_SIZE;
-            renderMainList();
-        };
-        if (rVal > 0 && !state.currentRefCoords) ensureCurrentCoords(applyRadius, () => {});
-        else applyRadius();
-    });
-
-    tagChips.addEventListener('click', e => {
-        const t = e.target.getAttribute('data-tag');
-        if (!t) return;
-        state.activeTag = t;
-        state.pageLimit = PAGE_SIZE;
-        state.selectedIds.clear();
-        renderMainList();
-    });
-    loadMoreBox.addEventListener('click', e => {
-        if (e.target.getAttribute('data-more')) { state.pageLimit += PAGE_SIZE; renderMainList(); }
-    });
-    openRouteOrderBtn.addEventListener('click', openRouteOrderModal);
-    batchTripBtn.addEventListener('click', batchAssignCurrentTrip);
-    batchTagBtn.addEventListener('click', openBatchTagModal);
-    batchArchiveBtn.addEventListener('click', batchToggleArchiveSelected);
-    batchDelBtn.addEventListener('click', batchDeleteSelected);
-    selectAllChk.addEventListener('change', toggleSelectAllFiltered);
-    selectModeBtn.addEventListener('click', () => setSelectMode(!state.selectMode));
-    document.getElementById('exitSelectBtn').addEventListener('click', () => setSelectMode(false));
-    actionSheet.addEventListener('click', handleSheetClick);
-    document.getElementById('clearBtn').addEventListener('click', clearAll);
-    document.getElementById('parseBtn').addEventListener('click', parseCoordsOrUrl);
-    document.getElementById('addManualBtn').addEventListener('click', addManualRecord);
-    document.getElementById('scanDupBtn').addEventListener('click', scanDuplicateLocations);
-    document.getElementById('cancelDupBtn').addEventListener('click', () => dupModal.classList.remove('show'));
-    document.getElementById('confirmDupBtn').addEventListener('click', executeMergeDuplicates);
-    document.getElementById('exportCsvBtn').addEventListener('click', exportCSV);
-    document.getElementById('exportJsonBtn').addEventListener('click', exportJSON);
-    document.getElementById('copyJsonBtn').addEventListener('click', copyJSONText);
-    document.getElementById('importCsvBtn').addEventListener('click', () => document.getElementById('csvFileInput').click());
-    document.getElementById('csvFileInput').addEventListener('change', importCSV);
-    document.getElementById('importJsonBtn').addEventListener('click', () => document.getElementById('jsonFileInput').click());
-    document.getElementById('jsonFileInput').addEventListener('change', importJSON);
-    document.getElementById('importTextBtn').addEventListener('click', importJSONFromText);
-    document.getElementById('cancelEditBtn').addEventListener('click', closeEditModal);
-    document.getElementById('saveEditBtn').addEventListener('click', saveEditModal);
-    document.getElementById('editRelocateBtn').addEventListener('click', () => relocateRecordInPlace(state.editingId, true));
-    document.getElementById('fbShareBtn').addEventListener('click', shareLastExport);
-    document.getElementById('fbCopyBtn').addEventListener('click', () => {
-        if (state.lastExport) copyTextSafe(state.lastExport.content, '已複製備份內容');
-    });
-    fbText.addEventListener('focus', () => fbText.select());
-
-    editModal.addEventListener('click', e => { if (e.target === editModal) closeEditModal(); });
-    dupModal.addEventListener('click', e => { if (e.target === dupModal) dupModal.classList.remove('show'); });
-    routeOrderModal.addEventListener('click', e => { if (e.target === routeOrderModal) routeOrderModal.classList.remove('show'); });
-    document.getElementById('closeRouteOrderBtn').addEventListener('click', () => routeOrderModal.classList.remove('show'));
-
-    ['recentList', 'recordList'].forEach(listId => {
-        const el = document.getElementById(listId);
-        el.addEventListener('click', e => {
-            const selectDayBtn = e.target.closest('[data-select-day]');
-            if (selectDayBtn) {
-                const dk = selectDayBtn.getAttribute('data-select-day');
-                const dayList = (state._lastGroupedMap && state._lastGroupedMap.get(dk)) || [];
-                const dayIds = dayList.map(x => x.item.id);
-                if (!dayIds.length) return;
-                if (!state.selectMode) setSelectMode(true);
-                const allSelected = dayIds.every(id => state.selectedIds.has(id));
-                if (allSelected) {
-                    dayIds.forEach(id => state.selectedIds.delete(id));
-                    showToast(`已取消 ${dk} 全選`);
-                } else {
-                    dayIds.forEach(id => state.selectedIds.add(id));
-                    showToast(`☑️ 已全選 ${dk} 共 ${dayIds.length} 站`);
-                }
-                renderMainList();
-                updateSelectionButtons();
-                return;
-            }
-
-            const copyDayBtn = e.target.closest('[data-copy-day]');
-            if (copyDayBtn) {
-                const dk = copyDayBtn.getAttribute('data-copy-day');
-                const dayList = (state._lastGroupedMap && state._lastGroupedMap.get(dk)) || [];
-                copyDayItineraryText(dk, dayList);
-                return;
-            }
-
-            if (listId === 'recordList' && state.selectMode) {
-                if (e.target.closest('a.nav-link')) return;
-                const moreBtn = e.target.closest('[data-action="more"]');
-                if (moreBtn) {
-                    const id = moreBtn.getAttribute('data-id');
-                    if (id) openActionSheet(id);
-                    return;
-                }
-                const cardEl = e.target.closest('.record-item[data-item-id]');
-                if (cardEl) {
-                    const id = cardEl.getAttribute('data-item-id');
-                    if (state.selectedIds.has(id)) state.selectedIds.delete(id);
-                    else state.selectedIds.add(id);
-                    renderMainList();
-                    updateSelectionButtons();
-                }
-                return;
-            }
-
-            const todoBtn = e.target.closest('[data-action="toggle-done"]');
-            if (todoBtn) {
-                const id = todoBtn.getAttribute('data-id');
-                toggleDoneState(id);
-                return;
-            }
-
-            const datePill = e.target.closest('[data-filter-date]');
-            if (datePill) {
-                const dk = datePill.getAttribute('data-filter-date');
-                if (dk) {
-                    state.filterDate = (state.filterDate === dk) ? '' : dk;
-                    const [y, m] = dk.split('-').map(n => parseInt(n, 10));
-                    if (y && m) { state.calYear = y; state.calMonth = m - 1; }
-                    state.pageLimit = PAGE_SIZE;
-                    switchMainPage('page-list');
-                    showToast(state.filterDate ? `📅 已篩選 ${dk}` : '已取消日期篩選');
-                }
-                return;
-            }
-
-            const addrEl = e.target.closest('.record-address');
-            if (addrEl) {
-                const addrText = addrEl.textContent.trim();
-                if (addrText && addrText !== '無地址資料') copyTextSafe(addrText, '已複製地址');
-                return;
-            }
-
-            const tagPill = e.target.closest('[data-filter-tag]');
-            if (tagPill) {
-                const targetTag = tagPill.getAttribute('data-filter-tag');
-                if (targetTag) {
-                    state.activeTag = targetTag;
-                    state.pageLimit = PAGE_SIZE;
-                    state.selectedIds.clear();
-                    switchMainPage('page-list');
-                    showToast(`🏷️ 已篩選「${targetTag}」`);
-                }
-                return;
-            }
-
-            const id = e.target.getAttribute('data-id');
-            const action = e.target.getAttribute('data-action');
-            if (id && action === 'more') openActionSheet(id);
-        });
-    });
-
-    refreshViews();
 
     function toggleDoneState(id) {
         const item = state.locations.find(x => x.id === id);
@@ -2365,7 +1705,7 @@
     function loadSettings() {
         const d = { lastBackupMs: 0, baselineMs: 0, changes: 0, snoozeUntil: 0 };
         try {
-            const o = JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}') || {};
+            const o = JSON.parse(safeGetStorage(SETTINGS_KEY, '{}')) || {};
             Object.keys(d).forEach(k => { if (typeof o[k] === 'number') d[k] = o[k]; });
         } catch (e) {}
         if (!d.baselineMs) d.baselineMs = Date.now();
@@ -2373,7 +1713,7 @@
     }
 
     function persistSettings() {
-        try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch (e) {}
+        safeSetStorage(SETTINGS_KEY, JSON.stringify(settings));
     }
 
     function snapshotForUndo() {
@@ -2558,35 +1898,6 @@
         }).join('');
     }
 
-    document.getElementById('routeOrderList').addEventListener('click', e => {
-        const dir = e.target.getAttribute('data-rmove');
-        const idxStr = e.target.getAttribute('data-ridx');
-        if (!dir || idxStr === null) return;
-        const i = parseInt(idxStr, 10);
-        const target = dir === 'up' ? i - 1 : i + 1;
-        if (target < 0 || target >= state.routeOrderedIds.length) return;
-        const tmp = state.routeOrderedIds[i];
-        state.routeOrderedIds[i] = state.routeOrderedIds[target];
-        state.routeOrderedIds[target] = tmp;
-        renderRouteOrderList();
-    });
-
-    document.getElementById('sortRouteByDistBtn').addEventListener('click', () => {
-        ensureCurrentCoords(ref => {
-            state.routeOrderedIds.sort((aId, bId) => {
-                const a = state.locations.find(x => x.id === aId);
-                const b = state.locations.find(x => x.id === bId);
-                const da = (a && hasValidCoords(a.lat, a.lng)) ? calcDistanceMeters(ref.lat, ref.lng, parseFloat(a.lat), parseFloat(a.lng)) : Infinity;
-                const db = (b && hasValidCoords(b.lat, b.lng)) ? calcDistanceMeters(ref.lat, ref.lng, parseFloat(b.lat), parseFloat(b.lng)) : Infinity;
-                return da - db;
-            });
-            renderRouteOrderList();
-            showToast('✅ 已依目前位置由近到遠排序');
-        }, () => {
-            showToast('⚠️ 無法取得目前位置，維持原本順序');
-        });
-    });
-
     function buildOrderedStops() {
         const ordered = state.routeOrderedIds.map(id => state.locations.find(x => x.id === id)).filter(Boolean);
         return ordered.map(x => {
@@ -2597,20 +1908,6 @@
             return (a && !a.startsWith('（')) ? { lat: null, lng: null, query: a } : null;
         }).filter(Boolean);
     }
-
-    document.getElementById('launchGoogleRouteBtn').addEventListener('click', () => {
-        let stops = buildOrderedStops();
-        if (stops.length < 2) { showToast('至少需要 2 個有效地點才能規劃路線'); return; }
-        if (stops.length > 10) { showToast('Google 地圖最多約 10 個停靠點，已取前 10 站'); stops = stops.slice(0, 10); }
-        const path = stops.map(s => encodeURIComponent(s.query)).join('/');
-        window.open(`https://www.google.com/maps/dir/${path}`, '_blank', 'noopener');
-    });
-
-    document.getElementById('launchAppleRouteBtn').addEventListener('click', () => {
-        const stops = buildOrderedStops();
-        if (stops.length < 2) { showToast('至少需要 2 個有效地點才能規劃路線'); return; }
-        window.open(`https://maps.apple.com/?saddr=${encodeURIComponent(stops[0].query)}&daddr=${encodeURIComponent(stops[stops.length - 1].query)}&dirflg=d`, '_blank', 'noopener');
-    });
 
     function getItemNavAndMapLinks(item) {
         const valid = hasValidCoords(item.lat, item.lng);
@@ -2641,8 +1938,8 @@
             <button class="sheet-item" type="button" data-sheet="archive">${item.archived ? '📤 還原到一般列表' : '📦 收起此地點'}</button>
             <button class="sheet-item" type="button" data-sheet="relocate">🎯 重新定位目前位置</button>
             <button class="sheet-item" type="button" data-sheet="share">📤 分享地點</button>
-            <a class="sheet-item" href="${mapHref}" target="_blank" rel="noopener">🗺️ 在 Google 地圖開啟</a>
-            <a class="sheet-item" href="${appleHref}" target="_blank" rel="noopener">🍎 在 Apple 地圖開啟</a>
+            <a class="sheet-item" href="${mapHref}" target="_blank" rel="noopener noreferrer">🗺️ 在 Google 地圖開啟</a>
+            <a class="sheet-item" href="${appleHref}" target="_blank" rel="noopener noreferrer">🍎 在 Apple 地圖開啟</a>
             <button class="sheet-item" type="button" data-sheet="copy">📋 複製文字資訊</button>
             <button class="sheet-item danger" type="button" data-sheet="delete">🗑️ 刪除（8 秒內可復原）</button>
             <button class="sheet-item cancel" type="button" data-sheet="close">取消</button>
@@ -2669,7 +1966,8 @@
             return;
         }
 
-        const act = e.target.getAttribute('data-sheet');
+        const btn = e.target.closest('[data-sheet]');
+        const act = btn ? btn.getAttribute('data-sheet') : '';
         if (!act) return;
         const id = state.actionSheetId;
         closeActionSheet();
@@ -2831,7 +2129,7 @@
         const rawQ = placeQueryInput.value.trim();
         if (!rawQ) { placeSearchStatus.textContent = '請先輸入地點名稱、地址，或貼上座標／Google 地圖連結。'; return; }
         if (activeSearchController) activeSearchController.abort();
-        const controller = new AbortController();
+        const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
         activeSearchController = controller;
 
         placeSearchBtn.disabled = true;
@@ -2844,7 +2142,7 @@
             const lng = parseFloat(coordMatch[2]).toFixed(6);
             placeSearchStatus.textContent = '🔍 偵測到座標／連結，正在查地址...';
             const geo = await reverseGeocode(lat, lng);
-            if (controller.signal.aborted) return;
+            if (controller && controller.signal.aborted) return;
             state.lastSearchCandidates = [{
                 name: buildSmartDefaultName(geo, '行程'),
                 address: geo.address,
@@ -2859,25 +2157,26 @@
         }
 
         placeSearchStatus.textContent = `🔍 正在搜尋「${rawQ}」...`;
-        const timer = setTimeout(() => controller.abort(), 10000);
+        const timer = controller ? setTimeout(() => controller.abort(), 10000) : null;
 
         try {
+            const sig = controller ? controller.signal : undefined;
             const variants = buildSlimQueryVariants(rawQ);
             let items = [];
             let matchedVariant = rawQ;
             for (let i = 0; i < variants.length; i++) {
-                if (controller.signal.aborted) return;
+                if (sig && sig.aborted) return;
                 if (i > 0) placeSearchStatus.textContent = `🔍 改以「${variants[i]}」搜尋路段...`;
-                items = await fetchNominatimSearch(variants[i], true, controller.signal);
+                items = await fetchNominatimSearch(variants[i], true, sig);
                 if (items.length > 0) { matchedVariant = variants[i]; break; }
             }
-            if (!items.length && !controller.signal.aborted) {
+            if (!items.length && !(sig && sig.aborted)) {
                 const fallbackQ = variants[variants.length - 1] || rawQ;
-                items = await fetchNominatimSearch(fallbackQ, false, controller.signal);
+                items = await fetchNominatimSearch(fallbackQ, false, sig);
                 matchedVariant = fallbackQ;
             }
-            clearTimeout(timer);
-            if (controller.signal.aborted) return;
+            if (timer) clearTimeout(timer);
+            if (sig && sig.aborted) return;
 
             if (!items.length) {
                 placeSearchStatus.textContent = `找不到「${rawQ}」，可改用縣市鄉鎮＋路名搜尋或至「備份與工具」手動補登。`;
@@ -2901,7 +2200,7 @@
             placeSearchStatus.textContent = `找到 ${state.lastSearchCandidates.length} 筆結果，選好分類後點「存入」：`;
             renderSearchCandidates();
         } catch (err) {
-            clearTimeout(timer);
+            if (timer) clearTimeout(timer);
             if (err && err.name === 'AbortError') return;
             placeSearchStatus.textContent = '❌ 搜尋逾時或網路異常，請稍後再試。';
         } finally {
@@ -2924,7 +2223,7 @@
                     </div>
                     <div class="place-btns">
                         <select class="place-tag-select" aria-label="選擇存入分類">${tagOptsHtml}</select>
-                        <a class="nav-link" href="${navHref}" target="_blank" rel="noopener">導航</a>
+                        <a class="nav-link" href="${navHref}" target="_blank" rel="noopener noreferrer">導航</a>
                         <button class="btn-primary btn-xs" type="button" data-cand-idx="${idx}">➕ 存入</button>
                     </div>
                 </div>
@@ -2939,12 +2238,12 @@
     async function reverseGeocode(lat, lng) {
         const cacheKey = `${Number(lat).toFixed(5)},${Number(lng).toFixed(5)}`;
         if (revGeoCache.has(cacheKey)) return revGeoCache.get(cacheKey);
-        const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), 5000);
+        const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+        const timer = controller ? setTimeout(() => controller.abort(), 5000) : null;
         try {
             const url = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}&accept-language=zh-TW`;
-            const res = await fetch(url, { signal: controller.signal });
-            clearTimeout(timer);
+            const res = await fetch(url, controller ? { signal: controller.signal } : undefined);
+            if (timer) clearTimeout(timer);
             if (!res.ok) throw new Error('HTTP');
             const data = await res.json();
             const addr = data.address || {};
@@ -2959,7 +2258,7 @@
             revGeoCache.set(cacheKey, result);
             return result;
         } catch (err) {
-            clearTimeout(timer);
+            if (timer) clearTimeout(timer);
             return { address: '（未取得地址，已保留座標）', shortRoad: '', placeName: '' };
         }
     }
@@ -3227,20 +2526,24 @@
     function ensureMapReadyAndRefresh() {
         const warnEl = document.getElementById('offlineTileWarn');
         if (warnEl) warnEl.classList.toggle('show', navigator.onLine === false);
-        if (!leafletMap && typeof L !== 'undefined') {
-            leafletMap = L.map('mapContainer').setView([24.687, 120.876], 12);
-            const tileLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-                maxZoom: 19,
-                attribution: '&copy; OpenStreetMap'
-            });
-            tileLayer.on('tileerror', () => { if (warnEl) warnEl.classList.add('show'); });
-            tileLayer.addTo(leafletMap);
-            mapLayerGroup = L.layerGroup().addTo(leafletMap);
+        try {
+            if (!leafletMap && typeof L !== 'undefined') {
+                leafletMap = L.map('mapContainer').setView([24.687, 120.876], 12);
+                const tileLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                    maxZoom: 19,
+                    attribution: '&copy; OpenStreetMap'
+                });
+                tileLayer.on('tileerror', () => { if (warnEl) warnEl.classList.add('show'); });
+                tileLayer.addTo(leafletMap);
+                mapLayerGroup = L.layerGroup().addTo(leafletMap);
+            }
+            setTimeout(() => {
+                if (leafletMap) leafletMap.invalidateSize();
+                updateMapMarkers();
+            }, 80);
+        } catch (e) {
+            if (warnEl) warnEl.classList.add('show');
         }
-        setTimeout(() => {
-            if (leafletMap) leafletMap.invalidateSize();
-            updateMapMarkers();
-        }, 80);
     }
 
     window.addEventListener('offline', () => {
@@ -3300,7 +2603,7 @@
                 n++;
                 const opts = useSelected ? { icon: L.divIcon({ className: '', html: `<div class="num-pin">${n}</div>`, iconSize: [24, 24], iconAnchor: [12, 12] }) } : {};
                 const navUrl = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(en.lat)},${encodeURIComponent(en.lng)}&travelmode=driving`;
-                const popupHtml = `<b>${esc(en.item.note)}</b><br>${esc(en.item.address || '')}<br><a href="${navUrl}" target="_blank" rel="noopener" style="display:inline-block;margin-top:4px;color:#2563eb;font-weight:700;text-decoration:none;">🧭 導航至此點</a>`;
+                const popupHtml = `<b>${esc(en.item.note)}</b><br>${esc(en.item.address || '')}<br><a href="${navUrl}" target="_blank" rel="noopener noreferrer" style="display:inline-block;margin-top:4px;color:#2563eb;font-weight:700;text-decoration:none;">🧭 導航至此點</a>`;
                 L.marker([en.lat, en.lng], opts).bindPopup(popupHtml).addTo(mapLayerGroup);
                 latlngs.push([en.lat, en.lng]);
             });
@@ -3401,7 +2704,7 @@
                 <div class="record-bottom">
                     <span class="record-coords">${esc(metaParts.join(' · '))}</span>
                     <div class="record-actions">
-                        <a class="nav-link" href="${navHref}" target="_blank" rel="noopener">🧭 導航</a>
+                        <a class="nav-link" href="${navHref}" target="_blank" rel="noopener noreferrer">🧭 導航</a>
                         <button class="more-btn" type="button" data-action="more" data-id="${esc(item.id)}" aria-label="更多動作">⋯</button>
                     </div>
                 </div>
@@ -3968,16 +3271,759 @@
             settings.changes = (settings.changes || 0) + 1;
             persistSettings();
         }
-        try {
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(state.locations));
-        } catch (e) {
-            statusMsg.textContent = '⚠️ 瀏覽器儲存空間不足，請先匯出備份並清理舊資料';
-            showToast('⚠️ 儲存空間不足');
-        }
+        safeSetStorage(STORAGE_KEY, JSON.stringify(state.locations));
     }
 
     function esc(s) {
         return String(s == null ? '' : s).replace(/[&<>'"]/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;' }[c]));
+    }
+
+    function bindAllEvents() {
+        document.getElementById('setPlanTodayBtn').addEventListener('click', () => {
+            planDateInput.value = getTodayDateKey();
+            showToast('已設為今天');
+        });
+
+        activeTripSelect.addEventListener('change', () => {
+            state.trips.current = activeTripSelect.value;
+            persistTripsData();
+            renameTripBtn.disabled = !state.trips.current;
+            updateSelectionButtons();
+            showToast(state.trips.current ? `🧳 當前團名：${state.trips.current}` : '已切換為一般紀錄（無團名）');
+        });
+
+        renameTripBtn.addEventListener('click', () => {
+            const cur = state.trips.current;
+            if (!cur) return;
+            const next = prompt(`重新命名團名「${cur}」：`, cur);
+            if (next === null) return;
+            const trimmed = next.trim();
+            if (!trimmed || trimmed === cur) return;
+
+            saveAutoSnapshot(`重新命名團名 ${cur} 前`);
+            const snap = snapshotForUndo();
+            state.locations.forEach(item => {
+                if (item.tripName === cur) item.tripName = trimmed;
+            });
+            state.trips.list = state.trips.list.map(t => (t === cur ? trimmed : t));
+            if (!state.trips.list.includes(trimmed)) state.trips.list.unshift(trimmed);
+            state.trips.current = trimmed;
+            if (state.filterTrip === cur) state.filterTrip = trimmed;
+            persistTripsData();
+            saveData({ trackChange: true });
+            refreshViews();
+            offerUndo(`✏️ 已將團名改為「${trimmed}」`, snap);
+        });
+
+        document.getElementById('newTripBtn').addEventListener('click', () => {
+            const open = newTripBox.style.display !== 'flex';
+            newTripBox.style.display = open ? 'flex' : 'none';
+            if (open) { newTripInput.value = ''; newTripInput.focus(); }
+        });
+
+        document.getElementById('confirmNewTripBtn').addEventListener('click', applyNewTripName);
+        newTripInput.addEventListener('keydown', e => { if (e.key === 'Enter') applyNewTripName(); });
+
+        filterTripSelect.addEventListener('change', () => {
+            state.filterTrip = filterTripSelect.value;
+            state.filterDate = '';
+            state.pageLimit = PAGE_SIZE;
+            state.selectedIds.clear();
+            if (state.filterTrip !== 'ALL' && state.filterTrip !== '__NONE__') {
+                const matchItem = state.locations.find(x => x.tripName === state.filterTrip);
+                if (matchItem) {
+                    const dk = getRecordDateKey(matchItem);
+                    const [y, m] = dk.split('-').map(n => parseInt(n, 10));
+                    if (y && m) { state.calYear = y; state.calMonth = m - 1; }
+                }
+            }
+            syncTripSelectors();
+            renderMainList();
+        });
+
+        archiveTripBtn.addEventListener('click', () => {
+            const trip = state.filterTrip;
+            if (!trip || trip === 'ALL' || trip === '__NONE__') return;
+            const targets = state.locations.filter(x => !x.archived && x.tripName === trip);
+            if (!targets.length) { showToast(`「${trip}」目前沒有可收起的活躍地點`); return; }
+            if (!confirm(`確定將「${trip}」的 ${targets.length} 個地點全部收起嗎？（8 秒內可點「復原」）`)) return;
+
+            saveAutoSnapshot(`收起整團 ${trip} 前`);
+            const snap = snapshotForUndo();
+            targets.forEach(x => { x.archived = true; x.pinned = false; });
+            if (state.trips.current === trip) {
+                state.trips.current = '';
+                persistTripsData();
+            }
+            saveData({ trackChange: true });
+            refreshViews();
+            offerUndo(`🏁 已收起「${trip}」${targets.length} 個地點`, snap);
+        });
+
+        toggleMiniCalBtn.addEventListener('click', () => {
+            state.calOpen = !state.calOpen;
+            renderMiniCalendar();
+        });
+
+        toggleGroupModeBtn.addEventListener('click', () => {
+            state.groupByDate = !state.groupByDate;
+            toggleGroupModeBtn.classList.toggle('active-toggle', state.groupByDate);
+            state.pageLimit = PAGE_SIZE;
+            renderMainList();
+        });
+
+        document.getElementById('prevMonthBtn').addEventListener('click', () => {
+            state.calMonth--;
+            if (state.calMonth < 0) { state.calMonth = 11; state.calYear--; }
+            renderMiniCalendar();
+        });
+
+        document.getElementById('nextMonthBtn').addEventListener('click', () => {
+            state.calMonth++;
+            if (state.calMonth > 11) { state.calMonth = 0; state.calYear++; }
+            renderMiniCalendar();
+        });
+
+        document.getElementById('jumpCalTodayBtn').addEventListener('click', () => {
+            const d = new Date();
+            state.calYear = d.getFullYear();
+            state.calMonth = d.getMonth();
+            renderMiniCalendar();
+        });
+
+        calGrid.addEventListener('click', e => {
+            const btn = e.target.closest('[data-cal-date]');
+            if (!btn) return;
+            const dk = btn.getAttribute('data-cal-date');
+            if (!dk) return;
+            if (state.filterDate === dk) {
+                state.filterDate = '';
+                showToast('已顯示全部日期');
+            } else {
+                state.filterDate = dk;
+                const [y, m] = dk.split('-').map(n => parseInt(n, 10));
+                if (y && m) { state.calYear = y; state.calMonth = m - 1; }
+                showToast(`📅 篩選日期：${formatDateWithWeekday(dk)}`);
+            }
+            state.pageLimit = PAGE_SIZE;
+            state.selectedIds.clear();
+            renderMainList();
+        });
+
+        activeDateChip.addEventListener('click', () => {
+            state.filterDate = '';
+            state.pageLimit = PAGE_SIZE;
+            state.selectedIds.clear();
+            renderMainList();
+            showToast('已清除日期篩選');
+        });
+
+        document.getElementById('goHotelBtn').addEventListener('click', () => {
+            const hotels = findHotelRecords();
+            if (!hotels.length) {
+                showToast('尚未找到住宿紀錄，已幫你切到「住宿」分類');
+                tagInput.value = '住宿';
+                syncRecordTagUI();
+                if (!noteInput.value.trim()) noteInput.value = '飯店';
+                noteInput.focus();
+                return;
+            }
+            if (hotels.length === 1) {
+                launchHotelNav(hotels[0]);
+                return;
+            }
+            openHotelPickerSheet(hotels);
+        });
+
+        document.getElementById('driverBoardPrevBtn').addEventListener('click', () => stepDriverBoard(-1));
+        document.getElementById('driverBoardNextBtn').addEventListener('click', () => stepDriverBoard(1));
+        document.getElementById('closeDriverBoardBtn').addEventListener('click', closeDriverBoard);
+        driverBoardModal.addEventListener('click', e => { if (e.target === driverBoardModal) closeDriverBoard(); });
+        document.getElementById('driverBoardCopyBtn').addEventListener('click', () => {
+            const note = document.getElementById('driverBoardNote').textContent.trim();
+            const slot = document.getElementById('driverBoardSlot').style.display !== 'none'
+                ? document.getElementById('driverBoardSlot').textContent.trim()
+                : '';
+            const addr = document.getElementById('driverBoardAddr').textContent.trim();
+            const combined = [note, slot, addr && addr !== '無地址資料' ? addr : ''].filter(Boolean).join('\n');
+            if (combined) copyTextSafe(combined, '已複製名稱與地址');
+        });
+        document.getElementById('driverBoardAddr').addEventListener('click', () => {
+            const addr = document.getElementById('driverBoardAddr').textContent.trim();
+            if (addr && addr !== '無地址資料') copyTextSafe(addr, '已複製地址');
+        });
+
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+            btn.addEventListener('click', () => switchMainPage(btn.getAttribute('data-page')));
+        });
+        document.getElementById('jumpToAllListBtn').addEventListener('click', () => switchMainPage('page-list'));
+        document.getElementById('jumpBackToListFromMapBtn').addEventListener('click', () => switchMainPage('page-list'));
+
+        document.getElementById('openToolsBtn').addEventListener('click', () => {
+            if (!manualDateInput.value) manualDateInput.value = planDateInput.value || getTodayDateKey();
+            if (!document.getElementById('manualTrip').value.trim() && state.trips.current) {
+                document.getElementById('manualTrip').value = state.trips.current;
+            }
+            syncAllTagSelects();
+            syncManualTagUI();
+            syncTripSelectors();
+            updateBackupUI();
+            updateSnapshotUI();
+            toolsModal.classList.add('show');
+        });
+        document.getElementById('closeToolsModalBtn').addEventListener('click', () => toolsModal.classList.remove('show'));
+        toolsModal.addEventListener('click', e => { if (e.target === toolsModal) toolsModal.classList.remove('show'); });
+
+        document.getElementById('toggleSearchCardBtn').addEventListener('click', () => {
+            const body = document.getElementById('searchCardBody');
+            const btn = document.getElementById('toggleSearchCardBtn');
+            const open = !body.classList.contains('show');
+            body.classList.toggle('show', open);
+            btn.textContent = open ? '收合' : '展開';
+            if (open) placeQueryInput.focus();
+        });
+
+        document.getElementById('openRadiusModalBtn').addEventListener('click', () => {
+            radiusBarWrap.classList.toggle('show');
+        });
+
+        document.addEventListener('keydown', e => {
+            if (driverBoardModal.classList.contains('show')) {
+                if (e.key === 'ArrowLeft') { e.preventDefault(); stepDriverBoard(-1); return; }
+                if (e.key === 'ArrowRight') { e.preventDefault(); stepDriverBoard(1); return; }
+            }
+            if (e.key !== 'Escape') return;
+            if (driverBoardModal.classList.contains('show')) { closeDriverBoard(); return; }
+            const modals = [dupModal, tagStyleModal, routeOrderModal, batchTagModal, editModal, toolsModal];
+            for (let i = modals.length - 1; i >= 0; i--) {
+                if (modals[i].classList.contains('show')) { modals[i].classList.remove('show'); return; }
+            }
+            if (actionSheet.classList.contains('show')) closeActionSheet();
+        });
+
+        document.getElementById('togglePasteJsonBtn').addEventListener('click', () => {
+            const panel = document.getElementById('pasteJsonPanel');
+            const btn = document.getElementById('togglePasteJsonBtn');
+            const open = !panel.classList.contains('show');
+            panel.classList.toggle('show', open);
+            btn.textContent = open ? '收合貼上' : '貼上還原';
+            if (open) document.getElementById('pasteJsonInput').focus();
+        });
+
+        document.getElementById('resetManualFormBtn').addEventListener('click', () => {
+            ['parseInput', 'manualNote', 'manualTrip', 'manualAddress', 'manualLat', 'manualLng', 'manualSlot', 'manualCustomTagInput'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.value = '';
+            });
+            manualDateInput.value = getTodayDateKey();
+            manualTagSelect.value = '行程';
+            syncManualTagUI();
+            document.getElementById('manualStatus').textContent = '已清空補登欄位';
+        });
+
+        document.getElementById('fillCurrentLocBtn').addEventListener('click', () => {
+            if (!navigator.geolocation) { document.getElementById('manualStatus').textContent = '❌ 瀏覽器不支援定位'; return; }
+            const msgEl = document.getElementById('manualStatus');
+            msgEl.textContent = '🎯 正在取得目前位置...';
+            navigator.geolocation.getCurrentPosition(
+                async pos => {
+                    const lat = pos.coords.latitude.toFixed(6);
+                    const lng = pos.coords.longitude.toFixed(6);
+                    state.currentRefCoords = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+                    document.getElementById('manualLat').value = lat;
+                    document.getElementById('manualLng').value = lng;
+                    if (!document.getElementById('manualTrip').value.trim() && state.trips.current) {
+                        document.getElementById('manualTrip').value = state.trips.current;
+                    }
+                    const geo = await reverseGeocode(lat, lng);
+                    const chosenTag = manualTagSelect.value === '__CUSTOM__' ? '行程' : (manualTagSelect.value || '行程');
+                    if (geo.address && !geo.address.startsWith('（')) document.getElementById('manualAddress').value = geo.address;
+                    if (!document.getElementById('manualNote').value.trim()) {
+                        document.getElementById('manualNote').value = buildSmartDefaultName(geo, chosenTag);
+                    }
+                    msgEl.textContent = `✅ 已帶入目前座標（${lat}, ${lng}）與地址`;
+                },
+                () => { msgEl.textContent = '❌ 無法取得目前位置，請確認定位權限'; },
+                { enableHighAccuracy: true, timeout: 10000 }
+            );
+        });
+
+        document.getElementById('openTagStyleBtn').addEventListener('click', openTagStyleModal);
+        document.getElementById('cancelTagStyleBtn').addEventListener('click', () => tagStyleModal.classList.remove('show'));
+        tagStyleModal.addEventListener('click', e => { if (e.target === tagStyleModal) tagStyleModal.classList.remove('show'); });
+        document.getElementById('styleTagSelect').addEventListener('change', e => loadStyleFormForTag(e.target.value));
+        document.getElementById('deleteCustomTagBtn').addEventListener('click', () => {
+            const target = document.getElementById('styleTagSelect').value;
+            if (deleteCustomTagIfUnused(target)) {
+                openTagStyleModal();
+            }
+        });
+        document.getElementById('iconPicker').addEventListener('click', e => {
+            const ic = e.target.getAttribute('data-ic');
+            if (!ic) return;
+            draftStyleIcon = ic;
+            renderStylePickers(document.getElementById('styleTagSelect').value);
+        });
+        document.getElementById('colorPicker').addEventListener('click', e => {
+            const idx = e.target.getAttribute('data-cidx');
+            if (idx === null) return;
+            draftStyleColor = COLOR_PALETTE[parseInt(idx, 10)] || draftStyleColor;
+            renderStylePickers(document.getElementById('styleTagSelect').value);
+        });
+        document.getElementById('saveTagStyleBtn').addEventListener('click', () => {
+            const t = document.getElementById('styleTagSelect').value;
+            if (!t) return;
+            state.tagStyles[t] = { icon: draftStyleIcon, bg: draftStyleColor.bg, fg: draftStyleColor.fg };
+            persistTagStyles();
+            tagStyleModal.classList.remove('show');
+            refreshViews();
+            showToast(`✅ 已更新「${t}」樣式`);
+        });
+
+        batchTagSelect.addEventListener('change', () => {
+            const isCustom = batchTagSelect.value === '__CUSTOM__';
+            batchCustomTagBox.style.display = isCustom ? 'flex' : 'none';
+            if (isCustom) batchCustomTagInput.focus();
+        });
+        document.getElementById('confirmBatchCustomTagBtn').addEventListener('click', () => {
+            addNewCustomTag(batchCustomTagInput.value, batchTagSelect);
+            batchCustomTagInput.value = '';
+        });
+        batchCustomTagInput.addEventListener('keydown', e => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                addNewCustomTag(batchCustomTagInput.value, batchTagSelect);
+                batchCustomTagInput.value = '';
+            }
+        });
+
+        document.getElementById('batchTagQuickChips').addEventListener('click', e => {
+            const t = e.target.getAttribute('data-btag');
+            if (t) {
+                batchTagSelect.value = t;
+                batchCustomTagBox.style.display = 'none';
+            }
+        });
+        document.getElementById('cancelBatchTagBtn').addEventListener('click', () => batchTagModal.classList.remove('show'));
+        batchTagModal.addEventListener('click', e => { if (e.target === batchTagModal) batchTagModal.classList.remove('show'); });
+
+        document.getElementById('confirmBatchTagBtn').addEventListener('click', () => {
+            let newTag = batchTagSelect.value;
+            if (newTag === '__CUSTOM__') {
+                newTag = addNewCustomTag(batchCustomTagInput.value, batchTagSelect);
+                batchCustomTagInput.value = '';
+                if (!newTag) return;
+            }
+            newTag = (newTag || '').trim();
+            if (!newTag) { showToast('請輸入或選擇分類'); return; }
+            const cnt = state.selectedIds.size;
+            if (!cnt) return;
+
+            saveAutoSnapshot('批次改分類前');
+            const snap = snapshotForUndo();
+            state.locations.forEach(item => {
+                if (state.selectedIds.has(item.id)) {
+                    item.tag = newTag;
+                    if (newTag === '停車' && !item.parkStartMs) item.parkStartMs = Date.now();
+                }
+            });
+            if (document.getElementById('batchTagAutoClearChk').checked) state.selectedIds.clear();
+            batchTagModal.classList.remove('show');
+            saveData({ trackChange: true });
+            refreshViews();
+            offerUndo(`🏷️ 已將 ${cnt} 筆改為「${newTag}」`, snap);
+        });
+
+        document.getElementById('closeGeoFenceBtn').addEventListener('click', () => {
+            document.getElementById('geoFenceBanner').classList.remove('show');
+        });
+
+        document.getElementById('restoreSnapshotBtn').addEventListener('click', () => {
+            const snap = readAutoSnapshot();
+            if (!snap) { showToast('目前沒有可用的還原點'); return; }
+            if (!confirm(`確定還原 ${fmtDate(snap.savedAt)} 的還原點（${snap.items.length} 筆）嗎？`)) return;
+            const prev = snapshotForUndo();
+            state.locations = JSON.parse(JSON.stringify(snap.items));
+            state.selectedIds.clear();
+            saveData({ trackChange: true });
+            refreshViews();
+            offerUndo(`🛡️ 已還原前次狀態（${state.locations.length} 筆）`, prev);
+        });
+
+        tagInput.addEventListener('change', syncRecordTagUI);
+        customTagInput.addEventListener('input', syncRecordButtonLabel);
+        document.getElementById('confirmCustomTagBtn').addEventListener('click', () => {
+            addNewCustomTag(customTagInput.value, tagInput);
+            customTagInput.value = '';
+        });
+        customTagInput.addEventListener('keydown', e => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                addNewCustomTag(customTagInput.value, tagInput);
+                customTagInput.value = '';
+            }
+        });
+
+        manualTagSelect.addEventListener('change', syncManualTagUI);
+        document.getElementById('confirmManualCustomTagBtn').addEventListener('click', () => {
+            addNewCustomTag(manualCustomTagInput.value, manualTagSelect);
+            manualCustomTagInput.value = '';
+        });
+        manualCustomTagInput.addEventListener('keydown', e => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                addNewCustomTag(manualCustomTagInput.value, manualTagSelect);
+                manualCustomTagInput.value = '';
+            }
+        });
+
+        editTagSelect.addEventListener('change', syncEditTagUI);
+        document.getElementById('confirmEditCustomTagBtn').addEventListener('click', () => {
+            addNewCustomTag(editCustomTagInput.value, editTagSelect);
+            editCustomTagInput.value = '';
+        });
+        editCustomTagInput.addEventListener('keydown', e => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                addNewCustomTag(editCustomTagInput.value, editTagSelect);
+                editCustomTagInput.value = '';
+            }
+        });
+
+        document.getElementById('parkFloorChips').addEventListener('click', e => {
+            const fl = e.target.getAttribute('data-floor');
+            if (!fl) return;
+            const inp = document.getElementById('parkSlotInput');
+            inp.value = fl + inp.value.replace(/^(B[1-4]|戶外|路邊)\s*/i, '');
+            inp.focus();
+        });
+
+        document.getElementById('quickPresetBar').addEventListener('click', e => {
+            const preset = e.target.getAttribute('data-preset');
+            const targetTag = e.target.getAttribute('data-tag');
+            if (!preset) return;
+            noteInput.value = preset;
+            if (targetTag) { tagInput.value = targetTag; syncRecordTagUI(); }
+        });
+
+        document.getElementById('toastAction').addEventListener('click', () => {
+            const fn = toastActionFn;
+            toastActionFn = null;
+            const t = document.getElementById('toast');
+            t.classList.remove('show');
+            t.classList.remove('has-action');
+            if (fn) fn();
+        });
+        document.getElementById('bannerBackupBtn').addEventListener('click', () => {
+            syncTripSelectors();
+            updateBackupUI();
+            updateSnapshotUI();
+            toolsModal.classList.add('show');
+            exportJSON();
+        });
+        document.getElementById('bannerSnoozeBtn').addEventListener('click', () => {
+            settings.snoozeUntil = Date.now() + 24 * 3600 * 1000;
+            persistSettings();
+            updateBackupUI();
+        });
+
+        recordBtn.addEventListener('click', recordCurrentLocation);
+        placeSearchBtn.addEventListener('click', searchPlaceCandidates);
+        placeQueryInput.addEventListener('keydown', e => { if (e.key === 'Enter') searchPlaceCandidates(); });
+
+        placeResultsBox.addEventListener('click', e => {
+            const btn = e.target.closest('[data-cand-idx]');
+            if (!btn) return;
+            const idxStr = btn.getAttribute('data-cand-idx');
+            const cand = state.lastSearchCandidates[parseInt(idxStr, 10)];
+            if (!cand) return;
+
+            const rowEl = btn.closest('.place-candidate');
+            const selEl = rowEl ? rowEl.querySelector('select.place-tag-select') : null;
+            const chosenTag = (selEl && selEl.value) ? selEl.value : '行程';
+
+            prependRecord({
+                note: cand.name,
+                tag: chosenTag,
+                tripName: state.trips.current || '',
+                planDate: normalizeDateKey(planDateInput.value) || getTodayDateKey(),
+                done: false,
+                pinned: false,
+                archived: false,
+                parkSlot: '',
+                parkStartMs: chosenTag === '停車' ? Date.now() : 0,
+                parkMins: chosenTag === '停車' ? 60 : 0,
+                address: cand.address,
+                lat: cand.lat,
+                lng: cand.lng,
+                accuracy: 0,
+                timestamp: nowTimeStr()
+            }, { trackChange: true });
+
+            refreshViews();
+            btn.textContent = '✓ 已存入';
+            btn.disabled = true;
+            if (selEl) selEl.disabled = true;
+            placeSearchStatus.textContent = `✅ 已將「${cand.name}」存入「${chosenTag}」！`;
+        });
+
+        function syncClearSearchBtn() {
+            clearSearchBtn.classList.toggle('show', searchInput.value.length > 0);
+        }
+
+        searchInput.addEventListener('input', () => {
+            syncClearSearchBtn();
+            clearTimeout(searchTimer);
+            searchTimer = setTimeout(() => { state.pageLimit = PAGE_SIZE; renderMainList(); }, 180);
+        });
+
+        clearSearchBtn.addEventListener('click', () => {
+            searchInput.value = '';
+            syncClearSearchBtn();
+            state.pageLimit = PAGE_SIZE;
+            renderMainList();
+            searchInput.focus();
+        });
+
+        sortSelect.addEventListener('change', () => {
+            const v = sortSelect.value;
+            if (v !== 'dist') { state.sortMode = v; state.pageLimit = PAGE_SIZE; renderMainList(); return; }
+            ensureCurrentCoords(
+                () => { state.sortMode = 'dist'; state.pageLimit = PAGE_SIZE; renderMainList(); },
+                () => { sortSelect.value = state.sortMode; }
+            );
+        });
+
+        radiusChips.addEventListener('click', e => {
+            const chip = e.target.closest('[data-radius]');
+            const rStr = chip ? chip.getAttribute('data-radius') : null;
+            if (rStr === null) return;
+            const rVal = parseInt(rStr, 10) || 0;
+            const applyRadius = () => {
+                state.radiusMetersFilter = rVal;
+                radiusChips.querySelectorAll('.radius-chip').forEach(ch => {
+                    ch.classList.toggle('active', parseInt(ch.getAttribute('data-radius'), 10) === rVal);
+                });
+                state.pageLimit = PAGE_SIZE;
+                renderMainList();
+            };
+            if (rVal > 0 && !state.currentRefCoords) ensureCurrentCoords(applyRadius, () => {});
+            else applyRadius();
+        });
+
+        tagChips.addEventListener('click', e => {
+            const chip = e.target.closest('[data-tag]');
+            const t = chip ? chip.getAttribute('data-tag') : '';
+            if (!t) return;
+            state.activeTag = t;
+            state.pageLimit = PAGE_SIZE;
+            state.selectedIds.clear();
+            renderMainList();
+        });
+        loadMoreBox.addEventListener('click', e => {
+            const moreBtn = e.target.closest('[data-more]');
+            if (moreBtn) { state.pageLimit += PAGE_SIZE; renderMainList(); }
+        });
+        openRouteOrderBtn.addEventListener('click', openRouteOrderModal);
+        batchTripBtn.addEventListener('click', batchAssignCurrentTrip);
+        batchTagBtn.addEventListener('click', openBatchTagModal);
+        batchArchiveBtn.addEventListener('click', batchToggleArchiveSelected);
+        batchDelBtn.addEventListener('click', batchDeleteSelected);
+        selectAllChk.addEventListener('change', toggleSelectAllFiltered);
+        selectModeBtn.addEventListener('click', () => setSelectMode(!state.selectMode));
+        document.getElementById('exitSelectBtn').addEventListener('click', () => setSelectMode(false));
+        actionSheet.addEventListener('click', handleSheetClick);
+        document.getElementById('clearBtn').addEventListener('click', clearAll);
+        document.getElementById('parseBtn').addEventListener('click', parseCoordsOrUrl);
+        document.getElementById('addManualBtn').addEventListener('click', addManualRecord);
+        document.getElementById('scanDupBtn').addEventListener('click', scanDuplicateLocations);
+        document.getElementById('cancelDupBtn').addEventListener('click', () => dupModal.classList.remove('show'));
+        document.getElementById('confirmDupBtn').addEventListener('click', executeMergeDuplicates);
+        document.getElementById('exportCsvBtn').addEventListener('click', exportCSV);
+        document.getElementById('exportJsonBtn').addEventListener('click', exportJSON);
+        document.getElementById('copyJsonBtn').addEventListener('click', copyJSONText);
+        document.getElementById('importCsvBtn').addEventListener('click', () => document.getElementById('csvFileInput').click());
+        document.getElementById('csvFileInput').addEventListener('change', importCSV);
+        document.getElementById('importJsonBtn').addEventListener('click', () => document.getElementById('jsonFileInput').click());
+        document.getElementById('jsonFileInput').addEventListener('change', importJSON);
+        document.getElementById('importTextBtn').addEventListener('click', importJSONFromText);
+        document.getElementById('cancelEditBtn').addEventListener('click', closeEditModal);
+        document.getElementById('saveEditBtn').addEventListener('click', saveEditModal);
+        document.getElementById('editRelocateBtn').addEventListener('click', () => relocateRecordInPlace(state.editingId, true));
+        document.getElementById('fbShareBtn').addEventListener('click', shareLastExport);
+        document.getElementById('fbCopyBtn').addEventListener('click', () => {
+            if (state.lastExport) copyTextSafe(state.lastExport.content, '已複製備份內容');
+        });
+        fbText.addEventListener('focus', () => fbText.select());
+
+        editModal.addEventListener('click', e => { if (e.target === editModal) closeEditModal(); });
+        dupModal.addEventListener('click', e => { if (e.target === dupModal) dupModal.classList.remove('show'); });
+        routeOrderModal.addEventListener('click', e => { if (e.target === routeOrderModal) routeOrderModal.classList.remove('show'); });
+        document.getElementById('closeRouteOrderBtn').addEventListener('click', () => routeOrderModal.classList.remove('show'));
+
+        document.getElementById('routeOrderList').addEventListener('click', e => {
+            const btn = e.target.closest('[data-rmove]');
+            const dir = btn ? btn.getAttribute('data-rmove') : '';
+            const idxStr = btn ? btn.getAttribute('data-ridx') : null;
+            if (!dir || idxStr === null) return;
+            const i = parseInt(idxStr, 10);
+            const target = dir === 'up' ? i - 1 : i + 1;
+            if (target < 0 || target >= state.routeOrderedIds.length) return;
+            const tmp = state.routeOrderedIds[i];
+            state.routeOrderedIds[i] = state.routeOrderedIds[target];
+            state.routeOrderedIds[target] = tmp;
+            renderRouteOrderList();
+        });
+
+        document.getElementById('sortRouteByDistBtn').addEventListener('click', () => {
+            ensureCurrentCoords(ref => {
+                state.routeOrderedIds.sort((aId, bId) => {
+                    const a = state.locations.find(x => x.id === aId);
+                    const b = state.locations.find(x => x.id === bId);
+                    const da = (a && hasValidCoords(a.lat, a.lng)) ? calcDistanceMeters(ref.lat, ref.lng, parseFloat(a.lat), parseFloat(a.lng)) : Infinity;
+                    const db = (b && hasValidCoords(b.lat, b.lng)) ? calcDistanceMeters(ref.lat, ref.lng, parseFloat(b.lat), parseFloat(b.lng)) : Infinity;
+                    return da - db;
+                });
+                renderRouteOrderList();
+                showToast('✅ 已依目前位置由近到遠排序');
+            }, () => {
+                showToast('⚠️ 無法取得目前位置，維持原本順序');
+            });
+        });
+
+        document.getElementById('launchGoogleRouteBtn').addEventListener('click', () => {
+            let stops = buildOrderedStops();
+            if (stops.length < 2) { showToast('至少需要 2 個有效地點才能規劃路線'); return; }
+            if (stops.length > 10) { showToast('Google 地圖最多約 10 個停靠點，已取前 10 站'); stops = stops.slice(0, 10); }
+            const path = stops.map(s => encodeURIComponent(s.query)).join('/');
+            openExternalUrl(`https://www.google.com/maps/dir/${path}`);
+        });
+
+        document.getElementById('launchAppleRouteBtn').addEventListener('click', () => {
+            const stops = buildOrderedStops();
+            if (stops.length < 2) { showToast('至少需要 2 個有效地點才能規劃路線'); return; }
+            openExternalUrl(`https://maps.apple.com/?saddr=${encodeURIComponent(stops[0].query)}&daddr=${encodeURIComponent(stops[stops.length - 1].query)}&dirflg=d`);
+        });
+
+        ['recentList', 'recordList'].forEach(listId => {
+            const el = document.getElementById(listId);
+            el.addEventListener('click', e => {
+                const selectDayBtn = e.target.closest('[data-select-day]');
+                if (selectDayBtn) {
+                    const dk = selectDayBtn.getAttribute('data-select-day');
+                    const dayList = (state._lastGroupedMap && state._lastGroupedMap.get(dk)) || [];
+                    const dayIds = dayList.map(x => x.item.id);
+                    if (!dayIds.length) return;
+                    if (!state.selectMode) setSelectMode(true);
+                    const allSelected = dayIds.every(id => state.selectedIds.has(id));
+                    if (allSelected) {
+                        dayIds.forEach(id => state.selectedIds.delete(id));
+                        showToast(`已取消 ${dk} 全選`);
+                    } else {
+                        dayIds.forEach(id => state.selectedIds.add(id));
+                        showToast(`☑️ 已全選 ${dk} 共 ${dayIds.length} 站`);
+                    }
+                    renderMainList();
+                    updateSelectionButtons();
+                    return;
+                }
+
+                const copyDayBtn = e.target.closest('[data-copy-day]');
+                if (copyDayBtn) {
+                    const dk = copyDayBtn.getAttribute('data-copy-day');
+                    const dayList = (state._lastGroupedMap && state._lastGroupedMap.get(dk)) || [];
+                    copyDayItineraryText(dk, dayList);
+                    return;
+                }
+
+                if (listId === 'recordList' && state.selectMode) {
+                    if (e.target.closest('a.nav-link')) return;
+                    const moreBtn = e.target.closest('[data-action="more"]');
+                    if (moreBtn) {
+                        const id = moreBtn.getAttribute('data-id');
+                        if (id) openActionSheet(id);
+                        return;
+                    }
+                    const cardEl = e.target.closest('.record-item[data-item-id]');
+                    if (cardEl) {
+                        const id = cardEl.getAttribute('data-item-id');
+                        if (state.selectedIds.has(id)) state.selectedIds.delete(id);
+                        else state.selectedIds.add(id);
+                        renderMainList();
+                        updateSelectionButtons();
+                    }
+                    return;
+                }
+
+                const todoBtn = e.target.closest('[data-action="toggle-done"]');
+                if (todoBtn) {
+                    const id = todoBtn.getAttribute('data-id');
+                    toggleDoneState(id);
+                    return;
+                }
+
+                const datePill = e.target.closest('[data-filter-date]');
+                if (datePill) {
+                    const dk = datePill.getAttribute('data-filter-date');
+                    if (dk) {
+                        state.filterDate = (state.filterDate === dk) ? '' : dk;
+                        const [y, m] = dk.split('-').map(n => parseInt(n, 10));
+                        if (y && m) { state.calYear = y; state.calMonth = m - 1; }
+                        state.pageLimit = PAGE_SIZE;
+                        switchMainPage('page-list');
+                        showToast(state.filterDate ? `📅 已篩選 ${dk}` : '已取消日期篩選');
+                    }
+                    return;
+                }
+
+                const addrEl = e.target.closest('.record-address');
+                if (addrEl) {
+                    const addrText = addrEl.textContent.trim();
+                    if (addrText && addrText !== '無地址資料') copyTextSafe(addrText, '已複製地址');
+                    return;
+                }
+
+                const tagPill = e.target.closest('[data-filter-tag]');
+                if (tagPill) {
+                    const targetTag = tagPill.getAttribute('data-filter-tag');
+                    if (targetTag) {
+                        state.activeTag = targetTag;
+                        state.pageLimit = PAGE_SIZE;
+                        state.selectedIds.clear();
+                        switchMainPage('page-list');
+                        showToast(`🏷️ 已篩選「${targetTag}」`);
+                    }
+                    return;
+                }
+
+                const actBtn = e.target.closest('[data-action="more"]');
+                const id = actBtn ? actBtn.getAttribute('data-id') : '';
+                if (id) openActionSheet(id);
+            });
+        });
+    }
+
+    try {
+        state.customTags = loadCustomTags();
+        state.tagStyles = loadTagStyles();
+        state.trips = loadTripsData();
+        settings = loadSettings();
+        persistSettings();
+
+        try {
+            const rawStored = JSON.parse(safeGetStorage(STORAGE_KEY, '[]') || safeGetStorage('saved_locations_v1', '[]') || '[]');
+            state.locations = normalizeRecords(Array.isArray(rawStored) ? rawStored : []);
+        } catch (e) {
+            state.locations = [];
+        }
+
+        planDateInput.value = getTodayDateKey();
+        manualDateInput.value = getTodayDateKey();
+        bindAllEvents();
+        refreshViews();
+    } catch (err) {
+        bindAllEvents();
+        if (statusMsg) statusMsg.textContent = '⚠️ 瀏覽器環境受限，已啟用安全模式';
     }
 })();
 </script>
