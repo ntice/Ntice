@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <title>位置紀錄工作台 v3.2.0</title>
+    <title>位置紀錄工作台 v3.3.0</title>
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
     <style>
         :root {
@@ -916,7 +916,8 @@
         <div class="input-row" style="justify-content: space-between; margin-top: 10px; flex-wrap:wrap; gap:6px;">
             <div style="display:flex; gap:6px; flex-wrap:wrap;">
                 <button id="deleteCustomTagBtn" class="btn-danger btn-xs" type="button" style="display:none;">🗑️ 刪除此自訂分類</button>
-                <button id="pruneUnusedTagsBtn" class="btn-outline btn-xs" type="button">🧹 清理未使用自訂分類</button>
+                <button id="mergeLegacyTagsBtn" class="btn-outline btn-xs" type="button">🔀 合併飯店/日常</button>
+                <button id="pruneUnusedTagsBtn" class="btn-outline btn-xs" type="button">🧹 清理未使用分類</button>
             </div>
             <div style="display:flex; gap:6px; margin-left:auto;">
                 <button id="cancelTagStyleBtn" class="btn-outline" type="button">關閉</button>
@@ -1061,15 +1062,17 @@
     ];
     const DEFAULT_TAG_STYLES = {
         '行程': { icon: '🗓️', bg: '#eff6ff', fg: '#1d4ed8' },
-        '住宿': { icon: '🏨', bg: '#fef3c7', fg: '#92400e' },
         '餐飲': { icon: '🍜', bg: '#ffedd5', fg: '#c2410c' },
-        '停車': { icon: '🅿️', bg: '#dcfce7', fg: '#15803d' },
-        '工作': { icon: '🏢', bg: '#ccfbf1', fg: '#0f766e' },
-        '其他': { icon: '📌', bg: '#f1f5f9', fg: '#334155' },
-        '日常': { icon: '📍', bg: '#eff6ff', fg: '#1d4ed8' },
-        '飯店': { icon: '🏨', bg: '#fef3c7', fg: '#92400e' },
-        '想去': { icon: '⭐', bg: '#f3e8ff', fg: '#7e22ce' }
+        '住宿': { icon: '🏨', bg: '#fef3c7', fg: '#92400e' },
+        '停車': { icon: '🅿️', bg: '#dcfce7', fg: '#15803d' }
     };
+
+    function normalizeLegacyTag(rawTag) {
+        const t = String(rawTag || '').trim();
+        if (!t || t === '日常') return '行程';
+        if (t === '飯店') return '住宿';
+        return t;
+    }
 
     const nowInit = new Date();
     const state = {
@@ -1263,7 +1266,7 @@
     function loadCustomTags() {
         try {
             const raw = JSON.parse(safeGetStorage(CUSTOM_TAGS_KEY, '[]'));
-            return Array.isArray(raw) ? Array.from(new Set(raw.map(s => String(s || '').trim()).filter(s => s && !BASE_TAGS.includes(s)))) : [];
+            return Array.isArray(raw) ? Array.from(new Set(raw.map(s => normalizeLegacyTag(s)).filter(s => s && !BASE_TAGS.includes(s)))) : [];
         } catch (e) { return []; }
     }
 
@@ -1277,7 +1280,7 @@
     }
 
     function addNewCustomTag(rawName, targetSelectEl) {
-        const name = String(rawName || '').trim().slice(0, 16);
+        const name = normalizeLegacyTag(String(rawName || '').trim().slice(0, 16));
         if (!name || name === '__CUSTOM__' || name === 'ALL' || name === 'ARCHIVED') {
             showToast('請輸入有效的分類名稱');
             return '';
@@ -1996,12 +1999,22 @@
     }
 
     function snapshotForUndo() {
-        return JSON.parse(JSON.stringify(state.locations));
+        return JSON.parse(JSON.stringify({
+            locations: state.locations,
+            trips: state.trips,
+            customTags: state.customTags
+        }));
     }
 
     function offerUndo(msg, snap) {
         showToast(msg, '復原', () => {
-            state.locations = snap;
+            if (Array.isArray(snap)) {
+                state.locations = snap;
+            } else if (snap && Array.isArray(snap.locations)) {
+                state.locations = snap.locations;
+                if (snap.trips) { state.trips = snap.trips; persistTripsData(); }
+                if (Array.isArray(snap.customTags)) { state.customTags = snap.customTags; persistCustomTags(); }
+            }
             state.selectedIds.clear();
             saveData({ trackChange: false });
             refreshViews();
@@ -2058,7 +2071,7 @@
             out.push({
                 id,
                 note: String(x.note == null ? '' : x.note).trim() || '未命名地點',
-                tag: String(x.tag || '行程').trim() || '行程',
+                tag: normalizeLegacyTag(x.tag),
                 tripName: String(x.tripName == null ? '' : x.tripName).trim(),
                 planDate: pDate,
                 done: !!x.done,
@@ -2081,7 +2094,8 @@
         let addedTag = false;
         let addedTrip = false;
         records.forEach(r => {
-            const t = (r.tag || '').trim();
+            const t = normalizeLegacyTag(r.tag);
+            r.tag = t;
             if (t && !BASE_TAGS.includes(t) && !state.customTags.includes(t)) {
                 state.customTags.push(t);
                 addedTag = true;
@@ -2620,15 +2634,18 @@
                 btnEl.disabled = false;
                 return;
             }
-            hoCandidatesCache[kind] = rawItems.slice(0, 5).map(it => {
+            const hoMapped = rawItems.map(it => {
                 const parsedAddr = formatTwAddress(it.address, it.display_name);
                 return {
+                    raw: it,
+                    parsedAddr,
                     name: it.name || parsedAddr || rawQ,
                     address: parsedAddr || it.display_name || rawQ,
                     lat: parseFloat(it.lat).toFixed(6),
                     lng: parseFloat(it.lon).toFixed(6)
                 };
             });
+            hoCandidatesCache[kind] = deduplicatePlaceCandidates(hoMapped, 30).slice(0, 5);
             statusEl.textContent = `找到 ${hoCandidatesCache[kind].length} 筆結果，點選「填入」帶入下方欄位：`;
             renderHomeOfficeCandidates(kind);
         } catch (err) {
@@ -2876,6 +2893,43 @@
         return Array.isArray(arr) ? arr : [];
     }
 
+    function deduplicatePlaceCandidates(items, thresholdMeters) {
+        const thresh = Number.isFinite(thresholdMeters) ? thresholdMeters : 30;
+        const norm = s => String(s || '').trim().toLowerCase().replace(/\s+/g, '').replace(/臺/g, '台');
+        const kept = [];
+        items.forEach(cand => {
+            const cName = norm(cand.raw && cand.raw.name);
+            const cAddr = norm(cand.parsedAddr);
+            const cLat = parseFloat(cand.lat);
+            const cLng = parseFloat(cand.lng);
+            const dupIdx = kept.findIndex(k => {
+                const kName = norm(k.raw && k.raw.name);
+                const kAddr = norm(k.parsedAddr);
+                const kLat = parseFloat(k.lat);
+                const kLng = parseFloat(k.lng);
+                const closeEnough = Number.isFinite(cLat) && Number.isFinite(cLng) && Number.isFinite(kLat) && Number.isFinite(kLng)
+                    && calcDistanceMeters(cLat, cLng, kLat, kLng) <= thresh;
+                if (closeEnough && (!cName || !kName || cName === kName || cAddr === kAddr)) return true;
+                if (cName && kName && cName === kName && cAddr && cAddr === kAddr) return true;
+                if (!cName && !kName && cAddr && cAddr === kAddr) return true;
+                return false;
+            });
+            if (dupIdx === -1) {
+                kept.push(cand);
+            } else {
+                const existing = kept[dupIdx];
+                const candHasHouse = /\d+號/.test(cand.parsedAddr || '');
+                const existHasHouse = /\d+號/.test(existing.parsedAddr || '');
+                const candHasName = !!(cand.raw && cand.raw.name);
+                const existHasName = !!(existing.raw && existing.raw.name);
+                if ((!existHasHouse && candHasHouse) || (!existHasName && candHasName)) {
+                    kept[dupIdx] = cand;
+                }
+            }
+        });
+        return kept;
+    }
+
     function filterAndRankPlaceCandidates(rawItems, targetCity, refCoords) {
         const mapped = rawItems.map(it => {
             const latNum = parseFloat(it.lat);
@@ -2919,7 +2973,8 @@
             });
         }
 
-        return { items: pool.slice(0, 6), strictMatched };
+        const deduped = deduplicatePlaceCandidates(pool, 30);
+        return { items: deduped.slice(0, 6), strictMatched };
     }
 
     async function searchPlaceCandidates() {
@@ -3056,10 +3111,13 @@
 
             state.lastSearchCandidates = rankedItems.map(m => {
                 const it = m.raw;
+                const cleanQ = rawQ.replace(/^\d{3,6}\s*/, '').trim();
+                const displayName = it.name || (usedSlim ? (cleanQ || m.parsedAddr || rawQ) : (m.parsedAddr || rawQ));
+                const displayAddr = m.parsedAddr || rawQ;
                 return {
-                    name: usedSlim ? (rawQ.replace(/^\d{3,6}\s*/, '') || it.name || rawQ) : (it.name || rawQ),
-                    address: usedSlim ? rawQ : (m.parsedAddr || rawQ),
-                    matchedHint: m.parsedAddr,
+                    name: displayName,
+                    address: displayAddr,
+                    matchedHint: (usedSlim && cleanQ && displayName !== cleanQ) ? `原搜尋：${cleanQ}` : '',
                     distText: m.distMeters !== null ? formatDist(m.distMeters) : '',
                     lat: m.lat,
                     lng: m.lng
@@ -3147,7 +3205,9 @@
         document.querySelectorAll('#quickOneTapGrid button').forEach(b => { b.disabled = disabled; });
     }
 
+    let isRecordingLocation = false;
     function executeRecordLocation(opts) {
+        if (isRecordingLocation) { showToast('⏳ 正在定位中，請稍候...'); return; }
         if (!navigator.geolocation) { statusMsg.textContent = '❌ 瀏覽器不支援定位'; return; }
         const isOneTap = !!(opts && opts.isOneTap);
         let chosenTag = opts && opts.tag ? opts.tag : tagInput.value;
@@ -3165,6 +3225,7 @@
         const pDate = normalizeDateKey(planDateInput.value) || getTodayDateKey();
         const keepOld = !!(keepOldParkingChk && keepOldParkingChk.checked);
 
+        isRecordingLocation = true;
         setRecordButtonsDisabled(true);
         statusMsg.textContent = `⏳ 正在定位${prefixLabel ? `「${prefixLabel}」` : ''}...`;
 
@@ -3210,6 +3271,7 @@
                 }, { trackChange: true, keepOldParking: keepOld });
 
                 refreshViews();
+                isRecordingLocation = false;
                 setRecordButtonsDisabled(false);
 
                 if (isOneTap && chosenTag === '停車') {
@@ -3238,6 +3300,7 @@
                 showToast(`✅ 已紀錄「${finalNote}」`);
             },
             err => {
+                isRecordingLocation = false;
                 setRecordButtonsDisabled(false);
                 if (err && err.code === 1) statusMsg.textContent = '❌ 請允許瀏覽器位置權限';
                 else if (err && err.code === 2) statusMsg.textContent = '❌ 無法偵測目前位置';
@@ -3440,7 +3503,11 @@
         const warnEl = document.getElementById('offlineTileWarn');
         if (warnEl) warnEl.classList.toggle('show', navigator.onLine === false);
         try {
-            if (!leafletMap && typeof L !== 'undefined') {
+            if (typeof L === 'undefined') {
+                if (warnEl) warnEl.classList.add('show');
+                return;
+            }
+            if (!leafletMap) {
                 leafletMap = L.map('mapContainer').setView([24.687, 120.876], 12);
                 const tileLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
                     maxZoom: 19,
@@ -3705,7 +3772,7 @@
         const archivedCount = state.locations.length - activeItems.length;
         const counts = {};
         activeItems.forEach(x => { const t = x.tag || '行程'; counts[t] = (counts[t] || 0) + 1; });
-        const customOrdered = state.customTags.filter(t => !BASE_TAGS.includes(t));
+        const customOrdered = state.customTags.filter(t => !BASE_TAGS.includes(t) && ((counts[t] || 0) > 0 || state.activeTag === t));
         const extra = Object.keys(counts).filter(t => !BASE_TAGS.includes(t) && !customOrdered.includes(t));
         const tags = ['ALL', ...BASE_TAGS, ...customOrdered, ...extra];
 
@@ -4156,7 +4223,7 @@
 
     function buildFullBackupPayload() {
         return {
-            version: '3.2.0',
+            version: '3.3.0',
             exportedAt: Date.now(),
             locations: state.locations,
             homeOffice: state.homeOffice,
@@ -4264,33 +4331,45 @@
             const rawObj = JSON.parse(jsonStr.replace(/^\uFEFF/, ''));
             const isWrapped = rawObj && typeof rawObj === 'object' && !Array.isArray(rawObj) && Array.isArray(rawObj.locations);
             const parsed = normalizeRecords(isWrapped ? rawObj.locations : rawObj);
+            const hasIncomingHO = isWrapped && rawObj.homeOffice && typeof rawObj.homeOffice === 'object' && (rawObj.homeOffice.home || rawObj.homeOffice.office);
+            if (!parsed.length && !hasIncomingHO) throw new Error('空資料');
+
+            const merge = state.locations.length > 0 && confirm(`讀取到 ${parsed.length} 筆紀錄${hasIncomingHO ? '（含家/公司設定）' : ''}。\n按「確定」合併紀錄並覆蓋家/公司設定；按「取消」則全部覆蓋現有資料。`);
+
+            saveAutoSnapshot('匯入備份前');
+            const snap = snapshotForUndo();
+
             if (isWrapped) {
                 if (rawObj.homeOffice && typeof rawObj.homeOffice === 'object') {
-                    if (rawObj.homeOffice.home && !state.homeOffice.home) state.homeOffice.home = rawObj.homeOffice.home;
-                    if (rawObj.homeOffice.office && !state.homeOffice.office) state.homeOffice.office = rawObj.homeOffice.office;
+                    if (rawObj.homeOffice.home) state.homeOffice.home = rawObj.homeOffice.home;
+                    else if (!merge) state.homeOffice.home = null;
+                    if (rawObj.homeOffice.office) state.homeOffice.office = rawObj.homeOffice.office;
+                    else if (!merge) state.homeOffice.office = null;
                     persistHomeOfficeData();
                 }
                 if (Array.isArray(rawObj.customTags)) {
+                    if (!merge) state.customTags = [];
                     rawObj.customTags.forEach(t => {
-                        const clean = String(t || '').trim();
+                        const clean = normalizeLegacyTag(t);
                         if (clean && !BASE_TAGS.includes(clean) && !state.customTags.includes(clean)) state.customTags.push(clean);
                     });
                     persistCustomTags();
                 }
                 if (rawObj.tagStyles && typeof rawObj.tagStyles === 'object') {
-                    Object.assign(state.tagStyles, rawObj.tagStyles);
+                    Object.keys(rawObj.tagStyles).forEach(k => {
+                        const nk = normalizeLegacyTag(k);
+                        if (rawObj.tagStyles[k]) state.tagStyles[nk] = rawObj.tagStyles[k];
+                    });
                     persistTagStyles();
                 }
                 if (rawObj.trips && Array.isArray(rawObj.trips.list)) {
+                    if (!merge) state.trips = { current: rawObj.trips.current || '', list: [] };
                     rawObj.trips.list.forEach(tr => { if (tr && !state.trips.list.includes(tr)) state.trips.list.push(tr); });
                     persistTripsData();
                 }
             }
-            if (!parsed.length && !(isWrapped && (state.homeOffice.home || state.homeOffice.office))) throw new Error('空資料');
+
             adoptImportedTags(parsed);
-            saveAutoSnapshot('匯入備份前');
-            const snap = snapshotForUndo();
-            const merge = state.locations.length > 0 && confirm(`讀取到 ${parsed.length} 筆。\n按「確定」合併並自動略過重複；按「取消」則覆蓋現有資料。`);
             if (merge) {
                 const { merged, addedCount } = mergeWithoutDuplicates(parsed, state.locations);
                 state.locations = merged;
@@ -4298,7 +4377,7 @@
                 offerUndo(`✅ 已合併新增 ${addedCount} 筆`, snap);
             } else {
                 state.locations = parsed;
-                exportStatusMsg.textContent = `✅ 已還原 ${parsed.length} 筆紀錄！`;
+                exportStatusMsg.textContent = `✅ 已覆蓋還原 ${parsed.length} 筆紀錄${hasIncomingHO ? '及家/公司設定' : ''}！`;
                 offerUndo(`✅ 已還原 ${parsed.length} 筆`, snap);
             }
             state.selectedIds.clear();
@@ -4645,6 +4724,28 @@
         document.getElementById('deleteHomeBtn').addEventListener('click', () => deleteFixedSpot('home'));
         document.getElementById('deleteOfficeBtn').addEventListener('click', () => deleteFixedSpot('office'));
         document.getElementById('saveHomeOfficeBtn').addEventListener('click', saveHomeOfficeModal);
+        document.getElementById('mergeLegacyTagsBtn').addEventListener('click', () => {
+            let changed = 0;
+            state.locations.forEach(x => {
+                const norm = normalizeLegacyTag(x.tag);
+                if (norm !== x.tag) { x.tag = norm; changed++; }
+            });
+            const beforeCustom = state.customTags.length;
+            state.customTags = state.customTags.filter(t => !BASE_TAGS.includes(t) && t !== '飯店' && t !== '日常');
+            persistCustomTags();
+            if (changed > 0) saveData({ trackChange: true });
+            refreshViews();
+            const sel = document.getElementById('styleTagSelect');
+            if (sel) {
+                const tags = getAllKnownTags();
+                sel.innerHTML = tags.map(t => `<option value="${esc(t)}">${esc(getTagStyle(t).icon)} ${esc(t)}</option>`).join('');
+                sel.value = tags[0] || '行程';
+                loadStyleFormForTag(sel.value);
+            }
+            showToast(changed > 0 || beforeCustom !== state.customTags.length
+                ? `🔀 已合併 ${changed} 筆舊分類（飯店→住宿、日常→行程）`
+                : '目前沒有需合併的「飯店／日常」舊分類');
+        });
         document.getElementById('pruneUnusedTagsBtn').addEventListener('click', () => {
             pruneUnusedCustomTags();
             const sel = document.getElementById('styleTagSelect');
@@ -5175,6 +5276,7 @@
 
         function handleRecordListClick(e, allowSelect) {
             if (e.target.closest('a.nav-link')) return;
+            const isRecentList = !allowSelect;
 
             const selectDayBtn = e.target.closest('[data-select-day]');
             if (selectDayBtn) {
@@ -5218,7 +5320,7 @@
             }
 
             const fTagEl = e.target.closest('[data-filter-tag]');
-            if (fTagEl && !state.selectMode) {
+            if (fTagEl && !state.selectMode && !isRecentList) {
                 const t = fTagEl.getAttribute('data-filter-tag');
                 if (t) {
                     state.activeTag = (state.activeTag === t) ? 'ALL' : t;
@@ -5230,7 +5332,7 @@
             }
 
             const fDateEl = e.target.closest('[data-filter-date]');
-            if (fDateEl && !state.selectMode) {
+            if (fDateEl && !state.selectMode && !isRecentList) {
                 const dk = fDateEl.getAttribute('data-filter-date');
                 if (dk) {
                     state.filterDate = (state.filterDate === dk) ? '' : dk;
@@ -5325,6 +5427,7 @@
             state.locations = [];
         }
         adoptImportedTags(state.locations);
+        if (state.locations.length) saveData({ trackChange: false });
 
         const todayKey = getTodayDateKey();
         if (planDateInput) planDateInput.value = todayKey;
