@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <title>位置紀錄工作台 v3</title>
+    <title>位置紀錄工作台 v3.1</title>
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
     <style>
         :root {
@@ -803,6 +803,13 @@
             </div>
         </div>
         <div class="field-box">
+            <label class="field-label" for="editTimestamp">詳細紀錄時間（年/月/日 時:分:秒）</label>
+            <div class="input-row" style="margin-bottom:0;">
+                <input type="text" id="editTimestamp" placeholder="例：2026/12/09 14:35:20">
+                <button type="button" id="editTimestampNowBtn" class="btn-outline btn-xs">設為現在</button>
+            </div>
+        </div>
+        <div class="field-box">
             <label class="field-label" for="editAddress">地址</label>
             <input type="text" id="editAddress">
         </div>
@@ -1424,9 +1431,11 @@
     function copyDayItineraryText(dateKey, dayEntries) {
         const lines = dayEntries.map(({ item }, idx) => {
             const doneMark = item.done ? '✅ ' : '';
+            const clock = extractClockTime(item.timestamp);
+            const timePart = clock ? `${clock} ` : '';
             const slot = item.parkSlot ? `（${item.parkSlot}）` : '';
             const addr = item.address && !item.address.startsWith('（') ? ` - ${item.address}` : '';
-            return `${idx + 1}. ${doneMark}[${item.tag || '行程'}] ${item.note}${slot}${addr}`;
+            return `${idx + 1}. ${doneMark}${timePart}[${item.tag || '行程'}] ${item.note}${slot}${addr}`;
         });
         const tripPrefix = (state.filterTrip && state.filterTrip !== 'ALL' && state.filterTrip !== '__NONE__')
             ? `🧳 ${state.filterTrip}\n`
@@ -1667,7 +1676,7 @@
 
         if (!nearby.length) { banner.classList.remove('show'); return; }
         const top = nearby[0];
-        const key = `${top.item.id}_${Math.round(top.dist / 10)}`;
+        const key = String(top.item.id);
         if (state.dismissedGeoFenceKey === key) return;
 
         textEl.textContent = `📌 就在「${top.item.note}」附近（約 ${Math.round(top.dist)}m）`;
@@ -2243,7 +2252,7 @@
         const { mapHref } = getItemNavAndMapLinks(item);
         const slotStr = item.parkSlot ? `（車格：${item.parkSlot}）` : '';
         const tripStr = item.tripName ? `\n團名／行程：${item.tripName}` : '';
-        const dateStr = `\n日期：${getRecordDateKey(item)}`;
+        const dateStr = `\n日期：${getRecordDateKey(item)}（紀錄時間：${item.timestamp}）`;
         const text = `📍 ${item.note}${slotStr}\n分類：${item.tag || '行程'}${tripStr}${dateStr}\n地址：${item.address || '無地址'}\n地圖：${mapHref}`;
         if (navigator.share) {
             try { await navigator.share({ title: item.note, text, url: mapHref }); return; }
@@ -2284,7 +2293,12 @@
     function nowTimeStr() {
         const now = new Date();
         const pad = n => String(n).padStart(2, '0');
-        return `${now.getFullYear()}/${pad(now.getMonth()+1)}/${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}`;
+        return `${now.getFullYear()}/${pad(now.getMonth()+1)}/${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+    }
+
+    function extractClockTime(ts) {
+        const m = String(ts || '').match(/(\d{1,2}:\d{2}(?::\d{2})?)/);
+        return m ? m[1] : '';
     }
 
     function exportStampStr() {
@@ -2321,8 +2335,9 @@
     }
 
     function extractCoordsFromText(raw) {
-        const s = String(raw || '');
-        const m1 = s.match(/(?:@|q=|ll=|destination=)\s*(-?\d{1,2}\.\d+)\s*[,，]\s*(-?\d{1,3}\.\d+)/);
+        let s = String(raw || '');
+        try { s = decodeURIComponent(s); } catch (e) {}
+        const m1 = s.match(/(?:@|q=|query=|ll=|destination=)(?:loc:)?\s*(-?\d{1,2}\.\d+)\s*[,，]\s*(-?\d{1,3}\.\d+)/i);
         if (m1) return { lat: parseFloat(m1[1]), lng: parseFloat(m1[2]) };
         const m2 = s.match(/!3d(-?\d{1,2}\.\d+)!4d(-?\d{1,3}\.\d+)/);
         if (m2) return { lat: parseFloat(m2[1]), lng: parseFloat(m2[2]) };
@@ -2590,6 +2605,7 @@
                     noteInput.value = '';
                     customTagInput.value = '';
                     document.getElementById('parkSlotInput').value = '';
+                    document.getElementById('parkMinsInput').value = '';
                 }
 
                 const archNote = archivedOldParking > 0 ? `，自動收起先前 ${archivedOldParking} 筆停車` : '';
@@ -2996,8 +3012,10 @@
             leftControlHtml = `<button type="button" class="todo-circle-btn ${item.done ? 'checked' : ''}" data-action="toggle-done" data-id="${esc(item.id)}" aria-label="標記完成狀態">${item.done ? '✓' : ''}</button>`;
         }
 
-        /* 第二行摘要資訊：精簡整合車格、距離、日期、地址 */
+        /* 第二行摘要資訊：整合詳細紀錄時間、車格、距離、日期、地址 */
         const summaryParts = [];
+        const clockStr = extractClockTime(item.timestamp);
+        if (clockStr) summaryParts.push(`🕒${clockStr}`);
         const parkShort = getParkingShortText(item);
         if (parkShort) summaryParts.push(`🅿️${parkShort}`);
         if (distText) summaryParts.push(`距${distText}`);
@@ -3011,8 +3029,10 @@
         if (item.pinned) extraPills.push('<span class="pill pin-pill">⭐常用</span>');
         if (item.archived) extraPills.push('<span class="pill arch-pill">📦已收起</span>');
         if (item.tripName) extraPills.push(`<span class="pill trip-pill">🧳 ${esc(item.tripName)}</span>`);
-        extraPills.push(`<span class="pill date-pill pill-clickable" data-filter-date="${esc(dateKey)}">📅 ${esc(dateKey)}</span>`);
-        extraPills.push(`<span class="pill date-pill">🕒 ${esc(item.timestamp)}</span>`);
+        extraPills.push(`<span class="pill date-pill pill-clickable" data-filter-date="${esc(dateKey)}">📅 行程日期 ${esc(dateKey)}</span>`);
+        extraPills.push(`<span class="pill date-pill">🕒 紀錄時間 ${esc(item.timestamp)}</span>`);
+        if (item.accuracy > 0) extraPills.push(`<span class="pill date-pill">🎯 誤差 ±${item.accuracy}m</span>`);
+        if (valid) extraPills.push(`<span class="pill date-pill">🌐 ${esc(item.lat)}, ${esc(item.lng)}</span>`);
 
         const itemCls = ['record-item'];
         if (item.archived) itemCls.push('is-archived');
@@ -3212,6 +3232,7 @@
         syncEditTagUI();
         document.getElementById('editTrip').value = item.tripName || '';
         document.getElementById('editPlanDate').value = getRecordDateKey(item);
+        document.getElementById('editTimestamp').value = item.timestamp || nowTimeStr();
         document.getElementById('editAddress').value = item.address || '';
         document.getElementById('editSlot').value = item.parkSlot || '';
         document.getElementById('editMins').value = item.parkMins || '';
@@ -3252,6 +3273,8 @@
         item.tag = newTag;
         item.tripName = newTrip;
         item.planDate = newPlanDate;
+        const newTs = document.getElementById('editTimestamp').value.trim();
+        if (newTs) item.timestamp = newTs;
         item.done = document.getElementById('editDoneChk').checked;
         if (newTrip && !state.trips.list.includes(newTrip)) {
             state.trips.list.unshift(newTrip);
@@ -3281,7 +3304,7 @@
         if (!item) return;
         const slotStr = item.parkSlot ? ` [${item.parkSlot}]` : '';
         const tripStr = item.tripName ? ` {${item.tripName}}` : '';
-        copyTextSafe(`[${item.tag || '行程'}${slotStr}]${tripStr} (${getRecordDateKey(item)}) ${item.note} | ${item.address || ''} | ${item.lat}, ${item.lng}`, '已複製單筆紀錄');
+        copyTextSafe(`[${item.tag || '行程'}${slotStr}]${tripStr} (${item.timestamp}) ${item.note} | ${item.address || ''} | ${item.lat}, ${item.lng}`, '已複製單筆紀錄');
     }
 
     function copyTextSafe(text, okLabel) {
@@ -3518,7 +3541,7 @@
         const file = makeFile(state.lastExport);
         if (canShareFile(file)) {
             try { await navigator.share({ files: [file], title: state.lastExport.filename }); showToast('✅ 已開啟系統分享'); }
-            catch (err) { if (!err || err.name === 'AbortError') showToast('⚠️ 分享失敗，請改用複製內容'); }
+            catch (err) { if (err && err.name !== 'AbortError') showToast('⚠️ 分享失敗，請改用複製內容'); }
         } else if (navigator.share) {
             try { await navigator.share({ title: state.lastExport.filename, text: state.lastExport.content }); } catch (err) {}
         } else {
@@ -3966,7 +3989,7 @@
                     .map(x => ({ item: x, dist: calcDistanceMeters(state.currentRefCoords.lat, state.currentRefCoords.lng, parseFloat(x.lat), parseFloat(x.lng)) }))
                     .filter(d => d.dist <= 50)
                     .sort((a, b) => a.dist - b.dist)[0];
-                if (near) state.dismissedGeoFenceKey = `${near.item.id}_${Math.round(near.dist / 10)}`;
+                if (near) state.dismissedGeoFenceKey = String(near.item.id);
             }
         });
 
@@ -4494,6 +4517,9 @@
             persistSettings();
             updateBackupUI();
             showToast('明天再提醒你備份');
+        });
+        document.getElementById('editTimestampNowBtn').addEventListener('click', () => {
+            document.getElementById('editTimestamp').value = nowTimeStr();
         });
         document.getElementById('editRelocateBtn').addEventListener('click', () => {
             if (state.editingId) relocateRecordInPlace(state.editingId, true);
