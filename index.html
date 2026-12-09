@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <title>位置紀錄工作台 v3.1.4</title>
+    <title>位置紀錄工作台 v3.1.5</title>
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
     <style>
         :root {
@@ -114,6 +114,11 @@
         .parking-box { display: none; background: #fffbeb; border: 1px solid #fde68a; border-radius: 8px; padding: 8px; margin-top: 6px; }
         .parking-box.show { display: block; }
 
+        .search-scope-row { display: flex; gap: 6px; align-items: center; margin-bottom: 6px; flex-wrap: nowrap; }
+        .search-scope-row select { flex: 1; min-width: 0; font-size: 0.8rem; padding: 6px 8px; }
+        .detected-city-chip { flex-shrink: 0; background: #ecfdf5; border: 1px solid #a7f3d0; color: #065f46; padding: 5px 9px; font-size: 0.74rem; border-radius: 999px; font-weight: 700; white-space: nowrap; }
+        .detected-city-chip.is-inactive { background: #f8fafc; border-color: #cbd5e1; color: #475569; }
+        .place-dist-badge { display: inline-block; background: #eff6ff; color: #1d4ed8; border-radius: 4px; padding: 1px 5px; font-size: 0.69rem; font-weight: 700; margin-left: 4px; vertical-align: middle; }
         .search-results { display: none; border-top: 1px solid var(--border); margin-top: 6px; padding-top: 4px; }
         .search-results.show { display: block; }
         .place-candidate { display: flex; justify-content: space-between; align-items: center; gap: 6px; padding: 7px 0; border-bottom: 1px dashed var(--border); flex-wrap: wrap; }
@@ -390,6 +395,10 @@
                     <button type="button" id="clearPlaceQueryBtn" class="clear-search-btn" aria-label="清除搜尋">清除</button>
                 </div>
                 <button id="placeSearchBtn" class="btn-primary" type="submit">搜尋</button>
+            </div>
+            <div class="search-scope-row">
+                <select id="placeRegionSelect" aria-label="搜尋地區範圍"></select>
+                <button type="button" id="useDetectedCityBtn" class="detected-city-chip" style="display:none;" title="點此鎖定或切回目前所在縣市"></button>
             </div>
             <div id="placeSearchStatus" class="help-text">支援店名、地址、經緯度或 Google 地圖分享網址。</div>
             <div id="placeResultsBox" class="search-results"></div>
@@ -952,6 +961,12 @@
     }
 
     const BASE_TAGS = ['行程', '住宿', '餐飲', '停車', '工作', '其他'];
+    const TW_CITIES = [
+        '台北市', '新北市', '桃園市', '台中市', '台南市', '高雄市',
+        '基隆市', '新竹市', '新竹縣', '苗栗縣', '彰化縣', '南投縣',
+        '雲林縣', '嘉義市', '嘉義縣', '屏東縣', '宜蘭縣', '花蓮縣',
+        '台東縣', '澎湖縣', '金門縣', '連江縣'
+    ];
     const ICON_CHOICES = ['🗓️', '🏨', '🍜', '🅿️', '🏢', '📌', '🏠', '⭐', '🌲', '🚗'];
     const COLOR_PALETTE = [
         { name: '藍', bg: '#eff6ff', fg: '#1d4ed8' },
@@ -981,6 +996,8 @@
         tagStyles: {},
         trips: { current: '', list: [] },
         currentRefCoords: null,
+        detectedCity: '',
+        searchRegion: '__NEARBY__',
         sortMode: 'new',
         activeTag: 'ALL',
         filterTrip: 'ALL',
@@ -1066,6 +1083,8 @@
     const quickParkSlotInput = document.getElementById('quickParkSlotInput');
     const quickParkMinsInput = document.getElementById('quickParkMinsInput');
     const placeQueryInput = document.getElementById('placeQueryInput');
+    const placeRegionSelect = document.getElementById('placeRegionSelect');
+    const useDetectedCityBtn = document.getElementById('useDetectedCityBtn');
     const clearPlaceQueryBtn = document.getElementById('clearPlaceQueryBtn');
     const placeSearchBtn = document.getElementById('placeSearchBtn');
     const placeSearchStatus = document.getElementById('placeSearchStatus');
@@ -1973,15 +1992,22 @@
     }
 
     function adoptImportedTags(records) {
-        let added = false;
+        let addedTag = false;
+        let addedTrip = false;
         records.forEach(r => {
             const t = (r.tag || '').trim();
             if (t && !BASE_TAGS.includes(t) && !state.customTags.includes(t)) {
                 state.customTags.push(t);
-                added = true;
+                addedTag = true;
+            }
+            const tr = (r.tripName || '').trim();
+            if (tr && !state.trips.list.includes(tr)) {
+                state.trips.list.push(tr);
+                addedTrip = true;
             }
         });
-        if (added) persistCustomTags();
+        if (addedTag) persistCustomTags();
+        if (addedTrip) persistTripsData();
     }
 
     function refreshViews() {
@@ -2117,6 +2143,21 @@
 
     function buildOrderedStops() {
         return buildOrderedStopsFromIds(state.routeOrderedIds);
+    }
+
+    async function resolveStopsByIds(idList) {
+        for (let i = 0; i < idList.length; i++) {
+            const id = idList[i];
+            if (id === '__CURRENT_LOC__') continue;
+            const x = state.locations.find(item => item.id === id);
+            if (!x || hasValidCoords(x.lat, x.lng)) continue;
+            const key = `${x.id}|${x.address}`;
+            if (!geoCache.has(key) && x.address && !String(x.address).startsWith('（')) {
+                showToast(`🔍 正在解析「${x.note}」座標...`);
+                await geocodeAddressCached(x);
+            }
+        }
+        return buildOrderedStopsFromIds(idList);
     }
 
     function launchGoogleRouteByStops(stops) {
@@ -2330,6 +2371,59 @@
         return `${tag || '行程'}_${pad(d.getMonth() + 1)}/${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
     }
 
+    function normalizeTwCityName(raw) {
+        const s = String(raw || '').replace(/臺/g, '台').trim();
+        if (!s) return '';
+        for (let i = 0; i < TW_CITIES.length; i++) {
+            if (s.includes(TW_CITIES[i])) return TW_CITIES[i];
+        }
+        return '';
+    }
+
+    function initPlaceRegionControls() {
+        if (!placeRegionSelect) return;
+        const opts = [
+            '<option value="__NEARBY__">📍 附近／目前縣市優先</option>',
+            '<option value="__ALL_TW__">🌐 全台灣（不限縣市）</option>'
+        ].concat(TW_CITIES.map(c => `<option value="${esc(c)}">🏙️ 僅限 ${esc(c)}</option>`));
+        placeRegionSelect.innerHTML = opts.join('');
+        placeRegionSelect.value = state.searchRegion || '__NEARBY__';
+        syncDetectedCityUI();
+    }
+
+    function syncDetectedCityUI() {
+        if (!useDetectedCityBtn || !placeRegionSelect) return;
+        const city = state.detectedCity;
+        const curSel = placeRegionSelect.value;
+        const nearbyOpt = placeRegionSelect.querySelector('option[value="__NEARBY__"]');
+        if (nearbyOpt) {
+            nearbyOpt.textContent = city ? `📍 附近優先（目前：${city}）` : '📍 附近／目前縣市優先';
+        }
+        if (!city) {
+            useDetectedCityBtn.style.display = 'none';
+            return;
+        }
+        useDetectedCityBtn.style.display = 'inline-block';
+        if (curSel === city) {
+            useDetectedCityBtn.textContent = `✓ 已鎖定 ${city}`;
+            useDetectedCityBtn.classList.remove('is-inactive');
+        } else {
+            useDetectedCityBtn.textContent = `📍 鎖定 ${city}`;
+            useDetectedCityBtn.classList.add('is-inactive');
+        }
+    }
+
+    async function detectAndSetCurrentCity(lat, lng) {
+        if (!Number.isFinite(lat) || !Number.isFinite(lng)) return '';
+        const geo = await reverseGeocode(lat.toFixed(6), lng.toFixed(6));
+        const city = (geo && geo.city) || normalizeTwCityName(geo && geo.address);
+        if (city && city !== state.detectedCity) {
+            state.detectedCity = city;
+            syncDetectedCityUI();
+        }
+        return state.detectedCity;
+    }
+
     function formatTwAddress(addrObj, fallbackDisplay) {
         const addr = addrObj || {};
         const city = addr.city || addr.county || '';
@@ -2373,13 +2467,69 @@
         return variants;
     }
 
-    async function fetchNominatimSearch(queryText, countryCodeTw, signal) {
+    async function fetchNominatimSearch(queryText, countryCodeTw, signal, refCoords) {
         const ccParam = countryCodeTw ? '&countrycodes=tw' : '';
-        const url = `https://nominatim.openstreetmap.org/search?format=jsonv2&q=${encodeURIComponent(queryText)}${ccParam}&addressdetails=1&limit=5&accept-language=zh-TW`;
+        let biasParam = '';
+        if (refCoords && Number.isFinite(refCoords.lat) && Number.isFinite(refCoords.lng)) {
+            const dLng = 0.25;
+            const dLat = 0.22;
+            const left = (refCoords.lng - dLng).toFixed(4);
+            const right = (refCoords.lng + dLng).toFixed(4);
+            const top = (refCoords.lat + dLat).toFixed(4);
+            const bottom = (refCoords.lat - dLat).toFixed(4);
+            biasParam = `&viewbox=${left},${top},${right},${bottom}&bounded=0`;
+        }
+        const url = `https://nominatim.openstreetmap.org/search?format=jsonv2&q=${encodeURIComponent(queryText)}${ccParam}${biasParam}&addressdetails=1&limit=8&accept-language=zh-TW`;
         const res = await fetch(url, { signal });
         if (!res.ok) throw new Error('HTTP');
         const arr = await res.json();
         return Array.isArray(arr) ? arr : [];
+    }
+
+    function filterAndRankPlaceCandidates(rawItems, targetCity, refCoords) {
+        const mapped = rawItems.map(it => {
+            const latNum = parseFloat(it.lat);
+            const lngNum = parseFloat(it.lon);
+            const parsedAddr = formatTwAddress(it.address, it.display_name);
+            const itemCity = normalizeTwCityName((it.address && (it.address.city || it.address.county)) || parsedAddr || it.display_name);
+            const distMeters = (refCoords && Number.isFinite(latNum) && Number.isFinite(lngNum))
+                ? calcDistanceMeters(refCoords.lat, refCoords.lng, latNum, lngNum)
+                : null;
+            return {
+                raw: it,
+                lat: latNum.toFixed(6),
+                lng: lngNum.toFixed(6),
+                parsedAddr,
+                itemCity,
+                distMeters
+            };
+        });
+
+        let pool = mapped;
+        let strictMatched = true;
+        if (targetCity) {
+            const cityFiltered = mapped.filter(m => m.itemCity === targetCity);
+            if (cityFiltered.length > 0) {
+                pool = cityFiltered;
+            } else {
+                strictMatched = false;
+            }
+        }
+
+        if (refCoords) {
+            pool.sort((a, b) => {
+                if (targetCity) {
+                    const aIn = a.itemCity === targetCity ? 0 : 1;
+                    const bIn = b.itemCity === targetCity ? 0 : 1;
+                    if (aIn !== bIn) return aIn - bIn;
+                }
+                const dA = a.distMeters == null ? Infinity : a.distMeters;
+                const dB = b.distMeters == null ? Infinity : b.distMeters;
+                return dA - dB;
+            });
+        }
+
+        return { items: pool.slice(0, 6), strictMatched };
     }
 
     async function searchPlaceCandidates() {
@@ -2401,10 +2551,14 @@
             const geo = await reverseGeocode(lat, lng);
             if (controller && controller.signal.aborted) return;
             const customTitle = noteInput.value.trim();
+            const distMeters = state.currentRefCoords
+                ? calcDistanceMeters(state.currentRefCoords.lat, state.currentRefCoords.lng, coords.lat, coords.lng)
+                : null;
             state.lastSearchCandidates = [{
                 name: customTitle || buildSmartDefaultName(geo, '行程'),
                 address: geo.address,
                 matchedHint: '',
+                distText: distMeters !== null ? formatDist(distMeters) : '',
                 lat,
                 lng
             }];
@@ -2417,48 +2571,115 @@
             return;
         }
 
-        placeSearchStatus.textContent = `🔍 正在搜尋「${rawQ}」...`;
-        const timer = controller ? setTimeout(() => controller.abort(), 10000) : null;
+        const regionMode = placeRegionSelect ? placeRegionSelect.value : '__NEARBY__';
+        const queryExplicitCity = normalizeTwCityName(rawQ);
+        let activeCity = '';
+        if (regionMode !== '__ALL_TW__' && regionMode !== '__NEARBY__') {
+            activeCity = regionMode;
+        } else if (regionMode === '__NEARBY__' && !queryExplicitCity) {
+            if (!state.detectedCity && state.currentRefCoords) {
+                await detectAndSetCurrentCity(state.currentRefCoords.lat, state.currentRefCoords.lng);
+            }
+            activeCity = state.detectedCity || '';
+        }
+
+        const scopeLabel = regionMode === '__ALL_TW__'
+            ? '全台灣'
+            : (regionMode === '__NEARBY__' ? (activeCity ? `附近／${activeCity}優先` : '附近優先') : regionMode);
+
+        placeSearchStatus.textContent = `🔍 正在搜尋「${rawQ}」（${scopeLabel}）...`;
+        const timer = controller ? setTimeout(() => controller.abort(), 11000) : null;
 
         try {
             const sig = controller ? controller.signal : undefined;
-            const variants = buildSlimQueryVariants(rawQ);
-            let items = [];
-            let matchedVariant = rawQ;
-            for (let i = 0; i < variants.length; i++) {
-                if (sig && sig.aborted) return;
-                if (i > 0) placeSearchStatus.textContent = `🔍 改以「${variants[i]}」搜尋路段...`;
-                items = await fetchNominatimSearch(variants[i], true, sig);
-                if (items.length > 0) { matchedVariant = variants[i]; break; }
+            const baseVariants = buildSlimQueryVariants(rawQ);
+            const scopedVariants = [];
+            const pushVar = v => {
+                const s = String(v || '').replace(/\s+/g, ' ').trim();
+                if (s && !scopedVariants.includes(s)) scopedVariants.push(s);
+            };
+
+            if (activeCity && !queryExplicitCity) {
+                baseVariants.forEach(v => pushVar(`${activeCity} ${v}`));
             }
-            if (!items.length && !(sig && sig.aborted)) {
-                const fallbackQ = variants[variants.length - 1] || rawQ;
-                items = await fetchNominatimSearch(fallbackQ, false, sig);
+            baseVariants.forEach(v => pushVar(v));
+
+            const useRefCoords = (regionMode === '__NEARBY__' || (activeCity && activeCity === state.detectedCity))
+                ? state.currentRefCoords
+                : null;
+
+            let rawItems = [];
+            let matchedVariant = rawQ;
+            let expandedToAllTw = false;
+
+            for (let i = 0; i < scopedVariants.length; i++) {
+                if (sig && sig.aborted) return;
+                const candQ = scopedVariants[i];
+                if (i > 0) placeSearchStatus.textContent = `🔍 改以「${candQ}」搜尋...`;
+                const fetched = await fetchNominatimSearch(candQ, true, sig, useRefCoords);
+                if (fetched.length > 0) {
+                    if (regionMode !== '__ALL_TW__' && regionMode !== '__NEARBY__' && activeCity) {
+                        const inCity = fetched.filter(it => {
+                            const c = normalizeTwCityName((it.address && (it.address.city || it.address.county)) || it.display_name);
+                            return c === activeCity;
+                        });
+                        if (inCity.length > 0) {
+                            rawItems = inCity;
+                            matchedVariant = candQ;
+                            break;
+                        }
+                        if (!rawItems.length) {
+                            rawItems = fetched;
+                            matchedVariant = candQ;
+                        }
+                    } else {
+                        rawItems = fetched;
+                        matchedVariant = candQ;
+                        break;
+                    }
+                }
+            }
+
+            if (!rawItems.length && !(sig && sig.aborted)) {
+                const fallbackQ = baseVariants[baseVariants.length - 1] || rawQ;
+                rawItems = await fetchNominatimSearch(fallbackQ, false, sig, useRefCoords);
                 matchedVariant = fallbackQ;
             }
+
             if (timer) clearTimeout(timer);
             if (sig && sig.aborted) return;
 
-            if (!items.length) {
-                placeSearchStatus.textContent = `找不到「${rawQ}」，可改用縣市鄉鎮＋路名搜尋或至「備份與工具」手動補登。`;
+            if (!rawItems.length) {
+                placeSearchStatus.textContent = `找不到「${rawQ}」，可切換地區範圍、改用路名搜尋，或至「備份與工具」手動補登。`;
                 return;
             }
 
-            const usedSlim = matchedVariant !== rawQ;
-            state.lastSearchCandidates = items.map(it => {
-                const lat = parseFloat(it.lat).toFixed(6);
-                const lng = parseFloat(it.lon).toFixed(6);
-                const parsedAddr = formatTwAddress(it.address, it.display_name);
+            const targetFilterCity = (regionMode !== '__ALL_TW__' && regionMode !== '__NEARBY__')
+                ? regionMode
+                : (regionMode === '__NEARBY__' ? activeCity : '');
+
+            const { items: rankedItems, strictMatched } = filterAndRankPlaceCandidates(rawItems, targetFilterCity, state.currentRefCoords);
+            if (targetFilterCity && !strictMatched) expandedToAllTw = true;
+
+            const strippedMatched = matchedVariant.replace(new RegExp(`^${activeCity}\s*`), '').trim();
+            const usedSlim = strippedMatched !== rawQ;
+
+            state.lastSearchCandidates = rankedItems.map(m => {
+                const it = m.raw;
                 return {
                     name: usedSlim ? (rawQ.replace(/^\d{3,6}\s*/, '') || it.name || rawQ) : (it.name || rawQ),
-                    address: usedSlim ? rawQ : (parsedAddr || rawQ),
-                    matchedHint: parsedAddr,
-                    lat,
-                    lng
+                    address: usedSlim ? rawQ : (m.parsedAddr || rawQ),
+                    matchedHint: m.parsedAddr,
+                    distText: m.distMeters !== null ? formatDist(m.distMeters) : '',
+                    lat: m.lat,
+                    lng: m.lng
                 };
             });
 
-            placeSearchStatus.textContent = `找到 ${state.lastSearchCandidates.length} 筆結果，選好分類後點「存入」：`;
+            const expandNote = expandedToAllTw
+                ? `（${targetFilterCity}查無相符結果，已自動放寬至全台）`
+                : (targetFilterCity ? `（${targetFilterCity}）` : '');
+            placeSearchStatus.textContent = `找到 ${state.lastSearchCandidates.length} 筆結果${expandNote}，選好分類後點「存入」：`;
             renderSearchCandidates();
         } catch (err) {
             if (timer) clearTimeout(timer);
@@ -2479,10 +2700,11 @@
         placeResultsBox.innerHTML = state.lastSearchCandidates.map((c, idx) => {
             const navHref = `https://www.google.com/maps/dir/?api=1&destination=${c.lat},${c.lng}&travelmode=driving`;
             const hintText = c.matchedHint && c.matchedHint !== c.address ? `（定位參考：${c.matchedHint}）` : '';
+            const distBadge = c.distText ? `<span class="place-dist-badge">距 ${esc(c.distText)}</span>` : '';
             return `
                 <div class="place-candidate">
                     <div class="place-info">
-                        <div class="place-name">${esc(c.name)}</div>
+                        <div class="place-name">${esc(c.name)}${distBadge}</div>
                         <div class="place-sub">${esc(c.address)}${esc(hintText)}</div>
                     </div>
                     <div class="place-btns">
@@ -2512,10 +2734,12 @@
             const data = await res.json();
             const addr = data.address || {};
             const address = formatTwAddress(addr, data.display_name);
+            const city = normalizeTwCityName(addr.city || addr.county || address);
             const district = addr.town || addr.suburb || addr.district || addr.city_district || '';
             const road = addr.road || addr.pedestrian || addr.neighbourhood || '';
             const result = {
                 address,
+                city,
                 shortRoad: [district, road].filter(Boolean).join(''),
                 placeName: data.name || addr.amenity || addr.shop || addr.building || ''
             };
@@ -2566,6 +2790,10 @@
 
                 statusMsg.textContent = '🔍 查詢地址中...';
                 const geo = await reverseGeocode(lat, lng);
+                if (geo.city) {
+                    state.detectedCity = geo.city;
+                    syncDetectedCityUI();
+                }
                 const custom = isOneTap ? '' : noteInput.value.trim();
                 const finalNote = custom || buildSmartDefaultName(geo, chosenTag, prefixLabel);
                 const parkSlot = (!isOneTap && chosenTag === '停車') ? document.getElementById('parkSlotInput').value.trim() : '';
@@ -3748,6 +3976,35 @@
                 syncClearPlaceBtn();
             }
         });
+        if (placeRegionSelect) {
+            placeRegionSelect.addEventListener('change', () => {
+                state.searchRegion = placeRegionSelect.value;
+                syncDetectedCityUI();
+                if (placeQueryInput.value.trim()) {
+                    searchPlaceCandidates();
+                }
+            });
+        }
+
+        if (useDetectedCityBtn) {
+            useDetectedCityBtn.addEventListener('click', () => {
+                if (!state.detectedCity || !placeRegionSelect) return;
+                if (placeRegionSelect.value === state.detectedCity) {
+                    placeRegionSelect.value = '__NEARBY__';
+                    state.searchRegion = '__NEARBY__';
+                    showToast(`已切回「附近優先（${state.detectedCity}）」`);
+                } else {
+                    placeRegionSelect.value = state.detectedCity;
+                    state.searchRegion = state.detectedCity;
+                    showToast(`🏙️ 已鎖定搜尋「${state.detectedCity}」`);
+                }
+                syncDetectedCityUI();
+                if (placeQueryInput.value.trim()) {
+                    searchPlaceCandidates();
+                }
+            });
+        }
+
         clearPlaceQueryBtn.addEventListener('click', () => {
             placeQueryInput.value = '';
             syncClearPlaceBtn();
@@ -3958,8 +4215,8 @@
             showToast('已清除所選地點');
         });
 
-        document.getElementById('mapLaunchSelectedRouteBtn').addEventListener('click', () => {
-            const stops = buildOrderedStopsFromIds(Array.from(state.selectedIds));
+        document.getElementById('mapLaunchSelectedRouteBtn').addEventListener('click', async () => {
+            const stops = await resolveStopsByIds(Array.from(state.selectedIds));
             launchGoogleRouteByStops(stops);
         });
 
@@ -4200,11 +4457,12 @@
                 showToast('📏 已依距離由近到遠排序');
             });
         });
-        document.getElementById('launchGoogleRouteBtn').addEventListener('click', () => {
-            launchGoogleRouteByStops(buildOrderedStops());
+        document.getElementById('launchGoogleRouteBtn').addEventListener('click', async () => {
+            const stops = await resolveStopsByIds(state.routeOrderedIds);
+            launchGoogleRouteByStops(stops);
         });
-        document.getElementById('launchAppleRouteBtn').addEventListener('click', () => {
-            const stops = buildOrderedStops();
+        document.getElementById('launchAppleRouteBtn').addEventListener('click', async () => {
+            const stops = await resolveStopsByIds(state.routeOrderedIds);
             if (stops.length < 2) { showToast('需要至少 2 個有座標或地址的地點'); return; }
             const daddr = stops.slice(1).map(s => (s.lat && s.lng) ? `${s.lat},${s.lng}` : encodeURIComponent(s.query)).join('+to:');
             const saddr = (stops[0].lat && stops[0].lng) ? `${stops[0].lat},${stops[0].lng}` : encodeURIComponent(stops[0].query);
@@ -4595,11 +4853,14 @@
         bindAllEvents();
         refreshViews();
 
+        initPlaceRegionControls();
+
         if (navigator.geolocation) {
             getGeolocationWithFallback(
                 pos => {
                     state.currentRefCoords = { lat: pos.coords.latitude, lng: pos.coords.longitude };
                     checkGeoFence(state.currentRefCoords.lat, state.currentRefCoords.lng);
+                    detectAndSetCurrentCity(state.currentRefCoords.lat, state.currentRefCoords.lng);
                     if (state.sortMode === 'dist') renderMainList();
                 },
                 () => {},
