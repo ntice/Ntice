@@ -401,10 +401,13 @@
                     <button type="button" class="preset-chip" data-floor="戶外 ">戶外</button>
                     <button type="button" class="preset-chip" data-floor="路邊 ">路邊</button>
                 </div>
-                <div class="grid-2" style="margin-bottom: 0;">
+                <div class="grid-2" style="margin-bottom: 4px;">
                     <input type="text" id="parkSlotInput" placeholder="車格／柱號（例：B2 黃區 148）">
                     <input type="number" id="parkMinsInput" placeholder="預計停幾分（例：60）" min="1" max="1440">
                 </div>
+                <label style="font-size: 0.74rem; color: #78350f; display: inline-flex; align-items: center; gap: 5px; cursor: pointer;">
+                    <input type="checkbox" id="keepOldParkingChk"> 保留先前停車紀錄（不自動收起）
+                </label>
             </div>
             <div class="input-row" style="margin-top: 6px;">
                 <button id="recordBtn" class="btn-primary btn-record-hero" type="button">📍 紀錄目前位置</button>
@@ -779,7 +782,10 @@
     <div class="modal-card">
         <div class="section-head">
             <div class="modal-title" style="margin:0;">↕️ 調整路線順序</div>
-            <button id="sortRouteByDistBtn" class="btn-outline btn-xs" type="button">📏 依距離排序</button>
+            <div style="display:flex; gap:4px;">
+                <button id="prependCurLocRouteBtn" class="btn-outline btn-xs" type="button">📍 帶入現況起點</button>
+                <button id="sortRouteByDistBtn" class="btn-outline btn-xs" type="button">📏 依距離排序</button>
+            </div>
         </div>
         <div class="help-text" style="margin-top:0; margin-bottom:8px;">第 1 站為起點，最後 1 站為終點。調整順序後開啟導航。</div>
         <div id="routeOrderList" style="max-height: 50vh; max-height: 50dvh; overflow-y: auto; margin-bottom: 10px;"></div>
@@ -965,6 +971,7 @@
     const batchCustomTagBox = document.getElementById('batchCustomTagBox');
     const batchCustomTagInput = document.getElementById('batchCustomTagInput');
     const parkingBox = document.getElementById('parkingBox');
+    const keepOldParkingChk = document.getElementById('keepOldParkingChk');
     const recordBtn = document.getElementById('recordBtn');
     const noteInput = document.getElementById('noteInput');
     const statusMsg = document.getElementById('statusMsg');
@@ -1302,10 +1309,14 @@
         const pool = byTag.length
             ? byTag
             : active.filter(x => /(飯店|旅館|民宿|酒店|住家|hotel|inn|resort)/i.test(`${x.note} ${x.address}`));
+        const todayKey = getTodayDateKey();
         return [...pool].sort((a, b) => {
             const aTrip = state.trips.current && a.tripName === state.trips.current ? 1 : 0;
             const bTrip = state.trips.current && b.tripName === state.trips.current ? 1 : 0;
             if (bTrip !== aTrip) return bTrip - aTrip;
+            const aToday = getRecordDateKey(a) === todayKey ? 1 : 0;
+            const bToday = getRecordDateKey(b) === todayKey ? 1 : 0;
+            if (bToday !== aToday) return bToday - aToday;
             return getRecordDateKey(b).localeCompare(getRecordDateKey(a));
         });
     }
@@ -1408,6 +1419,7 @@
         if (pageId !== 'page-list' && state.selectMode) setSelectMode(false);
         refreshViews();
         if (pageId === 'page-map') ensureMapReadyAndRefresh();
+        try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) { window.scrollTo(0, 0); }
     }
 
     function loadTagStyles() {
@@ -1604,7 +1616,9 @@
         const val = tagInput.value;
         if (val === '停車') {
             recordBtn.classList.add('is-parking');
-            recordBtn.textContent = '🅿️ 紀錄目前車位（自動收起舊車位）';
+            recordBtn.textContent = keepOldParkingChk && keepOldParkingChk.checked
+                ? '🅿️ 紀錄目前車位（保留舊車位）'
+                : '🅿️ 紀錄目前車位（自動收起舊車位）';
         } else if (val === '__CUSTOM__') {
             recordBtn.classList.remove('is-parking');
             const customName = customTagInput.value.trim();
@@ -1728,8 +1742,9 @@
 
     function prependRecord(partial, opts) {
         const track = !!(opts && opts.trackChange);
+        const keepOld = !!(opts && opts.keepOldParking);
         let archivedOldParking = 0;
-        if (partial.tag === '停車') {
+        if (partial.tag === '停車' && !keepOld) {
             state.locations.forEach(item => {
                 if (!item.archived && item.tag === '停車') {
                     item.archived = true;
@@ -1951,7 +1966,20 @@
 
     function renderRouteOrderList() {
         const box = document.getElementById('routeOrderList');
-        const items = state.routeOrderedIds.map(id => state.locations.find(x => x.id === id)).filter(Boolean);
+        const items = state.routeOrderedIds.map(id => {
+            if (id === '__CURRENT_LOC__') {
+                const ref = state.currentRefCoords;
+                return {
+                    id: '__CURRENT_LOC__',
+                    note: '目前位置（起點）',
+                    address: ref ? `${ref.lat.toFixed(6)}, ${ref.lng.toFixed(6)}` : '尚未取得定位',
+                    lat: ref ? ref.lat.toFixed(6) : '0',
+                    lng: ref ? ref.lng.toFixed(6) : '0'
+                };
+            }
+            return state.locations.find(x => x.id === id);
+        }).filter(Boolean);
+
         box.innerHTML = items.map((it, idx) => {
             const roleBadge = idx === 0 ? '起點' : (idx === items.length - 1 ? '終點' : `第 ${idx + 1} 站`);
             return `
@@ -1971,8 +1999,15 @@
     }
 
     function buildOrderedStops() {
-        const ordered = state.routeOrderedIds.map(id => state.locations.find(x => x.id === id)).filter(Boolean);
-        return ordered.map(x => {
+        return state.routeOrderedIds.map(id => {
+            if (id === '__CURRENT_LOC__') {
+                if (!state.currentRefCoords) return null;
+                const lat = state.currentRefCoords.lat.toFixed(6);
+                const lng = state.currentRefCoords.lng.toFixed(6);
+                return { lat, lng, query: `${lat},${lng}` };
+            }
+            const x = state.locations.find(item => item.id === id);
+            if (!x) return null;
             if (hasValidCoords(x.lat, x.lng)) return { lat: x.lat, lng: x.lng, query: `${x.lat},${x.lng}` };
             const c = geoCache.get(`${x.id}|${x.address}`);
             if (c) return { lat: c.lat, lng: c.lng, query: `${c.lat},${c.lng}` };
@@ -2350,6 +2385,7 @@
         chosenTag = chosenTag || '行程';
         const tripName = (state.trips.current || '').trim();
         const pDate = normalizeDateKey(planDateInput.value) || getTodayDateKey();
+        const keepOld = !!(keepOldParkingChk && keepOldParkingChk.checked);
 
         recordBtn.disabled = true;
         statusMsg.textContent = '⏳ 定位中...';
@@ -2387,7 +2423,7 @@
                     lng,
                     accuracy: acc,
                     timestamp: nowTimeStr()
-                }, { trackChange: true });
+                }, { trackChange: true, keepOldParking: keepOld });
 
                 refreshViews();
                 tagInput.value = chosenTag;
@@ -2476,7 +2512,7 @@
             lng: coordOk ? rawLng.toFixed(6) : '0.000000',
             accuracy: 0,
             timestamp: nowTimeStr()
-        }, { trackChange: true });
+        }, { trackChange: true, keepOldParking: true });
 
         refreshViews();
         ['parseInput', 'manualNote', 'manualTrip', 'manualAddress', 'manualLat', 'manualLng', 'manualSlot', 'manualCustomTagInput'].forEach(id => {
@@ -3737,6 +3773,7 @@
         });
 
         tagInput.addEventListener('change', syncRecordTagUI);
+        if (keepOldParkingChk) keepOldParkingChk.addEventListener('change', syncRecordButtonLabel);
         customTagInput.addEventListener('input', syncRecordButtonLabel);
         document.getElementById('confirmCustomTagBtn').addEventListener('click', () => {
             addNewCustomTag(customTagInput.value, tagInput);
@@ -3847,7 +3884,7 @@
                 lng: cand.lng,
                 accuracy: 0,
                 timestamp: nowTimeStr()
-            }, { trackChange: true });
+            }, { trackChange: true, keepOldParking: true });
 
             refreshViews();
             btn.textContent = '✓ 已存入';
@@ -3950,6 +3987,15 @@
         routeOrderModal.addEventListener('click', e => { if (e.target === routeOrderModal) routeOrderModal.classList.remove('show'); });
         document.getElementById('closeRouteOrderBtn').addEventListener('click', () => routeOrderModal.classList.remove('show'));
 
+        document.getElementById('prependCurLocRouteBtn').addEventListener('click', () => {
+            ensureCurrentCoords(() => {
+                state.routeOrderedIds = state.routeOrderedIds.filter(x => x !== '__CURRENT_LOC__');
+                state.routeOrderedIds.unshift('__CURRENT_LOC__');
+                renderRouteOrderList();
+                showToast('📍 已將目前位置設為起點');
+            });
+        });
+
         document.getElementById('routeOrderList').addEventListener('click', e => {
             const btn = e.target.closest('[data-rmove]');
             const dir = btn ? btn.getAttribute('data-rmove') : '';
@@ -3966,13 +4012,16 @@
 
         document.getElementById('sortRouteByDistBtn').addEventListener('click', () => {
             ensureCurrentCoords(ref => {
-                state.routeOrderedIds.sort((aId, bId) => {
+                const hasCur = state.routeOrderedIds.includes('__CURRENT_LOC__');
+                const rest = state.routeOrderedIds.filter(x => x !== '__CURRENT_LOC__');
+                rest.sort((aId, bId) => {
                     const a = state.locations.find(x => x.id === aId);
                     const b = state.locations.find(x => x.id === bId);
                     const da = (a && hasValidCoords(a.lat, a.lng)) ? calcDistanceMeters(ref.lat, ref.lng, parseFloat(a.lat), parseFloat(a.lng)) : Infinity;
                     const db = (b && hasValidCoords(b.lat, b.lng)) ? calcDistanceMeters(ref.lat, ref.lng, parseFloat(b.lat), parseFloat(b.lng)) : Infinity;
                     return da - db;
                 });
+                state.routeOrderedIds = hasCur ? ['__CURRENT_LOC__', ...rest] : rest;
                 renderRouteOrderList();
                 showToast('✅ 已依目前位置由近到遠排序');
             }, () => {
