@@ -39,9 +39,13 @@
         .section-head { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 6px; }
         .section-title { font-size: 0.86rem; font-weight: 700; margin: 0; color: #0f172a; }
 
-        .trip-bar { display: flex; align-items: center; gap: 6px; background: #f8fafc; border: 1px solid var(--border); border-radius: 8px; padding: 6px 8px; margin-bottom: 8px; }
-        .trip-label { font-size: 0.74rem; font-weight: 700; color: #334155; white-space: nowrap; }
-        .trip-bar select { padding: 5px 7px; font-size: 0.8rem; border-radius: 6px; flex: 1; min-width: 0; }
+        /* 簡化的團名＋日期列 */
+        .trip-date-bar { display: grid; grid-template-columns: 1.25fr 0.95fr auto; gap: 6px; align-items: center; background: #f8fafc; border: 1px solid var(--border); border-radius: 9px; padding: 6px 8px; margin-bottom: 8px; }
+        @media (max-width: 520px) {
+            .trip-date-bar { grid-template-columns: 1fr 1fr; }
+            .trip-date-bar .trip-quick-btns { grid-column: 1 / -1; justify-content: flex-end; }
+        }
+        .trip-quick-btns { display: flex; gap: 4px; align-items: center; }
 
         .input-row { display: flex; gap: 6px; margin-bottom: 6px; align-items: center; }
         .input-row:last-child { margin-bottom: 0; }
@@ -106,7 +110,6 @@
         .preset-chip:active { background: #dbeafe; border-color: var(--primary); color: var(--primary); }
 
         .shortcut-chip { flex-shrink: 0; display: inline-flex; align-items: center; gap: 4px; text-decoration: none; background: #eff6ff; border: 1px solid #bfdbfe; color: #1d4ed8; padding: 5px 10px; font-size: 0.75rem; border-radius: 999px; font-weight: 700; white-space: nowrap; }
-        .shortcut-chip:active { background: #dbeafe; }
 
         .parking-box { display: none; background: #fffbeb; border: 1px solid #fde68a; border-radius: 8px; padding: 8px; margin-bottom: 6px; }
         .parking-box.show { display: block; }
@@ -157,62 +160,25 @@
         .day-group-sub { font-size: 0.72rem; color: var(--muted); font-weight: 600; }
 
         .todo-circle-btn {
-            width: 22px;
-            height: 22px;
-            border-radius: 50%;
-            border: 2px solid #cbd5e1;
-            background: #fff;
-            color: transparent;
-            padding: 0;
-            font-size: 0.76rem;
-            font-weight: 800;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            flex-shrink: 0;
-            margin-right: 2px;
-            transition: all 0.12s ease;
+            width: 22px; height: 22px; border-radius: 50%; border: 2px solid #cbd5e1;
+            background: #fff; color: transparent; padding: 0; font-size: 0.76rem; font-weight: 800;
+            display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; margin-right: 2px;
         }
-        .todo-circle-btn.checked {
-            background: var(--success);
-            border-color: var(--success);
-            color: #fff;
-        }
+        .todo-circle-btn.checked { background: var(--success); border-color: var(--success); color: #fff; }
         .multi-box-badge {
-            width: 22px;
-            height: 22px;
-            border-radius: 6px;
-            border: 2px solid #94a3b8;
-            background: #fff;
-            color: transparent;
-            font-size: 0.78rem;
-            font-weight: 800;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            flex-shrink: 0;
-            margin-right: 2px;
+            width: 22px; height: 22px; border-radius: 6px; border: 2px solid #94a3b8;
+            background: #fff; color: transparent; font-size: 0.78rem; font-weight: 800;
+            display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; margin-right: 2px;
         }
-        .multi-box-badge.checked {
-            background: var(--primary);
-            border-color: var(--primary);
-            color: #fff;
-        }
+        .multi-box-badge.checked { background: var(--primary); border-color: var(--primary); color: #fff; }
 
         .select-mode-hint {
-            display: none;
-            background: #eff6ff;
-            border: 1px solid #bfdbfe;
-            color: #1e40af;
-            border-radius: 8px;
-            padding: 6px 9px;
-            font-size: 0.76rem;
-            font-weight: 700;
-            margin-bottom: 6px;
+            display: none; background: #eff6ff; border: 1px solid #bfdbfe; color: #1e40af;
+            border-radius: 8px; padding: 6px 9px; font-size: 0.76rem; font-weight: 700; margin-bottom: 6px;
         }
         .select-mode-hint.show { display: block; }
 
-        .record-item { border-bottom: 1px solid var(--border); padding: 7px 0; display: flex; flex-direction: column; gap: 2px; transition: background-color 0.12s ease; }
+        .record-item { border-bottom: 1px solid var(--border); padding: 7px 0; display: flex; flex-direction: column; gap: 2px; }
         .record-item:first-child { padding-top: 2px; }
         .record-item:last-child { border-bottom: none; padding-bottom: 2px; }
         .record-item.is-done .record-title { text-decoration: line-through; color: #94a3b8; }
@@ -234,7 +200,6 @@
         .park-over { background: #fee2e2; color: #b91c1c; }
         .record-time { font-size: 0.7rem; color: #94a3b8; white-space: nowrap; flex-shrink: 0; }
         .record-address { font-size: 0.79rem; color: #334155; line-height: 1.28; word-break: break-word; cursor: pointer; }
-        .record-address:active { color: var(--primary); }
         .record-bottom { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-top: 2px; }
         .record-coords { font-size: 0.72rem; color: var(--muted); }
         .record-actions { display: flex; gap: 5px; align-items: center; flex-shrink: 0; }
@@ -277,7 +242,7 @@
         .banner-geo { background: #ecfdf5; border: 1px solid #a7f3d0; color: #065f46; }
         .banner-btns { display: flex; gap: 5px; flex-shrink: 0; }
 
-        body.selecting #toast { bottom: calc(82px + env(safe-area-inset-bottom, 0px)); }
+        body.selecting #toast { bottom: calc(104px + env(safe-area-inset-bottom, 0px)); }
         .tag-chip { flex-shrink: 0; background: #f1f5f9; border: 1px solid #cbd5e1; color: #334155; padding: 4px 10px; font-size: 0.74rem; border-radius: 999px; font-weight: 600; display: inline-flex; align-items: center; gap: 3px; }
         .tag-chip.active { background: var(--primary) !important; border-color: var(--primary) !important; color: #fff !important; }
         .tag-chip.arch-chip.active { background: #475569 !important; border-color: #475569 !important; color: #fff !important; }
@@ -288,12 +253,26 @@
         .list-end { text-align: center; font-size: 0.73rem; color: #94a3b8; margin-top: 8px; }
         .num-pin { background: var(--primary); color: #fff; border-radius: 50%; width: 24px; height: 24px; line-height: 20px; text-align: center; font-size: 0.75rem; font-weight: 700; border: 2px solid #fff; box-shadow: 0 1px 4px rgba(0,0,0,0.4); }
 
-        .select-bar { display: none; position: fixed; left: 0; right: 0; bottom: 0; background: #0f172a; color: #f8fafc; border-top: 1px solid #334155; box-shadow: 0 -4px 14px rgba(0,0,0,0.18); padding: 9px 10px calc(9px + env(safe-area-inset-bottom, 0px)); z-index: 900; align-items: center; gap: 6px; overflow-x: auto; flex-wrap: nowrap; scrollbar-width: none; }
-        .select-bar::-webkit-scrollbar { display: none; }
+        /* 兩層精簡底部選取列：免左右滑動 */
+        .select-bar {
+            display: none;
+            position: fixed;
+            left: 0; right: 0; bottom: 0;
+            background: #0f172a;
+            color: #f8fafc;
+            border-top: 1px solid #334155;
+            box-shadow: 0 -4px 14px rgba(0,0,0,0.22);
+            padding: 8px 10px calc(8px + env(safe-area-inset-bottom, 0px));
+            z-index: 900;
+            flex-direction: column;
+            gap: 6px;
+        }
         .select-bar.show { display: flex; }
-        .select-bar .sel-all { font-size: 0.78rem; color: #e2e8f0; display: inline-flex; align-items: center; gap: 4px; margin-right: 4px; cursor: pointer; flex-shrink: 0; white-space: nowrap; font-weight: 700; }
-        .select-bar button { padding: 6px 9px; font-size: 0.75rem; flex-shrink: 0; }
-        body.selecting { padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
+        .select-bar-row { display: grid; grid-template-columns: auto 1fr auto auto; gap: 6px; align-items: center; }
+        .select-bar-row-sub { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+        .select-bar .sel-all { font-size: 0.78rem; color: #e2e8f0; display: inline-flex; align-items: center; gap: 4px; cursor: pointer; white-space: nowrap; font-weight: 700; padding-right: 2px; }
+        .select-bar button { padding: 7px 8px; font-size: 0.76rem; }
+        body.selecting { padding-bottom: calc(112px + env(safe-area-inset-bottom, 0px)); }
 
         .sheet-backdrop { align-items: flex-end; padding: 0; }
         .sheet-card { background: #fff; width: 100%; max-width: 700px; border-radius: 14px 14px 0 0; padding: 14px 14px calc(14px + env(safe-area-inset-bottom, 0px)); max-height: 85vh; max-height: 85dvh; overflow-y: auto; }
@@ -354,50 +333,32 @@
     <!-- 分頁 1：紀錄 -->
     <section id="page-record" class="page active">
         <div class="card">
-            <div class="trip-bar">
-                <span class="trip-label">🧳 當前團名／行程</span>
+            <!-- 同列整合：團名下拉 + 行程日期 + 快速建團／今天 -->
+            <div class="trip-date-bar">
                 <select id="activeTripSelect" aria-label="當前團名或行程"></select>
-                <button id="newTripBtn" class="btn-outline btn-xs" type="button">＋新團</button>
-                <button id="renameTripBtn" class="btn-outline btn-xs" type="button" title="重新命名目前團名">改名</button>
-            </div>
-            <div id="newTripBox" class="input-row" style="display:none;">
-                <input type="text" id="newTripInput" placeholder="輸入團名或行程（例：12/08 陳先生包車、京都 4 日）" maxlength="30">
-                <button id="confirmNewTripBtn" class="btn-primary btn-xs" type="button">套用</button>
-            </div>
-            <div id="renameTripBox" class="input-row" style="display:none;">
-                <input type="text" id="renameTripInput" placeholder="輸入新的團名或行程名稱" maxlength="30">
-                <button id="confirmRenameTripBtn" class="btn-primary btn-xs" type="button">確認改名</button>
-                <button id="cancelRenameTripBtn" class="btn-outline btn-xs" type="button">取消</button>
+                <input type="date" id="planDateInput" aria-label="行程日期">
+                <div class="trip-quick-btns">
+                    <button id="quickTripModalBtn" class="btn-outline btn-xs" type="button">＋／改團名</button>
+                    <button type="button" id="setPlanTodayBtn" class="btn-outline btn-xs">今天</button>
+                </div>
             </div>
 
-            <div class="section-title">📍 記下現在位置</div>
+            <!-- 核心紀錄輸入：備註 + 分類 -->
             <div class="input-row">
                 <input type="text" id="noteInput" placeholder="名稱或備註（不填自動帶路名或地標）">
                 <select id="tagInput" style="max-width: 126px;"></select>
-                <button id="quickTagStyleBtn" class="btn-outline btn-xs" type="button" title="分類與樣式管理" aria-label="分類與樣式管理">🎨</button>
             </div>
             <div id="customTagBox" class="input-row" style="display: none;">
-                <input type="text" id="customTagInput" placeholder="輸入新分類名稱（例：露營、加油、銀行）" maxlength="16">
-                <button id="confirmCustomTagBtn" class="btn-primary btn-xs" type="button">加入分類</button>
+                <input type="text" id="customTagInput" placeholder="輸入新分類名稱（例：露營、加油）" maxlength="16">
+                <button id="confirmCustomTagBtn" class="btn-primary btn-xs" type="button">加入</button>
             </div>
-            <div class="input-row">
-                <span class="trip-label">📅 行程日期</span>
-                <input type="date" id="planDateInput" aria-label="行程日期" style="flex:1;">
-                <button type="button" id="setPlanTodayBtn" class="btn-outline btn-xs">今天</button>
-            </div>
-            <div class="scroll-bar" id="quickPresetBar">
-                <button type="button" class="preset-chip" data-preset="飯店" data-tag="住宿">🏨 住宿</button>
-                <button type="button" class="preset-chip" data-preset="住家" data-tag="住宿">🏠 住家</button>
-                <button type="button" class="preset-chip" data-preset="停車" data-tag="停車">🅿️ 停車</button>
-                <button type="button" class="preset-chip" data-preset="集合點" data-tag="行程">🗓️ 集合點</button>
-                <button type="button" class="preset-chip" data-preset="用餐" data-tag="餐飲">🍜 餐飲</button>
-            </div>
+
+            <!-- 停車時才展開 -->
             <div id="parkingBox" class="parking-box">
                 <div class="scroll-bar" id="parkFloorChips" style="margin-bottom: 6px;">
                     <button type="button" class="preset-chip" data-floor="B1 ">B1</button>
                     <button type="button" class="preset-chip" data-floor="B2 ">B2</button>
                     <button type="button" class="preset-chip" data-floor="B3 ">B3</button>
-                    <button type="button" class="preset-chip" data-floor="B4 ">B4</button>
                     <button type="button" class="preset-chip" data-floor="戶外 ">戶外</button>
                     <button type="button" class="preset-chip" data-floor="路邊 ">路邊</button>
                 </div>
@@ -406,36 +367,37 @@
                     <input type="number" id="parkMinsInput" placeholder="預計停幾分（例：60）" min="1" max="1440">
                 </div>
                 <label style="font-size: 0.74rem; color: #78350f; display: inline-flex; align-items: center; gap: 5px; cursor: pointer;">
-                    <input type="checkbox" id="keepOldParkingChk"> 保留先前停車紀錄（不自動收起）
+                    <input type="checkbox" id="keepOldParkingChk"> 保留先前車位（不自動收起）
                 </label>
             </div>
+
             <div class="input-row" style="margin-top: 6px;">
                 <button id="recordBtn" class="btn-primary btn-record-hero" type="button">📍 紀錄目前位置</button>
             </div>
-            <div id="statusMsg" class="status">準備就緒（記新車位時會自動收起舊車位）</div>
-        </div>
 
-        <div class="card">
-            <div class="section-head" style="margin-bottom:0;">
-                <div class="section-title">🔍 搜尋地點或貼上座標／連結</div>
-                <button id="toggleSearchCardBtn" class="btn-outline btn-xs" type="button">展開</button>
+            <!-- 預設收合的快捷與搜尋區，避免主畫面太雜 -->
+            <div class="section-head" style="margin-top:8px; margin-bottom:0; padding-top:6px; border-top:1px dashed var(--border);">
+                <span style="font-size:0.74rem; color:var(--muted);">常用捷徑與地點搜尋</span>
+                <button id="toggleMoreRecordOptsBtn" class="btn-outline btn-xs" type="button">展開快捷／搜尋</button>
             </div>
-            <div id="searchCardBody" class="collapsible-panel">
-                <div class="input-row">
-                    <input type="text" id="placeQueryInput" placeholder="輸入店名、飯店名、地址，或貼上座標／地圖連結">
-                    <button id="placeSearchBtn" class="btn-primary" type="button">搜尋</button>
+            <div id="moreRecordOptsPanel" class="collapsible-panel">
+                <div class="scroll-bar" id="quickPresetBar">
+                    <button type="button" class="preset-chip" data-preset="飯店" data-tag="住宿">🏨 住宿</button>
+                    <button type="button" class="preset-chip" data-preset="住家" data-tag="住宿">🏠 住家</button>
+                    <button type="button" class="preset-chip" data-preset="停車" data-tag="停車">🅿️ 停車</button>
+                    <button type="button" class="preset-chip" data-preset="集合點" data-tag="行程">🗓️ 集合點</button>
+                    <button type="button" class="preset-chip" data-preset="用餐" data-tag="餐飲">🍜 餐飲</button>
                 </div>
-                <div id="placeSearchStatus" class="help-text">支援地點、地址、經緯度或 Google 地圖網址；搜尋結果可自選分類後存入。</div>
+                <div class="scroll-bar" id="quickShortcutsBar"></div>
+                <div class="input-row" style="margin-top:6px;">
+                    <input type="text" id="placeQueryInput" placeholder="搜尋店名、地址，或貼上座標／地圖連結">
+                    <button id="placeSearchBtn" class="btn-primary btn-xs" type="button">搜尋</button>
+                </div>
+                <div id="placeSearchStatus" class="help-text">支援地點、地址、經緯度或 Google 地圖網址。</div>
                 <div id="placeResultsBox" class="search-results"></div>
             </div>
-        </div>
 
-        <div class="card">
-            <div class="section-head">
-                <div class="section-title">⚡ 常用地點捷徑</div>
-                <span style="font-size:0.71rem; color:var(--muted);">點一下直接導航</span>
-            </div>
-            <div class="scroll-bar" id="quickShortcutsBar" style="margin-bottom:0;"></div>
+            <div id="statusMsg" class="status">準備就緒</div>
         </div>
 
         <div class="card">
@@ -450,9 +412,8 @@
     <!-- 分頁 2：列表 -->
     <section id="page-list" class="page">
         <div class="card">
-            <div class="trip-bar" style="margin-bottom:6px;">
-                <span class="trip-label">🧳 團名／行程</span>
-                <select id="filterTripSelect" aria-label="篩選團名或行程"></select>
+            <div class="input-row">
+                <select id="filterTripSelect" aria-label="篩選團名或行程" style="flex:1;"></select>
                 <button id="archiveTripBtn" class="btn-warn btn-xs" type="button" disabled>🏁 收起本團</button>
             </div>
             <div class="input-row">
@@ -467,10 +428,7 @@
                     <option value="dist">離我最近</option>
                 </select>
             </div>
-            <div style="display:flex; align-items:center; gap:5px; margin-bottom:6px;">
-                <div class="scroll-bar" id="tagChips" style="margin-bottom:0; flex:1;"></div>
-                <button id="listTagStyleBtn" class="btn-outline btn-xs" type="button" style="flex-shrink:0;" title="分類與樣式管理">🎨 分類</button>
-            </div>
+            <div class="scroll-bar" id="tagChips"></div>
             <div class="input-row" style="justify-content: space-between; margin-bottom: 0; flex-wrap: wrap; gap: 5px;">
                 <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
                     <span id="filterCount" style="font-size: 0.75rem; color: var(--muted);">顯示 0 筆</span>
@@ -497,7 +455,6 @@
                     <div>日</div><div>一</div><div>二</div><div>三</div><div>四</div><div>五</div><div>六</div>
                 </div>
                 <div id="calGrid" class="cal-grid"></div>
-                <div class="help-text">點選有亮點的日期可篩選當日地點；再點一次或點上方日期標籤可顯示全部。</div>
             </div>
 
             <div id="radiusBarWrap" class="collapsible-panel">
@@ -512,7 +469,7 @@
         </div>
 
         <div class="card">
-            <div id="selectModeHint" class="select-mode-hint">☑️ 多選模式：直接點卡片即可勾選或取消，選好後在下方排路線或批次處理</div>
+            <div id="selectModeHint" class="select-mode-hint">☑️ 點擊卡片可勾選；下方第一排為常用動作，第二排為批次整理</div>
             <div id="recordList"></div>
             <div id="loadMoreBox"></div>
         </div>
@@ -534,14 +491,44 @@
     </section>
 </div>
 
+<!-- 兩層精簡底部選取列：不再需要左右滑動 -->
 <div id="selectBar" class="select-bar">
-    <label class="sel-all"><input type="checkbox" id="selectAllChk"> 全選</label>
-    <button id="openRouteOrderBtn" class="btn-success" type="button">↕️ 排路線(0)</button>
-    <button id="batchTripBtn" class="btn-outline" type="button" disabled>🧳 歸團(0)</button>
-    <button id="batchTagBtn" class="btn-outline" type="button" disabled>🏷️ 改分類(0)</button>
-    <button id="batchArchiveBtn" class="btn-outline" type="button" disabled>收起(0)</button>
-    <button id="batchDelBtn" class="btn-danger-solid" type="button" disabled>刪除(0)</button>
-    <button id="exitSelectBtn" class="btn-outline" type="button">完成</button>
+    <div class="select-bar-row">
+        <label class="sel-all"><input type="checkbox" id="selectAllChk"> 全選</label>
+        <button id="openRouteOrderBtn" class="btn-success" type="button">↕️ 排路線(0)</button>
+        <button id="batchDelBtn" class="btn-danger-solid" type="button" disabled>刪除(0)</button>
+        <button id="exitSelectBtn" class="btn-outline" type="button">完成</button>
+    </div>
+    <div class="select-bar-row-sub">
+        <button id="batchTripBtn" class="btn-outline" type="button" disabled>🧳 歸團(0)</button>
+        <button id="batchTagBtn" class="btn-outline" type="button" disabled>🏷️ 改分類(0)</button>
+        <button id="batchArchiveBtn" class="btn-outline" type="button" disabled>收起(0)</button>
+    </div>
+</div>
+
+<!-- 團名／行程快速建立與改名視窗 -->
+<div id="tripManageModal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-card">
+        <div class="modal-title">🧳 團名／行程管理</div>
+        <div class="field-box">
+            <label class="field-label" for="modalNewTripInput">新增團名或行程（按 Enter 或套用立即切換）</label>
+            <div class="input-row">
+                <input type="text" id="modalNewTripInput" placeholder="例：12/12 陳先生包車、阿里山 2 日" maxlength="30">
+                <button id="modalApplyNewTripBtn" class="btn-primary btn-xs" type="button">建立並套用</button>
+            </div>
+        </div>
+        <div id="recentTripChips" class="scroll-bar" style="margin-bottom:10px;"></div>
+        <div class="field-box" style="border-top:1px dashed var(--border); padding-top:8px;">
+            <label class="field-label" for="modalRenameTripInput">重新命名目前選取的團名</label>
+            <div class="input-row">
+                <input type="text" id="modalRenameTripInput" placeholder="尚無選取團名" maxlength="30">
+                <button id="modalConfirmRenameBtn" class="btn-outline btn-xs" type="button">改名</button>
+            </div>
+        </div>
+        <div class="input-row" style="justify-content:flex-end; margin-top:8px;">
+            <button id="closeTripManageModalBtn" class="btn-outline" type="button">關閉</button>
+        </div>
+    </div>
 </div>
 
 <div id="actionSheet" class="modal-backdrop sheet-backdrop">
@@ -694,11 +681,6 @@
             <button id="confirmBatchCustomTagBtn" class="btn-primary btn-xs" type="button">加入</button>
         </div>
         <div class="scroll-bar" id="batchTagQuickChips" style="margin-bottom: 8px;"></div>
-        <div class="field-box" style="margin-bottom: 10px;">
-            <label style="font-size: 0.78rem; display: flex; align-items: center; gap: 5px; cursor: pointer;">
-                <input type="checkbox" id="batchTagAutoClearChk" checked> 套用後自動取消勾選
-            </label>
-        </div>
         <div class="input-row" style="justify-content: flex-end;">
             <button id="cancelBatchTagBtn" class="btn-outline" type="button">取消</button>
             <button id="confirmBatchTagBtn" class="btn-primary" type="button">套用</button>
@@ -783,8 +765,8 @@
         <div class="section-head">
             <div class="modal-title" style="margin:0;">↕️ 調整路線順序</div>
             <div style="display:flex; gap:4px;">
-                <button id="prependCurLocRouteBtn" class="btn-outline btn-xs" type="button">📍 帶入現況起點</button>
-                <button id="sortRouteByDistBtn" class="btn-outline btn-xs" type="button">📏 依距離排序</button>
+                <button id="prependCurLocRouteBtn" class="btn-outline btn-xs" type="button">📍 現況起點</button>
+                <button id="sortRouteByDistBtn" class="btn-outline btn-xs" type="button">📏 距離排序</button>
             </div>
         </div>
         <div class="help-text" style="margin-top:0; margin-bottom:8px;">第 1 站為起點，最後 1 站為終點。調整順序後開啟導航。</div>
@@ -951,11 +933,9 @@
     const activeTripSelect = document.getElementById('activeTripSelect');
     const filterTripSelect = document.getElementById('filterTripSelect');
     const archiveTripBtn = document.getElementById('archiveTripBtn');
-    const renameTripBtn = document.getElementById('renameTripBtn');
-    const newTripBox = document.getElementById('newTripBox');
-    const newTripInput = document.getElementById('newTripInput');
-    const renameTripBox = document.getElementById('renameTripBox');
-    const renameTripInput = document.getElementById('renameTripInput');
+    const tripManageModal = document.getElementById('tripManageModal');
+    const modalNewTripInput = document.getElementById('modalNewTripInput');
+    const modalRenameTripInput = document.getElementById('modalRenameTripInput');
     const planDateInput = document.getElementById('planDateInput');
     const manualDateInput = document.getElementById('manualDate');
     const tagInput = document.getElementById('tagInput');
@@ -1163,15 +1143,14 @@
     function syncTripSelectors() {
         const trips = getActiveTripNames();
 
-        activeTripSelect.innerHTML = '<option value="">不指定團名（一般紀錄）</option>' +
-            trips.map(t => `<option value="${esc(t)}">${esc(t)}</option>`).join('');
+        activeTripSelect.innerHTML = '<option value="">一般紀錄（無團名）</option>' +
+            trips.map(t => `<option value="${esc(t)}">🧳 ${esc(t)}</option>`).join('');
         activeTripSelect.value = state.trips.current || '';
-        renameTripBtn.disabled = !state.trips.current;
 
         const prevFilter = state.filterTrip;
         filterTripSelect.innerHTML = '<option value="ALL">全部團名與一般</option><option value="__NONE__">僅一般（無團名）</option>' +
             trips.map(t => `<option value="${esc(t)}">🧳 ${esc(t)}</option>`).join('');
-        if (['ALL', '__NONE__', ...trips].includes(prevFilter)) {
+        if (prevFilter === 'ALL' || prevFilter === '__NONE__' || trips.includes(prevFilter)) {
             filterTripSelect.value = prevFilter;
         } else {
             state.filterTrip = 'ALL';
@@ -1186,28 +1165,41 @@
         archiveTripBtn.textContent = canArchiveTrip ? `🏁 收起「${state.filterTrip}」` : '🏁 收起本團';
     }
 
-    function applyNewTripName() {
-        const name = newTripInput.value.trim();
-        if (!name) { showToast('請先輸入團名或行程名稱'); return; }
+    function openTripManageModal() {
+        modalNewTripInput.value = '';
+        modalRenameTripInput.value = state.trips.current || '';
+        modalRenameTripInput.placeholder = state.trips.current ? '輸入新團名' : '目前為一般紀錄，可先建立新團名';
+        document.getElementById('modalConfirmRenameBtn').disabled = !state.trips.current;
+
+        const chipsEl = document.getElementById('recentTripChips');
+        const trips = getActiveTripNames();
+        chipsEl.innerHTML = trips.length
+            ? trips.map(t => `<button type="button" class="preset-chip" data-pick-trip="${esc(t)}">🧳 ${esc(t)}</button>`).join('')
+            : '<span style="font-size:0.74rem; color:var(--muted);">尚無已建團名</span>';
+
+        tripManageModal.classList.add('show');
+        setTimeout(() => modalNewTripInput.focus(), 50);
+    }
+
+    function applyNewTripFromModal() {
+        const name = modalNewTripInput.value.trim();
+        if (!name) { showToast('請輸入團名或行程名稱'); return; }
         if (!state.trips.list.includes(name)) state.trips.list.unshift(name);
         state.trips.current = name;
         persistTripsData();
-        newTripBox.style.display = 'none';
-        newTripInput.value = '';
+        tripManageModal.classList.remove('show');
         syncTripSelectors();
         updateSelectionButtons();
         showToast(`🧳 已建立並切換至「${name}」`);
     }
 
-    function applyRenameTripName() {
+    function applyRenameTripFromModal() {
         const cur = state.trips.current;
         if (!cur) return;
-        const trimmed = renameTripInput.value.trim();
+        const trimmed = modalRenameTripInput.value.trim();
         if (!trimmed) { showToast('請輸入新的團名'); return; }
-        if (trimmed === cur) {
-            renameTripBox.style.display = 'none';
-            return;
-        }
+        if (trimmed === cur) { tripManageModal.classList.remove('show'); return; }
+
         saveAutoSnapshot(`重新命名團名 ${cur} 前`);
         const snap = snapshotForUndo();
         state.locations.forEach(item => {
@@ -1218,8 +1210,7 @@
         state.trips.current = trimmed;
         if (state.filterTrip === cur) state.filterTrip = trimmed;
         persistTripsData();
-        renameTripBox.style.display = 'none';
-        renameTripInput.value = '';
+        tripManageModal.classList.remove('show');
         saveData({ trackChange: true });
         refreshViews();
         offerUndo(`✏️ 已將團名改為「${trimmed}」`, snap);
@@ -1526,7 +1517,7 @@
         const cnt = state.selectedIds.size;
         if (!cnt) return;
         const curTrip = (state.trips.current || '').trim();
-        if (!curTrip && !confirm(`目前「當前團名」為空，確定要清除已選 ${cnt} 筆地點的團名嗎？`)) return;
+        if (!curTrip && !confirm(`目前為「一般紀錄（無團名）」，確定要清除已選 ${cnt} 筆地點的團名嗎？`)) return;
         saveAutoSnapshot('批次歸團前');
         const snap = snapshotForUndo();
         state.locations.forEach(item => {
@@ -1549,7 +1540,7 @@
         const pinned = active.filter(x => x.pinned);
         const picks = (pinned.length ? pinned : active.slice(0, 6)).slice(0, 8);
         if (!picks.length) {
-            bar.innerHTML = '<span style="font-size:0.75rem; color:var(--muted);">尚無常用地點，可先記下位置或在列表按「⋯」釘選</span>';
+            bar.innerHTML = '<span style="font-size:0.75rem; color:var(--muted);">尚無常用地點</span>';
             return;
         }
         bar.innerHTML = picks.map(item => {
@@ -1972,9 +1963,7 @@
                 return {
                     id: '__CURRENT_LOC__',
                     note: '目前位置（起點）',
-                    address: ref ? `${ref.lat.toFixed(6)}, ${ref.lng.toFixed(6)}` : '尚未取得定位',
-                    lat: ref ? ref.lat.toFixed(6) : '0',
-                    lng: ref ? ref.lng.toFixed(6) : '0'
+                    address: ref ? `${ref.lat.toFixed(6)}, ${ref.lng.toFixed(6)}` : '尚未取得定位'
                 };
             }
             return state.locations.find(x => x.id === id);
@@ -2780,7 +2769,7 @@
         if (inMultiMode) {
             leftControlHtml = `<span class="multi-box-badge ${isSelected ? 'checked' : ''}" aria-hidden="true">${isSelected ? '✓' : ''}</span>`;
         } else if (showTodo) {
-            leftControlHtml = `<button type="button" class="todo-circle-btn ${item.done ? 'checked' : ''}" data-action="toggle-done" data-id="${esc(item.id)}" aria-label="標記完成狀態" title="${item.done ? '取消完成' : '標記為已完成'}">${item.done ? '✓' : ''}</button>`;
+            leftControlHtml = `<button type="button" class="todo-circle-btn ${item.done ? 'checked' : ''}" data-action="toggle-done" data-id="${esc(item.id)}" aria-label="標記完成狀態">${item.done ? '✓' : ''}</button>`;
         }
 
         const datePill = showDatePill
@@ -3403,43 +3392,37 @@
         activeTripSelect.addEventListener('change', () => {
             state.trips.current = activeTripSelect.value;
             persistTripsData();
-            renameTripBtn.disabled = !state.trips.current;
-            renameTripBox.style.display = 'none';
             updateSelectionButtons();
-            showToast(state.trips.current ? `🧳 當前團名：${state.trips.current}` : '已切換為一般紀錄（無團名）');
+            showToast(state.trips.current ? `🧳 當前團名：${state.trips.current}` : '已切換為一般紀錄');
         });
 
-        renameTripBtn.addEventListener('click', () => {
-            const cur = state.trips.current;
-            if (!cur) return;
-            const open = renameTripBox.style.display !== 'flex';
-            newTripBox.style.display = 'none';
-            renameTripBox.style.display = open ? 'flex' : 'none';
-            if (open) {
-                renameTripInput.value = cur;
-                renameTripInput.focus();
-                renameTripInput.select();
-            }
+        document.getElementById('quickTripModalBtn').addEventListener('click', openTripManageModal);
+        document.getElementById('closeTripManageModalBtn').addEventListener('click', () => tripManageModal.classList.remove('show'));
+        tripManageModal.addEventListener('click', e => { if (e.target === tripManageModal) tripManageModal.classList.remove('show'); });
+        document.getElementById('modalApplyNewTripBtn').addEventListener('click', applyNewTripFromModal);
+        modalNewTripInput.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); applyNewTripFromModal(); } });
+        document.getElementById('modalConfirmRenameBtn').addEventListener('click', applyRenameTripFromModal);
+        modalRenameTripInput.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); applyRenameTripFromModal(); } });
+
+        document.getElementById('recentTripChips').addEventListener('click', e => {
+            const btn = e.target.closest('[data-pick-trip]');
+            const t = btn ? btn.getAttribute('data-pick-trip') : '';
+            if (!t) return;
+            state.trips.current = t;
+            persistTripsData();
+            tripManageModal.classList.remove('show');
+            syncTripSelectors();
+            updateSelectionButtons();
+            showToast(`🧳 已切換至「${t}」`);
         });
 
-        document.getElementById('confirmRenameTripBtn').addEventListener('click', applyRenameTripName);
-        document.getElementById('cancelRenameTripBtn').addEventListener('click', () => {
-            renameTripBox.style.display = 'none';
-            renameTripInput.value = '';
+        document.getElementById('toggleMoreRecordOptsBtn').addEventListener('click', () => {
+            const panel = document.getElementById('moreRecordOptsPanel');
+            const btn = document.getElementById('toggleMoreRecordOptsBtn');
+            const open = !panel.classList.contains('show');
+            panel.classList.toggle('show', open);
+            btn.textContent = open ? '收合快捷／搜尋' : '展開快捷／搜尋';
         });
-        renameTripInput.addEventListener('keydown', e => {
-            if (e.key === 'Enter') { e.preventDefault(); applyRenameTripName(); }
-        });
-
-        document.getElementById('newTripBtn').addEventListener('click', () => {
-            const open = newTripBox.style.display !== 'flex';
-            renameTripBox.style.display = 'none';
-            newTripBox.style.display = open ? 'flex' : 'none';
-            if (open) { newTripInput.value = ''; newTripInput.focus(); }
-        });
-
-        document.getElementById('confirmNewTripBtn').addEventListener('click', applyNewTripName);
-        newTripInput.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); applyNewTripName(); } });
 
         filterTripSelect.addEventListener('change', () => {
             state.filterTrip = filterTripSelect.value;
@@ -3472,6 +3455,8 @@
                 state.trips.current = '';
                 persistTripsData();
             }
+            state.filterTrip = 'ALL';
+            state.selectedIds.clear();
             saveData({ trackChange: true });
             refreshViews();
             offerUndo(`🏁 已收起「${trip}」${targets.length} 個地點`, snap);
@@ -3591,15 +3576,6 @@
         document.getElementById('closeToolsModalBtn').addEventListener('click', () => toolsModal.classList.remove('show'));
         toolsModal.addEventListener('click', e => { if (e.target === toolsModal) toolsModal.classList.remove('show'); });
 
-        document.getElementById('toggleSearchCardBtn').addEventListener('click', () => {
-            const body = document.getElementById('searchCardBody');
-            const btn = document.getElementById('toggleSearchCardBtn');
-            const open = !body.classList.contains('show');
-            body.classList.toggle('show', open);
-            btn.textContent = open ? '收合' : '展開';
-            if (open) placeQueryInput.focus();
-        });
-
         document.getElementById('openRadiusModalBtn').addEventListener('click', () => {
             radiusBarWrap.classList.toggle('show');
         });
@@ -3611,7 +3587,7 @@
             }
             if (e.key !== 'Escape') return;
             if (driverBoardModal.classList.contains('show')) { closeDriverBoard(); return; }
-            const modals = [dupModal, tagStyleModal, routeOrderModal, batchTagModal, editModal, toolsModal];
+            const modals = [dupModal, tagStyleModal, routeOrderModal, batchTagModal, editModal, tripManageModal, toolsModal];
             for (let i = modals.length - 1; i >= 0; i--) {
                 if (modals[i].classList.contains('show')) { modals[i].classList.remove('show'); return; }
             }
@@ -3665,17 +3641,13 @@
             );
         });
 
-        document.getElementById('quickTagStyleBtn').addEventListener('click', openTagStyleModal);
-        document.getElementById('listTagStyleBtn').addEventListener('click', openTagStyleModal);
         document.getElementById('openTagStyleBtn').addEventListener('click', openTagStyleModal);
         document.getElementById('cancelTagStyleBtn').addEventListener('click', () => tagStyleModal.classList.remove('show'));
         tagStyleModal.addEventListener('click', e => { if (e.target === tagStyleModal) tagStyleModal.classList.remove('show'); });
         document.getElementById('styleTagSelect').addEventListener('change', e => loadStyleFormForTag(e.target.value));
         document.getElementById('deleteCustomTagBtn').addEventListener('click', () => {
             const target = document.getElementById('styleTagSelect').value;
-            if (deleteCustomTagIfUnused(target)) {
-                openTagStyleModal();
-            }
+            if (deleteCustomTagIfUnused(target)) openTagStyleModal();
         });
         document.getElementById('iconPicker').addEventListener('click', e => {
             const btn = e.target.closest('[data-ic]');
@@ -3749,7 +3721,7 @@
                     if (newTag === '停車' && !item.parkStartMs) item.parkStartMs = Date.now();
                 }
             });
-            if (document.getElementById('batchTagAutoClearChk').checked) state.selectedIds.clear();
+            state.selectedIds.clear();
             batchTagModal.classList.remove('show');
             saveData({ trackChange: true });
             refreshViews();
