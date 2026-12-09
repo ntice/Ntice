@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <title>位置紀錄工作台 v3.1.3</title>
+    <title>位置紀錄工作台 v3.1.4</title>
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
     <style>
         :root {
@@ -269,6 +269,7 @@
         .select-bar .sel-all { font-size: 0.76rem; color: #e2e8f0; display: inline-flex; align-items: center; gap: 4px; cursor: pointer; white-space: nowrap; font-weight: 700; }
         .select-bar button { padding: 7px 6px; font-size: 0.74rem; }
         body.selecting { padding-bottom: calc(114px + env(safe-area-inset-bottom, 0px)); }
+        body:has(.modal-backdrop.show) { overflow: hidden; }
 
         .sheet-backdrop { align-items: flex-end; padding: 0; }
         .sheet-card { background: #fff; width: 100%; max-width: 700px; border-radius: 14px 14px 0 0; padding: 14px 14px calc(14px + env(safe-area-inset-bottom, 0px)); max-height: 85vh; max-height: 85dvh; overflow-y: auto; }
@@ -2133,12 +2134,13 @@
     function getItemNavAndMapLinks(item) {
         const valid = hasValidCoords(item.lat, item.lng);
         const coordStr = valid ? `${item.lat},${item.lng}` : '';
-        const qFallback = encodeURIComponent(item.address || item.note || '');
+        const cleanAddr = (item.address && !String(item.address).startsWith('（')) ? item.address : '';
+        const qFallback = encodeURIComponent(cleanAddr || item.note || '');
         return {
             valid,
-            mapHref: valid ? `https://www.google.com/maps?q=${coordStr}` : `https://www.google.com/maps/search/?api=1&query=${qFallback}`,
-            navHref: valid ? `https://www.google.com/maps/dir/?api=1&destination=${coordStr}&travelmode=driving` : `https://www.google.com/maps/dir/?api=1&destination=${qFallback}`,
-            appleHref: valid ? `https://maps.apple.com/?q=${coordStr}&ll=${coordStr}` : `https://maps.apple.com/?q=${qFallback}`
+            mapHref: valid ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(coordStr)}` : `https://www.google.com/maps/search/?api=1&query=${qFallback}`,
+            navHref: valid ? `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(coordStr)}&travelmode=driving` : `https://www.google.com/maps/dir/?api=1&destination=${qFallback}&travelmode=driving`,
+            appleHref: valid ? `https://maps.apple.com/?ll=${coordStr}&q=${encodeURIComponent(item.note || coordStr)}` : `https://maps.apple.com/?q=${qFallback}`
         };
     }
 
@@ -2252,11 +2254,13 @@
         if (!item) return;
         const { mapHref } = getItemNavAndMapLinks(item);
         const slotStr = item.parkSlot ? `（車格：${item.parkSlot}）` : '';
-        const tripStr = item.tripName ? `\n團名／行程：${item.tripName}` : '';
-        const dateStr = `\n日期：${getRecordDateKey(item)}（紀錄時間：${item.timestamp}）`;
-        const text = `📍 ${item.note}${slotStr}\n分類：${item.tag || '行程'}${tripStr}${dateStr}\n地址：${item.address || '無地址'}\n地圖：${mapHref}`;
+        const cleanAddr = (item.address && !String(item.address).startsWith('（')) ? item.address : '';
+        const lines = [`📍 ${item.note}${slotStr}`];
+        if (cleanAddr) lines.push(`地址：${cleanAddr}`);
+        lines.push(`地圖：${mapHref}`);
+        const text = lines.join('\n');
         if (navigator.share) {
-            try { await navigator.share({ title: item.note, text, url: mapHref }); return; }
+            try { await navigator.share({ title: item.note, text }); return; }
             catch (err) { if (err && err.name === 'AbortError') return; }
         }
         copyTextSafe(text, '已複製地點分享內容');
@@ -2331,7 +2335,8 @@
         const city = addr.city || addr.county || '';
         const district = addr.town || addr.suburb || addr.district || addr.city_district || '';
         const road = addr.road || addr.pedestrian || addr.neighbourhood || '';
-        const house = addr.house_number ? addr.house_number + '號' : '';
+        const rawHouse = String(addr.house_number || '').trim();
+        const house = rawHouse ? (/[號之樓室F層]$/i.test(rawHouse) ? rawHouse : rawHouse + '號') : '';
         return [city, district, road, house].filter(Boolean).join('') || fallbackDisplay || '無法解析詳細地址';
     }
 
@@ -2389,7 +2394,7 @@
         placeResultsBox.classList.remove('show');
 
         const coords = extractCoordsFromText(rawQ);
-        if (coords && Number.isFinite(coords.lat) && Number.isFinite(coords.lng) && Math.abs(coords.lat) <= 90 && Math.abs(coords.lng) <= 180) {
+        if (coords && Number.isFinite(coords.lat) && Number.isFinite(coords.lng) && Math.abs(coords.lat) <= 90 && Math.abs(coords.lng) <= 180 && !(coords.lat === 0 && coords.lng === 0)) {
             const lat = coords.lat.toFixed(6);
             const lng = coords.lng.toFixed(6);
             placeSearchStatus.textContent = '🔍 偵測到座標／連結，正在查地址...';
@@ -3297,8 +3302,15 @@
         item.parkMins = newMins;
         item.archived = newArchived;
         if (newArchived) item.pinned = false;
-        if (Number.isFinite(rawLat) && Math.abs(rawLat) <= 90) item.lat = rawLat.toFixed(6);
-        if (Number.isFinite(rawLng) && Math.abs(rawLng) <= 180) item.lng = rawLng.toFixed(6);
+        const latStr = document.getElementById('editLat').value.trim();
+        const lngStr = document.getElementById('editLng').value.trim();
+        if (!latStr && !lngStr) {
+            item.lat = '0.000000';
+            item.lng = '0.000000';
+        } else {
+            if (Number.isFinite(rawLat) && Math.abs(rawLat) <= 90) item.lat = rawLat.toFixed(6);
+            if (Number.isFinite(rawLng) && Math.abs(rawLng) <= 180) item.lng = rawLng.toFixed(6);
+        }
 
         if (newTag === '停車') {
             if (document.getElementById('resetParkTimerChk').checked || !item.parkStartMs) item.parkStartMs = Date.now();
@@ -3464,7 +3476,7 @@
                 const idxPlanDate = findIdx(['行程日期', '日期', 'date']);
                 const idxDone = findIdx(['已完成', 'done']);
                 const idxTag = findIdx(['分類', '標籤', 'tag']);
-                const idxTrip = findIdx(['團名', '行程', 'trip']);
+                const idxTrip = header.findIndex(h => h !== '行程日期' && ['團名', '行程', 'trip'].some(k => h.includes(k)));
                 const idxSlot = findIdx(['車格', 'slot']);
                 const idxNote = findIdx(['名稱', '備註', 'note']);
                 const idxAddr = findIdx(['地址', 'address']);
