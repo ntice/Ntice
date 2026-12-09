@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <title>位置紀錄工作台 v3.1</title>
+    <title>位置紀錄工作台 v3.1.3</title>
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
     <style>
         :root {
@@ -178,7 +178,7 @@
         }
         .select-mode-hint.show { display: block; }
 
-        /* 精簡版列表卡片設計：減少雜亂感 */
+        /* 精簡版列表卡片設計 */
         .record-item { border-bottom: 1px solid var(--border); padding: 8px 0; display: flex; flex-direction: column; gap: 4px; }
         .record-item:first-child { padding-top: 2px; }
         .record-item:last-child { border-bottom: none; padding-bottom: 2px; }
@@ -212,7 +212,6 @@
         .record-item.is-expanded .record-extra-pills { display: flex; }
 
         .record-actions { display: flex; gap: 4px; align-items: center; flex-shrink: 0; }
-        .driver-quick-btn { padding: 4px 7px; font-size: 0.73rem; border-radius: 6px; background: #0f172a; color: #f8fafc; font-weight: 700; }
         a.nav-link { text-decoration: none; padding: 4px 8px; border-radius: 6px; font-size: 0.73rem; font-weight: 700; white-space: nowrap; background: #dcfce7; color: #15803d; }
         .more-btn { padding: 3px 8px; font-size: 0.86rem; line-height: 1.1; background: #f1f5f9; border: 1px solid var(--border); color: var(--text); }
 
@@ -221,7 +220,6 @@
         .collapsible-panel.show { display: block; }
 
         /* 地圖頁增強 */
-        .map-toolbar { display: flex; justify-content: space-between; align-items: center; gap: 5px; flex-wrap: wrap; margin-bottom: 6px; }
         .map-mode-banner { background: #eff6ff; border: 1px solid #bfdbfe; color: #1e40af; border-radius: 8px; padding: 6px 9px; font-size: 0.76rem; font-weight: 700; margin-bottom: 6px; display: flex; justify-content: space-between; align-items: center; gap: 6px; flex-wrap: wrap; }
         #mapContainer { height: 390px; width: 100%; border-radius: 9px; border: 1px solid var(--border); z-index: 1; }
         .offline-warn { display: none; margin-top: 6px; background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; border-radius: 8px; padding: 7px 9px; font-size: 0.75rem; line-height: 1.35; }
@@ -459,7 +457,7 @@
         </div>
     </section>
 
-    <!-- 分頁 2：列表（精簡清爽版） -->
+    <!-- 分頁 2：列表 -->
     <section id="page-list" class="page">
         <div class="card" style="padding-bottom:8px;">
             <div class="input-row">
@@ -473,7 +471,7 @@
 
             <div class="scroll-bar" id="tagChips"></div>
 
-            <!-- 收合的進階篩選面板（團名、排序、半徑、隱藏已完成） -->
+            <!-- 收合的進階篩選面板 -->
             <div id="advancedFilterPanel" class="collapsible-panel">
                 <div class="input-row">
                     <select id="filterTripSelect" aria-label="篩選團名或行程" style="flex:1;"></select>
@@ -532,7 +530,7 @@
         </div>
     </section>
 
-    <!-- 分頁 3：地圖（依照所選擇的記錄點顯示） -->
+    <!-- 分頁 3：地圖 -->
     <section id="page-map" class="page">
         <div class="card">
             <div class="section-head">
@@ -575,7 +573,6 @@
         <button id="batchArchiveBtn" class="btn-outline" type="button" disabled>📦 收起(0)</button>
     </div>
 </div>
-
 
 <!-- 團名／行程管理視窗 -->
 <div id="tripManageModal" class="modal-backdrop" role="dialog" aria-modal="true">
@@ -1494,13 +1491,16 @@
         actionSheet.classList.add('show');
     }
 
-
     function isMapTabActive() {
         return document.getElementById('page-map').classList.contains('active');
     }
 
-    /* 修正 BUG：切換分頁時保留 selectedIds，僅收起底部選取操作列 */
+    /* 切換分頁時保留 selectedIds 供地圖聚焦，並同步退出多選操作模式避免 UI 狀態殘留 */
     function switchMainPage(pageId) {
+        if (pageId !== 'page-list' && state.selectMode) {
+            state.selectMode = false;
+            selectModeHint.classList.remove('show');
+        }
         document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.getAttribute('data-page') === pageId));
         document.querySelectorAll('.page').forEach(p => p.classList.toggle('active', p.id === pageId));
         selectBar.classList.toggle('show', pageId === 'page-list' && state.selectMode);
@@ -1844,6 +1844,7 @@
             persistTripsData();
         }
         state.locations.unshift(record);
+        if (state.activeTag === 'ARCHIVED') state.activeTag = 'ALL';
         saveData({ trackChange: track });
         return { record, archivedOldParking };
     }
@@ -2141,7 +2142,7 @@
         };
     }
 
-    function openActionSheet(id, poolOverride) {
+    function openActionSheet(id) {
         const item = state.locations.find(x => x.id === id);
         if (!item) return;
         state.actionSheetId = id;
@@ -2388,7 +2389,7 @@
         placeResultsBox.classList.remove('show');
 
         const coords = extractCoordsFromText(rawQ);
-        if (coords && Number.isFinite(coords.lat) && Number.isFinite(coords.lng)) {
+        if (coords && Number.isFinite(coords.lat) && Number.isFinite(coords.lng) && Math.abs(coords.lat) <= 90 && Math.abs(coords.lng) <= 180) {
             const lat = coords.lat.toFixed(6);
             const lng = coords.lng.toFixed(6);
             placeSearchStatus.textContent = '🔍 偵測到座標／連結，正在查地址...';
@@ -2629,8 +2630,8 @@
         const msgEl = document.getElementById('manualStatus');
         if (!raw) { msgEl.textContent = '請先貼上座標或 Google 地圖連結'; return; }
         const coords = extractCoordsFromText(raw);
-        if (!coords || !Number.isFinite(coords.lat) || !Number.isFinite(coords.lng)) {
-            msgEl.textContent = '❌ 無法抓出經緯度，請確認格式如：24.687, 120.876';
+        if (!coords || !Number.isFinite(coords.lat) || !Number.isFinite(coords.lng) || Math.abs(coords.lat) > 90 || Math.abs(coords.lng) > 180) {
+            msgEl.textContent = '❌ 無法抓出有效經緯度，請確認格式如：24.687, 120.876';
             return;
         }
         const lat = coords.lat.toFixed(6);
@@ -2661,10 +2662,10 @@
 
         const rawLat = parseFloat(latEl.value.trim());
         const rawLng = parseFloat(lngEl.value.trim());
-        const coordOk = Number.isFinite(rawLat) && Number.isFinite(rawLng);
+        const coordOk = Number.isFinite(rawLat) && Number.isFinite(rawLng) && Math.abs(rawLat) <= 90 && Math.abs(rawLng) <= 180;
         const addrText = addrEl.value.trim();
 
-        if (!coordOk && !addrText) { msgEl.textContent = '❌ 請至少輸入「座標」或「地址」其中一項。'; return; }
+        if (!coordOk && !addrText) { msgEl.textContent = '❌ 請至少輸入有效「座標」或「地址」其中一項。'; return; }
 
         let tag = manualTagSelect.value;
         if (tag === '__CUSTOM__') {
@@ -2793,7 +2794,9 @@
     function hasValidCoords(latStr, lngStr) {
         const lat = parseFloat(latStr);
         const lng = parseFloat(lngStr);
-        return Number.isFinite(lat) && Number.isFinite(lng) && !(lat === 0 && lng === 0);
+        return Number.isFinite(lat) && Number.isFinite(lng) &&
+            lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180 &&
+            !(lat === 0 && lng === 0);
     }
 
     function calcDistanceMeters(lat1, lon1, lat2, lon2) {
@@ -2864,7 +2867,6 @@
         return res;
     }
 
-    /* 升級版地圖繪製：嚴格依照勾選先後順序顯示、支援單點自動彈窗、多點路線導航與目前位置 */
     async function updateMapMarkers() {
         if (!isMapTabActive() || !leafletMap || !mapLayerGroup) return;
         const token = ++mapToken;
@@ -2991,7 +2993,7 @@
         refreshViews();
     }
 
-    /* 清爽三層降噪卡片結構 */
+    /* 清爽三層降噪卡片結構：日期放在時間前面 */
     function renderItemHTML(item, distText, allowMultiSelect, opts) {
         const tag = item.tag || '行程';
         const st = getTagStyle(tag);
@@ -3012,14 +3014,17 @@
             leftControlHtml = `<button type="button" class="todo-circle-btn ${item.done ? 'checked' : ''}" data-action="toggle-done" data-id="${esc(item.id)}" aria-label="標記完成狀態">${item.done ? '✓' : ''}</button>`;
         }
 
-        /* 第二行摘要資訊：整合詳細紀錄時間、車格、距離、日期、地址 */
+        /* 第二行摘要資訊：日期置於時間前面，整合車格、距離、團名、地址 */
         const summaryParts = [];
         const clockStr = extractClockTime(item.timestamp);
-        if (clockStr) summaryParts.push(`🕒${clockStr}`);
+        const datePart = !hideDatePill ? `📅${dateKey.slice(5)}` : '';
+        const timePart = clockStr ? `🕒${clockStr}` : '';
+        if (datePart && timePart) summaryParts.push(`${datePart} ${timePart}`);
+        else if (datePart) summaryParts.push(datePart);
+        else if (timePart) summaryParts.push(timePart);
         const parkShort = getParkingShortText(item);
         if (parkShort) summaryParts.push(`🅿️${parkShort}`);
         if (distText) summaryParts.push(`距${distText}`);
-        if (!hideDatePill) summaryParts.push(dateKey.slice(5));
         if (!hideTripPill && item.tripName) summaryParts.push(`🧳${item.tripName}`);
         const cleanAddr = item.address && !item.address.startsWith('（') ? item.address : (valid ? '' : '無座標');
         if (cleanAddr) summaryParts.push(cleanAddr);
@@ -3274,7 +3279,14 @@
         item.tripName = newTrip;
         item.planDate = newPlanDate;
         const newTs = document.getElementById('editTimestamp').value.trim();
-        if (newTs) item.timestamp = newTs;
+        if (newTs) {
+            const oldTsDate = normalizeDateKey(item.timestamp);
+            const newTsDate = normalizeDateKey(newTs);
+            item.timestamp = newTs;
+            if (newTsDate && oldTsDate && newTsDate !== oldTsDate && newPlanDate === oldTsDate) {
+                item.planDate = newTsDate;
+            }
+        }
         item.done = document.getElementById('editDoneChk').checked;
         if (newTrip && !state.trips.list.includes(newTrip)) {
             state.trips.list.unshift(newTrip);
@@ -3285,8 +3297,8 @@
         item.parkMins = newMins;
         item.archived = newArchived;
         if (newArchived) item.pinned = false;
-        if (Number.isFinite(rawLat)) item.lat = rawLat.toFixed(6);
-        if (Number.isFinite(rawLng)) item.lng = rawLng.toFixed(6);
+        if (Number.isFinite(rawLat) && Math.abs(rawLat) <= 90) item.lat = rawLat.toFixed(6);
+        if (Number.isFinite(rawLng) && Math.abs(rawLng) <= 180) item.lng = rawLng.toFixed(6);
 
         if (newTag === '停車') {
             if (document.getElementById('resetParkTimerChk').checked || !item.parkStartMs) item.parkStartMs = Date.now();
@@ -3304,7 +3316,10 @@
         if (!item) return;
         const slotStr = item.parkSlot ? ` [${item.parkSlot}]` : '';
         const tripStr = item.tripName ? ` {${item.tripName}}` : '';
-        copyTextSafe(`[${item.tag || '行程'}${slotStr}]${tripStr} (${item.timestamp}) ${item.note} | ${item.address || ''} | ${item.lat}, ${item.lng}`, '已複製單筆紀錄');
+        const dk = getRecordDateKey(item);
+        const clk = extractClockTime(item.timestamp);
+        const dtDisplay = clk ? `${dk} ${clk}` : dk;
+        copyTextSafe(`[${item.tag || '行程'}${slotStr}]${tripStr} (${dtDisplay}) ${item.note} | ${item.address || ''} | ${item.lat}, ${item.lng}`, '已複製單筆紀錄');
     }
 
     function copyTextSafe(text, okLabel) {
@@ -3780,7 +3795,6 @@
             showToast(nextTrip ? `🧳 已切換至「${nextTrip}」` : '已切換為一般紀錄（無團名）');
         });
 
-        /* 列表進階篩選收合切換 */
         document.getElementById('toggleAdvancedFilterBtn').addEventListener('click', () => {
             const panel = document.getElementById('advancedFilterPanel');
             const btn = document.getElementById('toggleAdvancedFilterBtn');
@@ -3909,8 +3923,6 @@
             openHotelPickerSheet(hotels);
         });
 
-
-        /* 地圖頁控制事件 */
         document.getElementById('mapLocateMeBtn').addEventListener('click', () => {
             ensureCurrentCoords(ref => {
                 state.mapShowUserLoc = true;
@@ -3928,6 +3940,7 @@
         document.getElementById('mapClearSelBtn').addEventListener('click', () => {
             state.selectedIds.clear();
             state.mapForceAllMode = false;
+            selectAllChk.checked = false;
             updateSelectionButtons();
             updateMapMarkers();
             showToast('已清除所選地點');
@@ -4282,6 +4295,10 @@
             }
         });
 
+        document.getElementById('editTimestampNowBtn').addEventListener('click', () => {
+            document.getElementById('editTimestamp').value = nowTimeStr();
+        });
+
         document.getElementById('parkFloorChips').addEventListener('click', e => {
             const btn = e.target.closest('[data-floor]');
             const fl = btn ? btn.getAttribute('data-floor') : '';
@@ -4294,15 +4311,17 @@
         placeResultsBox.addEventListener('click', e => {
             const btn = e.target.closest('[data-cand-idx]');
             if (!btn) return;
-            const cand = state.lastSearchCandidates[parseInt(btn.getAttribute('data-cand-idx'), 10)];
+            const idx = parseInt(btn.getAttribute('data-cand-idx'), 10);
+            const cand = state.lastSearchCandidates[idx];
             if (!cand) return;
-            const row = btn.closest('.place-candidate');
-            const rowSel = row ? row.querySelector('select.place-tag-select') : null;
-            const chosenTag = (rowSel && rowSel.value) || (tagInput.value === '__CUSTOM__' ? '行程' : tagInput.value) || '行程';
+            const rowEl = btn.closest('.place-candidate');
+            const rowTagSel = rowEl ? rowEl.querySelector('select.place-tag-select') : null;
+            const chosenTag = (rowTagSel && rowTagSel.value) ? rowTagSel.value : '行程';
+            const customTitle = noteInput.value.trim();
+            const finalNote = customTitle || cand.name;
             const tripName = (state.trips.current || '').trim();
             const pDate = normalizeDateKey(planDateInput.value) || getTodayDateKey();
-            const customNote = noteInput.value.trim();
-            const finalNote = customNote || cand.name;
+
             prependRecord({
                 note: finalNote,
                 tag: chosenTag,
@@ -4320,111 +4339,107 @@
                 accuracy: 0,
                 timestamp: nowTimeStr()
             }, { trackChange: true, keepOldParking: true });
+
             refreshViews();
-            showToast(`✅ 已存入「${finalNote}」[${chosenTag}]`);
+            placeResultsBox.classList.remove('show');
+            placeResultsBox.innerHTML = '';
+            placeQueryInput.value = '';
+            syncClearPlaceBtn();
+            noteInput.value = '';
+            placeSearchStatus.textContent = `✅ 已將「${finalNote}」存入「${chosenTag}」（${pDate}）！`;
+            showToast(`✅ 已存入「${finalNote}」`);
         });
 
         function syncClearSearchBtn() {
             clearSearchBtn.classList.toggle('show', searchInput.value.length > 0);
         }
-
-        function triggerSearchImmediate() {
-            clearTimeout(searchTimer);
-            syncClearSearchBtn();
-            state.pageLimit = PAGE_SIZE;
-            renderMainList();
-        }
-
         searchInput.addEventListener('compositionstart', () => { isComposingSearch = true; });
         searchInput.addEventListener('compositionend', () => {
             isComposingSearch = false;
-            triggerSearchImmediate();
+            syncClearSearchBtn();
+            clearTimeout(searchTimer);
+            state.pageLimit = PAGE_SIZE;
+            renderMainList();
         });
         searchInput.addEventListener('input', () => {
             syncClearSearchBtn();
             if (isComposingSearch) return;
             clearTimeout(searchTimer);
-            searchTimer = setTimeout(() => {
-                state.pageLimit = PAGE_SIZE;
-                renderMainList();
-            }, 100);
+            searchTimer = setTimeout(() => { state.pageLimit = PAGE_SIZE; renderMainList(); }, 180);
         });
         searchInput.addEventListener('keydown', e => {
-            if (e.key === 'Enter' && !isComposingSearch) {
-                e.preventDefault();
-                triggerSearchImmediate();
-            } else if (e.key === 'Escape' && searchInput.value) {
+            if (e.key === 'Escape' && searchInput.value) {
                 searchInput.value = '';
-                triggerSearchImmediate();
+                syncClearSearchBtn();
+                state.pageLimit = PAGE_SIZE;
+                renderMainList();
             }
         });
         clearSearchBtn.addEventListener('click', () => {
             searchInput.value = '';
-            triggerSearchImmediate();
+            syncClearSearchBtn();
+            state.pageLimit = PAGE_SIZE;
+            renderMainList();
             searchInput.focus();
         });
 
-        sortSelect.addEventListener('change', () => {
-            state.sortMode = sortSelect.value;
-            if (state.sortMode === 'dist' && !state.currentRefCoords) ensureCurrentCoords(() => renderMainList());
-            else renderMainList();
+        sortSelect.addEventListener('change', e => {
+            state.sortMode = e.target.value;
+            state.pageLimit = PAGE_SIZE;
+            if (state.sortMode === 'dist' && !state.currentRefCoords && navigator.geolocation) {
+                getGeolocationWithFallback(
+                    pos => {
+                        state.currentRefCoords = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+                        renderMainList();
+                    },
+                    () => {},
+                    8000
+                );
+            }
+            renderMainList();
         });
 
         tagChips.addEventListener('click', e => {
-            const btn = e.target.closest('[data-tag]');
-            if (!btn) return;
-            state.activeTag = btn.getAttribute('data-tag');
+            const chip = e.target.closest('.tag-chip');
+            if (!chip) return;
+            state.activeTag = chip.getAttribute('data-tag');
             state.pageLimit = PAGE_SIZE;
             renderMainList();
         });
 
         radiusChips.addEventListener('click', e => {
-            const btn = e.target.closest('[data-radius]');
-            if (!btn) return;
-            const r = parseInt(btn.getAttribute('data-radius'), 10) || 0;
+            const chip = e.target.closest('.radius-chip');
+            if (!chip) return;
+            const r = parseInt(chip.getAttribute('data-radius'), 10) || 0;
             const applyRadius = () => {
                 state.radiusMetersFilter = r;
-                radiusChips.querySelectorAll('.radius-chip').forEach(c => c.classList.toggle('active', parseInt(c.getAttribute('data-radius'), 10) === r));
                 state.pageLimit = PAGE_SIZE;
+                radiusChips.querySelectorAll('.radius-chip').forEach(c => c.classList.toggle('active', c === chip));
                 renderMainList();
             };
-            if (r > 0 && !state.currentRefCoords) ensureCurrentCoords(applyRadius);
-            else applyRadius();
+            if (r === 0) return applyRadius();
+            ensureCurrentCoords(() => applyRadius());
         });
 
-        loadMoreBox.addEventListener('click', e => {
-            if (e.target.closest('[data-more]')) { state.pageLimit += PAGE_SIZE; renderMainList(); }
-        });
-
-        selectAllChk.addEventListener('change', toggleSelectAllFiltered);
         selectModeBtn.addEventListener('click', () => setSelectMode(!state.selectMode));
         document.getElementById('exitSelectBtn').addEventListener('click', () => setSelectMode(false));
-        batchArchiveBtn.addEventListener('click', batchToggleArchiveSelected);
-        batchDelBtn.addEventListener('click', batchDeleteSelected);
-        actionSheet.addEventListener('click', handleSheetClick);
-        document.getElementById('toastAction').addEventListener('click', () => {
-            const fn = toastActionFn;
-            toastActionFn = null;
-            document.getElementById('toast').classList.remove('show');
-            document.getElementById('toast').classList.remove('has-action');
-            if (fn) fn();
-        });
 
-        function handleListClick(e, allowMultiSelect, poolType) {
+        function handleRecordListClick(e, allowSelect) {
             if (e.target.closest('a.nav-link')) return;
 
             const selectDayBtn = e.target.closest('[data-select-day]');
             if (selectDayBtn) {
                 const dk = selectDayBtn.getAttribute('data-select-day');
-                const entries = (state._lastGroupedMap && state._lastGroupedMap.get(dk)) || [];
-                const dayIds = entries.map(x => x.item.id);
-                if (!dayIds.length) return;
+                const dayEntries = (state._lastGroupedMap && state._lastGroupedMap.get(dk)) || [];
+                if (!dayEntries.length) return;
                 if (!state.selectMode) setSelectMode(true);
-                const allSelected = dayIds.every(id => state.selectedIds.has(id));
+                const allSelected = dayEntries.every(x => state.selectedIds.has(x.item.id));
                 if (allSelected) {
-                    dayIds.forEach(id => state.selectedIds.delete(id));
+                    dayEntries.forEach(x => state.selectedIds.delete(x.item.id));
+                    showToast(`已取消選取 ${dk} 的 ${dayEntries.length} 個地點`);
                 } else {
-                    dayIds.forEach(id => state.selectedIds.add(id));
+                    dayEntries.forEach(x => state.selectedIds.add(x.item.id));
+                    showToast(`✅ 已選取 ${dk} 共 ${dayEntries.length} 個地點`);
                 }
                 renderMainList();
                 updateSelectionButtons();
@@ -4434,126 +4449,150 @@
             const copyDayBtn = e.target.closest('[data-copy-day]');
             if (copyDayBtn) {
                 const dk = copyDayBtn.getAttribute('data-copy-day');
-                const entries = (state._lastGroupedMap && state._lastGroupedMap.get(dk)) || [];
-                if (entries.length) copyDayItineraryText(dk, entries);
+                const dayEntries = (state._lastGroupedMap && state._lastGroupedMap.get(dk)) || [];
+                if (dayEntries.length) copyDayItineraryText(dk, dayEntries);
                 return;
             }
 
-            const tagPill = e.target.closest('[data-filter-tag]');
-            if (tagPill) {
-                const tg = tagPill.getAttribute('data-filter-tag');
-                if (tg) {
-                    state.activeTag = tg;
+            const doneBtn = e.target.closest('[data-action="toggle-done"]');
+            if (doneBtn) {
+                const id = doneBtn.getAttribute('data-id');
+                if (id) toggleDoneState(id);
+                return;
+            }
+
+            const moreBtn = e.target.closest('[data-action="more"]');
+            if (moreBtn) {
+                const id = moreBtn.getAttribute('data-id');
+                if (id) openActionSheet(id);
+                return;
+            }
+
+            const fTagEl = e.target.closest('[data-filter-tag]');
+            if (fTagEl && !state.selectMode) {
+                const t = fTagEl.getAttribute('data-filter-tag');
+                if (t) {
+                    state.activeTag = (state.activeTag === t) ? 'ALL' : t;
+                    state.pageLimit = PAGE_SIZE;
                     switchMainPage('page-list');
-                    showToast(`已篩選分類：${tg}`);
+                    showToast(state.activeTag === 'ALL' ? '已顯示全部分類' : `篩選分類：${t}`);
                 }
                 return;
             }
 
-            const datePill = e.target.closest('[data-filter-date]');
-            if (datePill) {
-                const dk = datePill.getAttribute('data-filter-date');
+            const fDateEl = e.target.closest('[data-filter-date]');
+            if (fDateEl && !state.selectMode) {
+                const dk = fDateEl.getAttribute('data-filter-date');
                 if (dk) {
-                    state.filterDate = dk;
-                    const [y, m] = dk.split('-').map(n => parseInt(n, 10));
-                    if (y && m) { state.calYear = y; state.calMonth = m - 1; }
+                    state.filterDate = (state.filterDate === dk) ? '' : dk;
+                    state.pageLimit = PAGE_SIZE;
                     switchMainPage('page-list');
-                    showToast(`📅 已篩選日期：${formatDateWithWeekday(dk)}`);
+                    showToast(state.filterDate ? `📅 篩選日期：${dk}` : '已顯示全部日期');
                 }
                 return;
             }
 
-            const actBtn = e.target.closest('[data-action]');
-            if (actBtn) {
-                const act = actBtn.getAttribute('data-action');
-                const id = actBtn.getAttribute('data-id');
-                if (act === 'toggle-done' && id) { toggleDoneState(id); return; }
-                if (act === 'more' && id) {
-                    const pool = poolType === 'recent' ? (state._recentIds || []) : state.currentFilteredIds;
-                    openActionSheet(id, pool);
-                    return;
-                }
-                if (act === 'toggle-expand') {
-                    const card = actBtn.closest('[data-item-id]');
-                    const itemId = card ? card.getAttribute('data-item-id') : '';
-                    if (itemId) {
-                        if (state.expandedIds.has(itemId)) state.expandedIds.delete(itemId);
-                        else state.expandedIds.add(itemId);
-                        card.classList.toggle('is-expanded', state.expandedIds.has(itemId));
-                    }
-                    return;
-                }
-            }
+            const rowEl = e.target.closest('.record-item[data-item-id]');
+            if (!rowEl) return;
+            const id = rowEl.getAttribute('data-item-id');
+            if (!id) return;
 
-            if (allowMultiSelect && state.selectMode) {
-                const row = e.target.closest('[data-item-id]');
-                const id = row ? row.getAttribute('data-item-id') : '';
-                if (!id) return;
+            if (allowSelect && state.selectMode) {
                 if (state.selectedIds.has(id)) state.selectedIds.delete(id);
                 else state.selectedIds.add(id);
                 renderMainList();
                 updateSelectionButtons();
+                return;
             }
-        }
-        document.getElementById('recentList').addEventListener('click', e => handleListClick(e, false, 'recent'));
-        document.getElementById('recordList').addEventListener('click', e => handleListClick(e, true, 'main'));
 
-        document.getElementById('exportJsonBtn').addEventListener('click', exportJSON);
-        document.getElementById('importJsonBtn').addEventListener('click', () => document.getElementById('jsonFileInput').click());
-        document.getElementById('jsonFileInput').addEventListener('change', importJSON);
-        document.getElementById('exportCsvBtn').addEventListener('click', exportCSV);
-        document.getElementById('importCsvBtn').addEventListener('click', () => document.getElementById('csvFileInput').click());
-        document.getElementById('csvFileInput').addEventListener('change', importCSV);
-        document.getElementById('copyJsonBtn').addEventListener('click', copyJSONText);
-        document.getElementById('togglePasteJsonBtn').addEventListener('click', () => document.getElementById('pasteJsonPanel').classList.toggle('show'));
-        document.getElementById('importTextBtn').addEventListener('click', importJSONFromText);
-        document.getElementById('fbShareBtn').addEventListener('click', shareLastExport);
-        document.getElementById('fbCopyBtn').addEventListener('click', () => {
-            if (state.lastExport) copyTextSafe(state.lastExport.content, `已複製 ${state.lastExport.filename} 內容`);
+            if (state.expandedIds.has(id)) state.expandedIds.delete(id);
+            else state.expandedIds.add(id);
+            rowEl.classList.toggle('is-expanded', state.expandedIds.has(id));
+        }
+
+        document.getElementById('recentList').addEventListener('click', e => handleRecordListClick(e, false));
+        document.getElementById('recordList').addEventListener('click', e => handleRecordListClick(e, true));
+
+        loadMoreBox.addEventListener('click', e => {
+            if (e.target.closest('[data-more]')) {
+                state.pageLimit += PAGE_SIZE;
+                renderMainList();
+            }
         });
-        document.getElementById('bannerBackupBtn').addEventListener('click', exportJSON);
-        document.getElementById('bannerSnoozeBtn').addEventListener('click', () => {
-            settings.snoozeUntil = Date.now() + 86400000;
-            persistSettings();
-            updateBackupUI();
-            showToast('明天再提醒你備份');
-        });
-        document.getElementById('editTimestampNowBtn').addEventListener('click', () => {
-            document.getElementById('editTimestamp').value = nowTimeStr();
-        });
+
+        selectAllChk.addEventListener('change', toggleSelectAllFiltered);
+        batchArchiveBtn.addEventListener('click', batchToggleArchiveSelected);
+        batchDelBtn.addEventListener('click', batchDeleteSelected);
+        actionSheet.addEventListener('click', handleSheetClick);
         document.getElementById('editRelocateBtn').addEventListener('click', () => {
             if (state.editingId) relocateRecordInPlace(state.editingId, true);
         });
         document.getElementById('cancelEditBtn').addEventListener('click', closeEditModal);
         document.getElementById('saveEditBtn').addEventListener('click', saveEditModal);
         editModal.addEventListener('click', e => { if (e.target === editModal) closeEditModal(); });
+        document.getElementById('toastAction').addEventListener('click', () => {
+            const fn = toastActionFn;
+            toastActionFn = null;
+            clearTimeout(toastTimer);
+            const t = document.getElementById('toast');
+            t.classList.remove('show');
+            t.classList.remove('has-action');
+            if (fn) fn();
+        });
+        document.getElementById('bannerBackupBtn').addEventListener('click', exportJSON);
+        document.getElementById('bannerSnoozeBtn').addEventListener('click', () => {
+            settings.snoozeUntil = Date.now() + 86400000;
+            persistSettings();
+            updateBackupUI();
+        });
+        document.getElementById('exportJsonBtn').addEventListener('click', exportJSON);
+        document.getElementById('exportCsvBtn').addEventListener('click', exportCSV);
+        document.getElementById('importCsvBtn').addEventListener('click', () => document.getElementById('csvFileInput').click());
+        document.getElementById('csvFileInput').addEventListener('change', importCSV);
+        document.getElementById('copyJsonBtn').addEventListener('click', copyJSONText);
+        document.getElementById('togglePasteJsonBtn').addEventListener('click', () => {
+            document.getElementById('pasteJsonPanel').classList.toggle('show');
+        });
+        document.getElementById('importJsonBtn').addEventListener('click', () => document.getElementById('jsonFileInput').click());
+        document.getElementById('jsonFileInput').addEventListener('change', importJSON);
+        document.getElementById('importTextBtn').addEventListener('click', importJSONFromText);
         document.getElementById('clearBtn').addEventListener('click', clearAll);
+        document.getElementById('fbShareBtn').addEventListener('click', shareLastExport);
+        document.getElementById('fbCopyBtn').addEventListener('click', () => {
+            if (!state.lastExport) return;
+            copyTextSafe(state.lastExport.content, `已複製「${state.lastExport.filename}」內容`);
+        });
     }
 
     function initApp() {
-        planDateInput.value = getTodayDateKey();
-        manualDateInput.value = getTodayDateKey();
         settings = loadSettings();
         state.customTags = loadCustomTags();
         state.tagStyles = loadTagStyles();
         state.trips = loadTripsData();
-        let initial = [];
-        try { initial = JSON.parse(safeGetStorage(STORAGE_KEY, '[]')); } catch (e) { initial = []; }
-        state.locations = normalizeRecords(initial);
+        try {
+            state.locations = normalizeRecords(JSON.parse(safeGetStorage(STORAGE_KEY, '[]')));
+        } catch (e) {
+            state.locations = [];
+        }
         adoptImportedTags(state.locations);
-        if (state.locations.length && !safeGetStorage(STORAGE_KEY, '')) saveData({ trackChange: false });
+
+        const todayKey = getTodayDateKey();
+        if (planDateInput) planDateInput.value = todayKey;
+        if (manualDateInput) manualDateInput.value = todayKey;
 
         bindAllEvents();
-        syncRecordTagUI();
-        syncManualTagUI();
         refreshViews();
 
         if (navigator.geolocation) {
-            navigator.geolocation.getCurrentPosition(pos => {
-                state.currentRefCoords = { lat: pos.coords.latitude, lng: pos.coords.longitude };
-                checkGeoFence(pos.coords.latitude, pos.coords.longitude);
-                if (state.radiusMetersFilter > 0 || state.sortMode === 'dist') renderMainList();
-            }, () => {}, { enableHighAccuracy: false, timeout: 6000, maximumAge: 60000 });
+            getGeolocationWithFallback(
+                pos => {
+                    state.currentRefCoords = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+                    checkGeoFence(state.currentRefCoords.lat, state.currentRefCoords.lng);
+                    if (state.sortMode === 'dist') renderMainList();
+                },
+                () => {},
+                6000
+            );
         }
     }
 
@@ -4562,4 +4601,3 @@
 </script>
 </body>
 </html>
-
