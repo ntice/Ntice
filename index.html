@@ -278,7 +278,7 @@
         }
         .select-bar.show { display: flex; }
         .select-bar-row { display: grid; grid-template-columns: auto 1fr auto auto; gap: 6px; align-items: center; }
-        .select-bar-row-sub { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+        .select-bar-row-sub { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
         .select-bar .sel-all { font-size: 0.78rem; color: #e2e8f0; display: inline-flex; align-items: center; gap: 4px; cursor: pointer; white-space: nowrap; font-weight: 700; padding-right: 2px; }
         .select-bar button { padding: 7px 8px; font-size: 0.76rem; }
         body.selecting { padding-bottom: calc(112px + env(safe-area-inset-bottom, 0px)); }
@@ -350,9 +350,9 @@
                     <button type="button" id="setPlanTodayBtn" class="btn-outline btn-xs">今天</button>
                 </div>
                 <div class="trip-row-sub">
-                    <input type="text" id="inlineNewTripInput" placeholder="直接輸入新團名按 Enter 立即啟用..." maxlength="30">
-                    <button type="button" id="inlineCreateTripBtn" class="btn-outline btn-xs">＋啟用</button>
-                    <button type="button" id="quickTripModalBtn" class="btn-outline btn-xs">改名／清單</button>
+                    <input type="text" id="inlineNewTripInput" placeholder="輸入新團名按 Enter 設為目前使用..." maxlength="30">
+                    <button type="button" id="inlineCreateTripBtn" class="btn-outline btn-xs">＋設為目前</button>
+                    <button type="button" id="quickTripModalBtn" class="btn-outline btn-xs">團名管理</button>
                 </div>
             </div>
 
@@ -519,31 +519,74 @@
     <div class="select-bar-row-sub">
         <button id="batchTripBtn" class="btn-outline" type="button" disabled>🧳 歸團(0)</button>
         <button id="batchTagBtn" class="btn-outline" type="button" disabled>🏷️ 改分類(0)</button>
-        <button id="batchArchiveBtn" class="btn-outline" type="button" disabled>收起(0)</button>
+        <button id="batchDateBtn" class="btn-outline" type="button" disabled>📅 改日期(0)</button>
+        <button id="batchArchiveBtn" class="btn-outline" type="button" disabled>📦 收起(0)</button>
     </div>
 </div>
 
-<!-- 團名／行程快速建立與改名視窗 -->
+<!-- 團名／行程管理視窗 -->
 <div id="tripManageModal" class="modal-backdrop" role="dialog" aria-modal="true">
     <div class="modal-card">
         <div class="modal-title">🧳 團名／行程管理</div>
+        <div class="help-text" style="margin:0 0 8px;">「設為目前使用」會切換上方當前團名（之後新增的紀錄自動帶入）；「改名」會把所有舊紀錄的舊團名一併更新。</div>
         <div class="field-box">
-            <label class="field-label" for="modalNewTripInput">新增團名或行程（按 Enter 或套用立即切換）</label>
+            <label class="field-label" for="modalNewTripInput">建立新團名並設為目前使用</label>
             <div class="input-row">
                 <input type="text" id="modalNewTripInput" placeholder="例：12/12 陳先生包車、阿里山 2 日" maxlength="30">
-                <button id="modalApplyNewTripBtn" class="btn-primary btn-xs" type="button">建立並套用</button>
+                <button id="modalApplyNewTripBtn" class="btn-primary btn-xs" type="button">建立並使用</button>
             </div>
         </div>
-        <div id="recentTripChips" class="scroll-bar" style="margin-bottom:10px;"></div>
+        <div class="field-box">
+            <span class="field-label">點選切換目前使用的團名</span>
+            <div id="recentTripChips" class="scroll-bar" style="margin-bottom:4px;"></div>
+        </div>
         <div class="field-box" style="border-top:1px dashed var(--border); padding-top:8px;">
-            <label class="field-label" for="modalRenameTripInput">重新命名目前選取的團名</label>
+            <label class="field-label" for="modalRenameTripInput">批次重新命名（同步更新該團所有地點）</label>
             <div class="input-row">
-                <input type="text" id="modalRenameTripInput" placeholder="尚無選取團名" maxlength="30">
+                <select id="modalRenameTargetSelect" style="max-width:46%;"></select>
+                <input type="text" id="modalRenameTripInput" placeholder="輸入新團名" maxlength="30">
                 <button id="modalConfirmRenameBtn" class="btn-outline btn-xs" type="button">改名</button>
             </div>
         </div>
         <div class="input-row" style="justify-content:flex-end; margin-top:8px;">
             <button id="closeTripManageModalBtn" class="btn-outline" type="button">關閉</button>
+        </div>
+    </div>
+</div>
+
+<!-- 批次歸團／移出團名視窗 -->
+<div id="batchTripModal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-card">
+        <div id="batchTripTitle" class="modal-title">🧳 批次歸團／調整團名</div>
+        <div class="field-box">
+            <label class="field-label" for="batchTripSelect">選擇目標團名（或移出團名改為一般紀錄）</label>
+            <select id="batchTripSelect"></select>
+        </div>
+        <div id="batchNewTripBox" class="input-row" style="display:none;">
+            <input type="text" id="batchNewTripInput" placeholder="輸入新團名（例：阿里山 2 日）" maxlength="30">
+        </div>
+        <div class="help-text" style="margin:0 0 8px;">提示：選「一般紀錄（移出團名）」會清除所選地點的團名標記，不會刪除地點本身。</div>
+        <div class="input-row" style="justify-content:flex-end;">
+            <button id="cancelBatchTripBtn" class="btn-outline" type="button">取消</button>
+            <button id="confirmBatchTripBtn" class="btn-primary" type="button">套用</button>
+        </div>
+    </div>
+</div>
+
+<!-- 批次改日期視窗 -->
+<div id="batchDateModal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-card">
+        <div id="batchDateTitle" class="modal-title">📅 批次修改行程日期</div>
+        <div class="field-box">
+            <label class="field-label" for="batchDateInput">選擇新的行程日期</label>
+            <div class="input-row">
+                <input type="date" id="batchDateInput">
+                <button type="button" id="batchDateTodayBtn" class="btn-outline btn-xs">今天</button>
+            </div>
+        </div>
+        <div class="input-row" style="justify-content:flex-end;">
+            <button id="cancelBatchDateBtn" class="btn-outline" type="button">取消</button>
+            <button id="confirmBatchDateBtn" class="btn-primary" type="button">套用</button>
         </div>
     </div>
 </div>
@@ -954,7 +997,14 @@
     const archiveTripBtn = document.getElementById('archiveTripBtn');
     const tripManageModal = document.getElementById('tripManageModal');
     const modalNewTripInput = document.getElementById('modalNewTripInput');
+    const modalRenameTargetSelect = document.getElementById('modalRenameTargetSelect');
     const modalRenameTripInput = document.getElementById('modalRenameTripInput');
+    const batchTripModal = document.getElementById('batchTripModal');
+    const batchTripSelect = document.getElementById('batchTripSelect');
+    const batchNewTripBox = document.getElementById('batchNewTripBox');
+    const batchNewTripInput = document.getElementById('batchNewTripInput');
+    const batchDateModal = document.getElementById('batchDateModal');
+    const batchDateInput = document.getElementById('batchDateInput');
     const planDateInput = document.getElementById('planDateInput');
     const manualDateInput = document.getElementById('manualDate');
     const tagInput = document.getElementById('tagInput');
@@ -994,6 +1044,7 @@
     const openRouteOrderBtn = document.getElementById('openRouteOrderBtn');
     const batchTripBtn = document.getElementById('batchTripBtn');
     const batchTagBtn = document.getElementById('batchTagBtn');
+    const batchDateBtn = document.getElementById('batchDateBtn');
     const batchArchiveBtn = document.getElementById('batchArchiveBtn');
     const batchDelBtn = document.getElementById('batchDelBtn');
     const selectAllChk = document.getElementById('selectAllChk');
@@ -1170,7 +1221,7 @@
         persistTripsData();
         syncTripSelectors();
         updateSelectionButtons();
-        showToast(`🧳 已啟用團名「${name}」`);
+        showToast(`🧳 目前使用團名：「${name}」`);
         return true;
     }
 
@@ -1201,15 +1252,27 @@
 
     function openTripManageModal() {
         modalNewTripInput.value = '';
-        modalRenameTripInput.value = state.trips.current || '';
-        modalRenameTripInput.placeholder = state.trips.current ? '輸入新團名' : '目前為一般紀錄，可先建立新團名';
-        document.getElementById('modalConfirmRenameBtn').disabled = !state.trips.current;
+        const trips = getActiveTripNames();
 
         const chipsEl = document.getElementById('recentTripChips');
-        const trips = getActiveTripNames();
-        chipsEl.innerHTML = trips.length
-            ? trips.map(t => `<button type="button" class="preset-chip" data-pick-trip="${esc(t)}">🧳 ${esc(t)}</button>`).join('')
-            : '<span style="font-size:0.74rem; color:var(--muted);">尚無已建團名</span>';
+        const noneChip = `<button type="button" class="preset-chip" data-pick-trip="__NONE__" style="${!state.trips.current ? 'border-color:var(--primary);background:#dbeafe;color:#1d4ed8;' : ''}">一般紀錄（無團名）</button>`;
+        chipsEl.innerHTML = noneChip + trips.map(t => {
+            const isCur = state.trips.current === t;
+            return `<button type="button" class="preset-chip" data-pick-trip="${esc(t)}" style="${isCur ? 'border-color:var(--primary);background:#dbeafe;color:#1d4ed8;' : ''}">🧳 ${esc(t)}${isCur ? ' ✓' : ''}</button>`;
+        }).join('');
+
+        const hasTrips = trips.length > 0;
+        modalRenameTargetSelect.innerHTML = hasTrips
+            ? trips.map(t => `<option value="${esc(t)}">🧳 ${esc(t)}</option>`).join('')
+            : '<option value="">尚無已建團名</option>';
+        if (hasTrips && state.trips.current && trips.includes(state.trips.current)) {
+            modalRenameTargetSelect.value = state.trips.current;
+        }
+        modalRenameTargetSelect.disabled = !hasTrips;
+        modalRenameTripInput.disabled = !hasTrips;
+        document.getElementById('modalConfirmRenameBtn').disabled = !hasTrips;
+        modalRenameTripInput.value = hasTrips ? modalRenameTargetSelect.value : '';
+        modalRenameTripInput.placeholder = hasTrips ? '輸入新團名' : '尚無已建團名';
 
         tripManageModal.classList.add('show');
         setTimeout(() => modalNewTripInput.focus(), 50);
@@ -1223,26 +1286,30 @@
     }
 
     function applyRenameTripFromModal() {
-        const cur = state.trips.current;
+        const cur = modalRenameTargetSelect.value;
         if (!cur) return;
-        const trimmed = modalRenameTripInput.value.trim();
+        const trimmed = modalRenameTripInput.value.trim().slice(0, 30);
         if (!trimmed) { showToast('請輸入新的團名'); return; }
         if (trimmed === cur) { tripManageModal.classList.remove('show'); return; }
 
         saveAutoSnapshot(`重新命名團名 ${cur} 前`);
         const snap = snapshotForUndo();
+        let updatedCount = 0;
         state.locations.forEach(item => {
-            if (item.tripName === cur) item.tripName = trimmed;
+            if (item.tripName === cur) {
+                item.tripName = trimmed;
+                updatedCount++;
+            }
         });
         state.trips.list = state.trips.list.map(t => (t === cur ? trimmed : t));
         if (!state.trips.list.includes(trimmed)) state.trips.list.unshift(trimmed);
-        state.trips.current = trimmed;
+        if (state.trips.current === cur) state.trips.current = trimmed;
         if (state.filterTrip === cur) state.filterTrip = trimmed;
         persistTripsData();
         tripManageModal.classList.remove('show');
         saveData({ trackChange: true });
         refreshViews();
-        offerUndo(`✏️ 已將團名改為「${trimmed}」`, snap);
+        offerUndo(`✏️ 已將「${cur}」改名為「${trimmed}」（同步更新 ${updatedCount} 筆）`, snap);
     }
 
     function getScopeItemsForCalendar() {
@@ -1542,24 +1609,35 @@
         batchTagModal.classList.add('show');
     }
 
-    function batchAssignCurrentTrip() {
+    function openBatchTripModal() {
         const cnt = state.selectedIds.size;
         if (!cnt) return;
-        const curTrip = (state.trips.current || '').trim();
-        if (!curTrip && !confirm(`目前為「一般紀錄（無團名）」，確定要清除已選 ${cnt} 筆地點的團名嗎？`)) return;
-        saveAutoSnapshot('批次歸團前');
-        const snap = snapshotForUndo();
-        state.locations.forEach(item => {
-            if (state.selectedIds.has(item.id)) item.tripName = curTrip;
-        });
-        if (curTrip && !state.trips.list.includes(curTrip)) {
-            state.trips.list.unshift(curTrip);
-            persistTripsData();
+        document.getElementById('batchTripTitle').textContent = `🧳 批次歸團／調整團名（已選 ${cnt} 筆）`;
+        const trips = getActiveTripNames();
+        batchTripSelect.innerHTML =
+            trips.map(t => `<option value="${esc(t)}">🧳 歸入：${esc(t)}</option>`).join('') +
+            '<option value="__NEW_TRIP__">＋ 建立新團名並歸入...</option>' +
+            '<option value="__CLEAR_TRIP__">🚫 移出團名（改為一般紀錄）</option>';
+
+        if (state.trips.current && trips.includes(state.trips.current)) {
+            batchTripSelect.value = state.trips.current;
+        } else if (trips.length > 0) {
+            batchTripSelect.value = trips[0];
+        } else {
+            batchTripSelect.value = '__NEW_TRIP__';
         }
-        state.selectedIds.clear();
-        saveData({ trackChange: true });
-        refreshViews();
-        offerUndo(curTrip ? `🧳 已將 ${cnt} 筆歸入「${curTrip}」` : `已清除 ${cnt} 筆的團名`, snap);
+        batchNewTripInput.value = '';
+        batchNewTripBox.style.display = batchTripSelect.value === '__NEW_TRIP__' ? 'flex' : 'none';
+        batchTripModal.classList.add('show');
+        if (batchTripSelect.value === '__NEW_TRIP__') setTimeout(() => batchNewTripInput.focus(), 50);
+    }
+
+    function openBatchDateModal() {
+        const cnt = state.selectedIds.size;
+        if (!cnt) return;
+        document.getElementById('batchDateTitle').textContent = `📅 批次修改行程日期（已選 ${cnt} 筆）`;
+        batchDateInput.value = state.filterDate || planDateInput.value || getTodayDateKey();
+        batchDateModal.classList.add('show');
     }
 
     function renderQuickShortcuts() {
@@ -1945,11 +2023,13 @@
         const cnt = state.selectedIds.size;
         openRouteOrderBtn.textContent = `↕️ 排路線(${cnt})`;
         openRouteOrderBtn.disabled = cnt < 2;
-        batchTripBtn.textContent = state.trips.current ? `🧳 歸團(${cnt})` : `🧳 清團(${cnt})`;
+        batchTripBtn.textContent = `🧳 歸團(${cnt})`;
         batchTripBtn.disabled = cnt === 0;
         batchTagBtn.textContent = `🏷️ 改分類(${cnt})`;
         batchTagBtn.disabled = cnt === 0;
-        batchArchiveBtn.textContent = state.activeTag === 'ARCHIVED' ? `還原(${cnt})` : `收起(${cnt})`;
+        batchDateBtn.textContent = `📅 改日期(${cnt})`;
+        batchDateBtn.disabled = cnt === 0;
+        batchArchiveBtn.textContent = state.activeTag === 'ARCHIVED' ? `📤 還原(${cnt})` : `📦 收起(${cnt})`;
         batchArchiveBtn.disabled = cnt === 0;
         batchDelBtn.textContent = `刪除(${cnt})`;
         batchDelBtn.disabled = cnt === 0;
@@ -1958,8 +2038,11 @@
     }
 
     function toggleSelectAllFiltered() {
-        if (selectAllChk.checked) state.currentFilteredIds.forEach(id => state.selectedIds.add(id));
-        else state.currentFilteredIds.forEach(id => state.selectedIds.delete(id));
+        if (selectAllChk.checked) {
+            state.currentFilteredIds.forEach(id => state.selectedIds.add(id));
+        } else {
+            state.selectedIds.clear();
+        }
         renderMainList();
         updateSelectionButtons();
     }
@@ -2598,6 +2681,7 @@
             primary.address = group.map(x => x.address).find(a => a && !a.startsWith('（')) || primary.address;
             primary.parkSlot = Array.from(new Set(group.map(x => x.parkSlot).filter(Boolean))).join('、');
             primary.tripName = primary.tripName || group.map(x => x.tripName).find(Boolean) || '';
+            primary.planDate = getRecordDateKey(primary);
             primary.done = group.every(x => x.done);
             primary.pinned = group.some(x => x.pinned);
             group.forEach(x => { if (x.id !== primary.id) { removeIds.add(x.id); mergedCount++; } });
@@ -3406,6 +3490,10 @@
             settings.changes = (settings.changes || 0) + 1;
             persistSettings();
         }
+        const validIds = new Set(state.locations.map(x => x.id));
+        Array.from(state.selectedIds).forEach(id => {
+            if (!validIds.has(id)) state.selectedIds.delete(id);
+        });
         safeSetStorage(STORAGE_KEY, JSON.stringify(state.locations));
     }
 
@@ -3444,16 +3532,21 @@
         document.getElementById('modalConfirmRenameBtn').addEventListener('click', applyRenameTripFromModal);
         modalRenameTripInput.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); applyRenameTripFromModal(); } });
 
+        modalRenameTargetSelect.addEventListener('change', () => {
+            modalRenameTripInput.value = modalRenameTargetSelect.value || '';
+        });
+
         document.getElementById('recentTripChips').addEventListener('click', e => {
             const btn = e.target.closest('[data-pick-trip]');
             const t = btn ? btn.getAttribute('data-pick-trip') : '';
             if (!t) return;
-            state.trips.current = t;
+            const nextTrip = t === '__NONE__' ? '' : t;
+            state.trips.current = nextTrip;
             persistTripsData();
             tripManageModal.classList.remove('show');
             syncTripSelectors();
             updateSelectionButtons();
-            showToast(`🧳 已切換至「${t}」`);
+            showToast(nextTrip ? `🧳 已切換至「${nextTrip}」` : '已切換為一般紀錄（無團名）');
         });
 
         document.getElementById('toggleMoreRecordOptsBtn').addEventListener('click', () => {
@@ -3627,7 +3720,7 @@
             }
             if (e.key !== 'Escape') return;
             if (driverBoardModal.classList.contains('show')) { closeDriverBoard(); return; }
-            const modals = [dupModal, tagStyleModal, routeOrderModal, batchTagModal, editModal, tripManageModal, toolsModal];
+            const modals = [dupModal, tagStyleModal, routeOrderModal, batchDateModal, batchTripModal, batchTagModal, editModal, tripManageModal, toolsModal];
             for (let i = modals.length - 1; i >= 0; i--) {
                 if (modals[i].classList.contains('show')) { modals[i].classList.remove('show'); return; }
             }
@@ -3985,9 +4078,71 @@
             if (moreBtn) { state.pageLimit += PAGE_SIZE; renderMainList(); }
         });
         openRouteOrderBtn.addEventListener('click', openRouteOrderModal);
-        batchTripBtn.addEventListener('click', batchAssignCurrentTrip);
+        batchTripBtn.addEventListener('click', openBatchTripModal);
         batchTagBtn.addEventListener('click', openBatchTagModal);
+        batchDateBtn.addEventListener('click', openBatchDateModal);
         batchArchiveBtn.addEventListener('click', batchToggleArchiveSelected);
+
+        batchTripSelect.addEventListener('change', () => {
+            const isNew = batchTripSelect.value === '__NEW_TRIP__';
+            batchNewTripBox.style.display = isNew ? 'flex' : 'none';
+            if (isNew) batchNewTripInput.focus();
+        });
+        document.getElementById('cancelBatchTripBtn').addEventListener('click', () => batchTripModal.classList.remove('show'));
+        batchTripModal.addEventListener('click', e => { if (e.target === batchTripModal) batchTripModal.classList.remove('show'); });
+        document.getElementById('confirmBatchTripBtn').addEventListener('click', () => {
+            const cnt = state.selectedIds.size;
+            if (!cnt) return;
+            const mode = batchTripSelect.value;
+            let targetTrip = '';
+            if (mode === '__NEW_TRIP__') {
+                targetTrip = batchNewTripInput.value.trim().slice(0, 30);
+                if (!targetTrip) { showToast('請輸入新團名'); batchNewTripInput.focus(); return; }
+            } else if (mode === '__CLEAR_TRIP__') {
+                targetTrip = '';
+            } else {
+                targetTrip = mode;
+            }
+
+            saveAutoSnapshot('批次調整團名前');
+            const snap = snapshotForUndo();
+            state.locations.forEach(item => {
+                if (state.selectedIds.has(item.id)) item.tripName = targetTrip;
+            });
+            if (targetTrip) {
+                if (!state.trips.list.includes(targetTrip)) state.trips.list.unshift(targetTrip);
+                state.trips.current = targetTrip;
+                persistTripsData();
+            }
+            state.selectedIds.clear();
+            batchTripModal.classList.remove('show');
+            saveData({ trackChange: true });
+            refreshViews();
+            offerUndo(targetTrip ? `🧳 已將 ${cnt} 筆歸入「${targetTrip}」` : `🚫 已將 ${cnt} 筆移出團名（改為一般紀錄）`, snap);
+        });
+
+        document.getElementById('batchDateTodayBtn').addEventListener('click', () => {
+            batchDateInput.value = getTodayDateKey();
+        });
+        document.getElementById('cancelBatchDateBtn').addEventListener('click', () => batchDateModal.classList.remove('show'));
+        batchDateModal.addEventListener('click', e => { if (e.target === batchDateModal) batchDateModal.classList.remove('show'); });
+        document.getElementById('confirmBatchDateBtn').addEventListener('click', () => {
+            const cnt = state.selectedIds.size;
+            if (!cnt) return;
+            const newDate = normalizeDateKey(batchDateInput.value);
+            if (!newDate) { showToast('請選擇有效日期'); return; }
+
+            saveAutoSnapshot('批次改日期前');
+            const snap = snapshotForUndo();
+            state.locations.forEach(item => {
+                if (state.selectedIds.has(item.id)) item.planDate = newDate;
+            });
+            state.selectedIds.clear();
+            batchDateModal.classList.remove('show');
+            saveData({ trackChange: true });
+            refreshViews();
+            offerUndo(`📅 已將 ${cnt} 筆行程日期改為 ${newDate}`, snap);
+        });
         batchDelBtn.addEventListener('click', batchDeleteSelected);
         selectAllChk.addEventListener('change', toggleSelectAllFiltered);
         selectModeBtn.addEventListener('click', () => setSelectMode(!state.selectMode));
@@ -4074,6 +4229,9 @@
         document.getElementById('launchAppleRouteBtn').addEventListener('click', () => {
             const stops = buildOrderedStops();
             if (stops.length < 2) { showToast('至少需要 2 個有效地點才能規劃路線'); return; }
+            if (stops.length > 2) {
+                showToast('Apple 地圖網頁連結僅支援起點與終點，已套用第 1 站至最後 1 站');
+            }
             openExternalUrl(`https://maps.apple.com/?saddr=${encodeURIComponent(stops[0].query)}&daddr=${encodeURIComponent(stops[stops.length - 1].query)}&dirflg=d`);
         });
 
