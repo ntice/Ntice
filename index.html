@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <title>位置紀錄工作台 v3.7</title>
+    <title>位置紀錄工作台 v3.8</title>
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
     <style>
         :root {
@@ -386,7 +386,7 @@
         .select-bar .sel-all { font-size: 0.76rem; color: #e2e8f0; display: inline-flex; align-items: center; gap: 4px; cursor: pointer; white-space: nowrap; font-weight: 700; }
         .select-bar button { padding: 7px 5px; font-size: 0.73rem; }
         body.selecting { padding-bottom: calc(118px + env(safe-area-inset-bottom, 0px)); }
-        body:has(.modal-backdrop.show) { overflow: hidden; }
+        body.modal-open, body:has(.modal-backdrop.show) { overflow: hidden; }
 
         .sheet-backdrop { align-items: flex-end; padding: 0; }
         .sheet-card { background: #fff; width: 100%; max-width: 700px; border-radius: 14px 14px 0 0; padding: 14px 14px calc(14px + env(safe-area-inset-bottom, 0px)); max-height: 85vh; max-height: 85dvh; overflow-y: auto; }
@@ -3561,11 +3561,11 @@
     function extractCoordsFromText(raw) {
         let s = String(raw || '');
         try { s = decodeURIComponent(s); } catch (e) {}
-        const m1 = s.match(/(?:@|q=|query=|ll=|destination=)(?:loc:)?\s*(-?\d{1,2}\.\d+)\s*[,，]\s*(-?\d{1,3}\.\d+)/i);
+        const m1 = s.match(/(?:@|q=|query=|ll=|sll=|center=|destination=|origin=)(?:loc:)?\s*(-?\d{1,2}(?:\.\d+)?)\s*[,，]\s*(-?\d{1,3}(?:\.\d+)?)/i);
         if (m1) return { lat: parseFloat(m1[1]), lng: parseFloat(m1[2]) };
-        const m2 = s.match(/!3d(-?\d{1,2}\.\d+)!4d(-?\d{1,3}\.\d+)/);
+        const m2 = s.match(/!3d(-?\d{1,2}(?:\.\d+)?)!4d(-?\d{1,3}(?:\.\d+)?)/);
         if (m2) return { lat: parseFloat(m2[1]), lng: parseFloat(m2[2]) };
-        const m3 = s.match(/^\s*(-?\d{1,2}\.\d+)\s*[,，\s]\s*(-?\d{1,3}\.\d+)\s*$/);
+        const m3 = s.match(/^\s*(-?\d{1,2}(?:\.\d+)?)\s*[,，\s]\s*(-?\d{1,3}(?:\.\d+)?)\s*$/);
         if (m3) return { lat: parseFloat(m3[1]), lng: parseFloat(m3[2]) };
         return null;
     }
@@ -4677,6 +4677,7 @@
         nextTag = nextTag || '行程';
 
         const snap = snapshotForUndo();
+        const prevNote = item.note;
         item.note = $('editNote').value.trim() || item.note;
         item.tag = nextTag;
         item.tripName = $('editTrip').value.trim();
@@ -4706,6 +4707,9 @@
         item.archived = $('editArchivedChk').checked;
         state.quickNavSlots.forEach(s => {
             if (s && s.id === item.id) {
+                if (!s.label || s.label === String(prevNote || '').slice(0, 14)) {
+                    s.label = String(item.note || '快捷地點').slice(0, 14);
+                }
                 s.tag = item.tag;
                 s.address = item.address;
                 if (hasValidCoords(item.lat, item.lng)) {
@@ -4757,6 +4761,8 @@
         const removed = state.locations.splice(idx, 1)[0];
         state.selectedIds.delete(id);
         state.expandedIds.delete(id);
+        state.quickNavSlots.forEach(s => { if (s && s.id === id) s.id = ''; });
+        persistQuickNavSlots();
         saveData({ trackChange: true });
         refreshViews();
         offerUndo(`🗑️ 已刪除「${removed.note}」`, snap);
@@ -4767,6 +4773,8 @@
         if (!count) return;
         saveAutoSnapshot(`批次刪除 ${count} 筆前`);
         const snap = snapshotForUndo();
+        state.quickNavSlots.forEach(s => { if (s && s.id && state.selectedIds.has(s.id)) s.id = ''; });
+        persistQuickNavSlots();
         state.locations = state.locations.filter(x => !state.selectedIds.has(x.id));
         state.selectedIds.clear();
         saveData({ trackChange: true });
@@ -5344,7 +5352,7 @@
 
     activeTripChip.addEventListener('click', () => {
         state.filterTrip = 'ALL';
-        filterTripSelect.value = 'ALL';
+        if (filterTripSelect) filterTripSelect.value = 'ALL';
         state.pageLimit = PAGE_SIZE;
         syncTripSelectors();
         renderMiniCalendar();
@@ -6060,7 +6068,7 @@
         const stops = await resolveRouteStopsForNavigation(state.routeStops);
         if (stops.length < 2) { showToast('有效座標／地址的站點不足 2 站'); return; }
         routeOrderModal.classList.remove('show');
-        const fmtStop = s => (s.lat && s.lng) ? `${s.lat},${s.lng}` : encodeURIComponent(s.query);
+        const fmtStop = s => encodeURIComponent((s.lat && s.lng) ? `${s.lat},${s.lng}` : String(s.query || ''));
         const saddr = fmtStop(stops[0]);
         const daddr = stops.slice(1).map(fmtStop).join('+to:');
         openExternalUrl(`https://maps.apple.com/?saddr=${saddr}&daddr=${daddr}&dirflg=d`);
@@ -6248,6 +6256,8 @@
         state.locations = [];
         state.selectedIds.clear();
         state.expandedIds.clear();
+        state.quickNavSlots.forEach(s => { if (s) s.id = ''; });
+        persistQuickNavSlots();
         saveData({ trackChange: true });
         refreshViews();
         offerUndo('已全部清空（8 秒內可按復原）', snap);
@@ -6292,6 +6302,17 @@
     syncRecordTagUI();
     syncManualTagUI();
     refreshViews();
+
+    if (typeof MutationObserver !== 'undefined') {
+        const syncModalBodyLock = () => {
+            const anyOpen = !!document.querySelector('.modal-backdrop.show');
+            document.body.classList.toggle('modal-open', anyOpen);
+        };
+        const obs = new MutationObserver(syncModalBodyLock);
+        document.querySelectorAll('.modal-backdrop').forEach(m => {
+            obs.observe(m, { attributes: true, attributeFilter: ['class'] });
+        });
+    }
 
     if (navigator.geolocation) {
         getGeolocationWithFallback(pos => {
