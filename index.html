@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <title>位置紀錄工作台 v3.5.0</title>
+    <title>位置紀錄工作台 v3.5.1</title>
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
     <style>
         :root {
@@ -113,9 +113,9 @@
 
         /* 6格預留一鍵導航快捷區（手機 3x2 整齊排列，寬螢幕 6x1） */
         .quick-nav-card { background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%); border: 1px solid #cbd5e1; }
-        .quick-nav-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
-        @media (max-width: 540px) { .quick-nav-grid { grid-template-columns: repeat(3, 1fr); } }
-        @media (max-width: 320px) { .quick-nav-grid { grid-template-columns: repeat(2, 1fr); } }
+        .quick-nav-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
+        @media (max-width: 540px) { .quick-nav-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+        @media (max-width: 320px) { .quick-nav-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
         .quick-assign-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 10px; }
         .quick-assign-btn {
             display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
@@ -129,11 +129,12 @@
         .quick-assign-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
         .edit-inline-btn { padding: 4px 7px; font-size: 0.73rem; line-height: 1.1; background: #eff6ff; border: 1px solid #bfdbfe; color: #1d4ed8; font-weight: 700; }
         .slot-badge-pill { background: #dbeafe; color: #1e40af; border: 1px solid #93c5fd; font-weight: 800; }
-        .nav-slot-wrap { position: relative; display: flex; flex-direction: column; }
+        .nav-slot-wrap { position: relative; display: flex; flex-direction: column; min-width: 0; }
         .nav-slot-btn {
-            width: 100%; min-height: 58px; padding: 7px 6px 6px; border-radius: 10px;
-            display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
-            text-align: center; transition: transform 0.08s ease, box-shadow 0.12s ease;
+            width: 100%; height: 64px; padding: 14px 5px 5px; border-radius: 10px;
+            display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+            text-align: center; overflow: hidden; min-width: 0;
+            transition: transform 0.08s ease, box-shadow 0.12s ease;
             border: 1.5px solid #93c5fd; background: #eff6ff; color: #1e3a8a;
             box-shadow: 0 2px 5px rgba(37, 99, 235, 0.12);
         }
@@ -154,10 +155,11 @@
             background: rgba(255, 255, 255, 0.88); border: 1px solid #cbd5e1; color: #334155;
             display: inline-flex; align-items: center; justify-content: center;
         }
-        .nav-slot-icon { font-size: 1.15rem; line-height: 1.1; margin-top: 4px; }
+        .nav-slot-icon { font-size: 1.05rem; line-height: 1; flex-shrink: 0; }
         .nav-slot-label {
-            font-size: 0.76rem; font-weight: 800; max-width: 100%;
-            overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+            font-size: 0.74rem; font-weight: 800; width: 100%; line-height: 1.2;
+            display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
+            overflow: hidden; word-break: break-all;
         }
         .nav-slot-btn.is-empty .nav-slot-label { font-weight: 600; font-size: 0.72rem; }
         .slot-pick-item {
@@ -252,9 +254,19 @@
         .record-item.is-selectable { cursor: pointer; padding: 8px; border-radius: 8px; margin-bottom: 5px; border: 1px solid var(--border); }
         .record-item.is-selected { background: #eff6ff !important; border-color: #93c5fd !important; opacity: 1 !important; }
 
-        .record-row-main { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
-        .record-left-cluster { display: flex; align-items: center; gap: 6px; min-width: 0; flex: 1; }
-        .record-title { font-weight: 700; font-size: 0.92rem; color: #0f172a; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .record-row-main { display: flex; align-items: flex-start; justify-content: space-between; gap: 6px; }
+        .record-left-cluster { display: flex; align-items: flex-start; gap: 6px; min-width: 0; flex: 1; }
+        .record-left-cluster .pill,
+        .record-left-cluster .todo-circle-btn,
+        .record-left-cluster .multi-box-badge { margin-top: 1px; }
+        .record-title {
+            font-weight: 700; font-size: 0.92rem; color: #0f172a; line-height: 1.35;
+            display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
+            overflow: hidden; word-break: break-word; cursor: pointer;
+        }
+        .record-item.is-expanded .record-title {
+            display: block; -webkit-line-clamp: unset; overflow: visible;
+        }
         .pill { font-size: 0.68rem; padding: 1px 6px; border-radius: 5px; font-weight: 600; flex-shrink: 0; display: inline-flex; align-items: center; gap: 2px; }
         .pill-clickable { cursor: pointer; }
         .trip-pill { background: #ede9fe; color: #5b21b6; }
@@ -3969,7 +3981,14 @@
         const toggleScopeBtn = document.getElementById('mapToggleScopeBtn');
         const clearSelBtn = document.getElementById('mapClearSelBtn');
 
-        const selectedOrderedItems = Array.from(state.selectedIds)
+        const rawSelectedIds = Array.from(state.selectedIds);
+        const orderedSelIds = (Array.isArray(state.routeOrderedIds) && state.routeOrderedIds.length)
+            ? [
+                ...state.routeOrderedIds.filter(id => state.selectedIds.has(id)),
+                ...rawSelectedIds.filter(id => !state.routeOrderedIds.includes(id))
+              ]
+            : rawSelectedIds;
+        const selectedOrderedItems = orderedSelIds
             .map(id => state.locations.find(x => x.id === id))
             .filter(Boolean);
 
@@ -4145,7 +4164,6 @@
                         <span class="record-title">${esc(item.note)}</span>
                     </div>
                     <div class="record-actions">
-                        <button class="edit-inline-btn" type="button" data-action="assign-slot" data-id="${esc(item.id)}" title="指派至一鍵導航槽位">${assignedSlotNums.length ? `🧭#${assignedSlotNums[0]}` : '🧭槽位'}</button>
                         <button class="edit-inline-btn" type="button" data-action="edit" data-id="${esc(item.id)}" title="編輯此筆紀錄">✎ 編輯</button>
                         <a class="nav-link" href="${navHref}" target="_blank" rel="noopener noreferrer">🧭 導航</a>
                         <button class="more-btn" type="button" data-action="more" data-id="${esc(item.id)}" aria-label="更多動作">⋯</button>
