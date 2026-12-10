@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <title>位置紀錄工作台 v3.9</title>
+    <title>位置紀錄工作台 v4.0</title>
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
     <style>
         :root {
@@ -40,6 +40,14 @@
         .section-head { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 8px; flex-wrap: wrap; }
         .section-title { font-size: 0.88rem; font-weight: 800; margin: 0; color: #0f172a; }
         .active-context-tag { font-size: 0.72rem; color: #1d4ed8; background: #eff6ff; border: 1px solid #bfdbfe; padding: 2px 8px; border-radius: 999px; font-weight: 700; max-width: 58%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+
+        .mode-switch-pills { display: inline-flex; background: #e2e8f0; padding: 2px; border-radius: 7px; gap: 2px; }
+        .mode-pill-btn { padding: 3px 8px; font-size: 0.73rem; border-radius: 5px; background: transparent; color: #475569; font-weight: 700; }
+        .mode-pill-btn.active { background: #fff; color: var(--primary); box-shadow: 0 1px 2px rgba(0,0,0,0.08); }
+        .manual-extra-panel { display: none; margin-top: 6px; padding-top: 6px; border-top: 1px dashed #cbd5e1; }
+        .manual-extra-panel.show { display: block; }
+        .btn-back-select { background: #dbeafe; color: #1d4ed8; border: 1px solid #93c5fd; }
 
         /* 表單一：一鍵快速紀錄 */
         .quick-record-hero {
@@ -531,27 +539,55 @@
 
         <form id="searchAndDetailForm" class="card" autocomplete="off">
             <div class="section-head">
-                <div class="section-title">🔍 地點搜尋與詳細設定</div>
-                <button type="button" id="toggleDetailSettingsBtn" class="btn-outline btn-xs active-toggle">收合細項</button>
+                <div class="section-title">🔍 搜尋／手動補登與設定</div>
+                <div style="display:flex; gap:4px; align-items:center;">
+                    <div class="mode-switch-pills" role="group" aria-label="輸入模式">
+                        <button type="button" id="modeSearchBtn" class="mode-pill-btn active">線上搜尋</button>
+                        <button type="button" id="modeManualBtn" class="mode-pill-btn">✏️ 手動補登</button>
+                    </div>
+                    <button type="button" id="toggleDetailSettingsBtn" class="btn-outline btn-xs active-toggle">收合細項</button>
+                </div>
             </div>
 
             <div class="input-row">
                 <div class="search-box">
                     <input type="text" id="placeQueryInput" placeholder="搜尋店名、地址，或貼上座標／Google 地圖連結">
-                    <button type="button" id="clearPlaceQueryBtn" class="clear-search-btn" aria-label="清除搜尋">清除</button>
+                    <button type="button" id="clearPlaceQueryBtn" class="clear-search-btn" aria-label="清除輸入">清除</button>
                 </div>
                 <button id="placeSearchBtn" class="btn-primary" type="submit">搜尋</button>
             </div>
-            <div class="search-scope-row">
+            <div id="searchScopeBar" class="search-scope-row">
                 <select id="placeRegionSelect" aria-label="搜尋地區範圍"></select>
                 <button type="button" id="useDetectedCityBtn" class="detected-city-chip" style="display:none;" title="點此鎖定或切回目前所在縣市"></button>
             </div>
             <div id="placeSearchStatus" class="help-text">支援店名、地址、經緯度或 Google 地圖分享網址。</div>
             <div id="placeResultsBox" class="search-results"></div>
 
+            <!-- 整併後的手動補登展開面板（共用下方名稱、分類、車格、團名、日期） -->
+            <div id="manualExtraPanel" class="manual-extra-panel">
+                <div class="sub-label">
+                    <span>✏️ 手動補登座標或地址（共用下方名稱、分類、團名與日期）</span>
+                    <div style="display:flex; gap:4px;">
+                        <button id="fillCurrentLocBtn" class="btn-outline btn-xs" type="button">🎯 帶入現況</button>
+                        <button id="resetManualFormBtn" class="btn-outline btn-xs" type="button">清空</button>
+                    </div>
+                </div>
+                <div class="input-row">
+                    <input type="text" id="manualAddress" placeholder="完整地址（選填，可只填地址或只填座標）">
+                </div>
+                <div class="grid-2">
+                    <input type="text" id="manualLat" placeholder="緯度（例：24.687000）">
+                    <input type="text" id="manualLng" placeholder="經度（例：120.876000）">
+                </div>
+                <div class="input-row" style="margin-bottom:4px;">
+                    <button id="addManualBtn" class="btn-success" style="width:100%; font-weight:700;" type="button">➕ 直接儲存補登紀錄</button>
+                </div>
+                <div id="manualStatus" class="help-text">可填座標或地址任一項；上方輸入框貼連結點「解析」可自動帶入。</div>
+            </div>
+
             <div id="detailSettingsBody" class="detail-sub-box">
                 <div class="sub-label">
-                    <span>📌 預設分類與自訂名稱（套用於下方定位及搜尋存入）</span>
+                    <span>📌 名稱、分類與車格（套用於搜尋存入、手動補登及下方定位）</span>
                 </div>
                 <div class="input-row">
                     <input type="text" id="noteInput" placeholder="自訂名稱或備註（不填自動帶路名／地標）">
@@ -689,7 +725,8 @@
                 <div style="display:flex; gap:4px; flex-wrap:wrap;">
                     <button id="mapLocateMeBtn" class="btn-outline btn-xs" type="button">📍 我的位置</button>
                     <button id="mapToggleScopeBtn" class="btn-outline btn-xs" type="button" style="display:none;">切換全部篩選</button>
-                    <button id="mapClearSelBtn" class="btn-outline btn-xs" type="button" style="display:none;">清除所選</button>
+                    <button id="mapClearSelBtn" class="btn-outline btn-xs" type="button" style="display:none;">清除勾選</button>
+                    <button id="jumpBackToSelectListBtn" class="btn-back-select btn-xs" type="button" style="display:none;">☑️ 回多選</button>
                     <button id="jumpBackToListFromMapBtn" class="btn-outline btn-xs" type="button">📋 回列表</button>
                 </div>
             </div>
@@ -847,42 +884,12 @@
         </div>
 
         <div class="card" style="margin-bottom:8px; padding:9px 10px;">
-            <div class="section-head">
-                <div class="section-title">➕ 手動補登地點</div>
-                <div style="display:flex; gap:4px;">
-                    <button id="fillCurrentLocBtn" class="btn-outline btn-xs" type="button">🎯 帶入現況</button>
-                    <button id="resetManualFormBtn" class="btn-outline btn-xs" type="button">清空</button>
-                </div>
+            <div class="section-head" style="margin-bottom:4px;">
+                <div class="section-title">✏️ 手動補登地點</div>
+                <button id="jumpToManualModeBtn" class="btn-primary btn-xs" type="button">前往補登 →</button>
             </div>
-            <div class="input-row">
-                <input type="text" id="parseInput" placeholder="貼上座標或 Google 地圖連結">
-                <button id="parseBtn" class="btn-outline" type="button">解析</button>
-            </div>
-            <div class="grid-2">
-                <input type="text" id="manualNote" placeholder="地點名稱／備註">
-                <select id="manualTag" aria-label="補登分類"></select>
-            </div>
-            <div id="manualCustomTagBox" class="input-row" style="display:none;">
-                <input type="text" id="manualCustomTagInput" placeholder="輸入新分類名稱" maxlength="16">
-                <button id="confirmManualCustomTagBtn" class="btn-primary btn-xs" type="button">加入</button>
-            </div>
-            <div class="grid-2">
-                <input type="text" id="manualTrip" list="tripSuggestions" placeholder="團名／行程（選填）">
-                <input type="date" id="manualDate" aria-label="補登行程日期">
-                <datalist id="tripSuggestions"></datalist>
-            </div>
-            <div class="input-row">
-                <input type="text" id="manualAddress" placeholder="地址（選填）">
-            </div>
-            <div class="grid-3">
-                <input type="text" id="manualLat" placeholder="緯度">
-                <input type="text" id="manualLng" placeholder="經度">
-                <input type="text" id="manualSlot" placeholder="車格（選填）">
-            </div>
-            <div class="input-row" style="margin-bottom:0;">
-                <button id="addManualBtn" class="btn-primary" style="width:100%;" type="button">➕ 新增補登紀錄</button>
-            </div>
-            <div id="manualStatus" class="help-text">可填座標或地址任一項。</div>
+            <div class="help-text" style="margin-top:0;">已與「① 紀錄」頁的搜尋框整併，可直接輸入地址、座標或貼地圖連結補登。</div>
+            <datalist id="tripSuggestions"></datalist>
         </div>
 
         <div class="card" style="margin-bottom:8px; padding:9px 10px;">
@@ -1314,6 +1321,8 @@
         editingId: null,
         lastQuickParkingId: null,
         selectMode: false,
+        returnToSelectMode: false,
+        manualMode: false,
         actionSheetId: null,
         hotelPickerItems: [],
         currentFilteredIds: [],
@@ -1358,13 +1367,9 @@
     const batchDateModal = $('batchDateModal');
     const batchDateInput = $('batchDateInput');
     const planDateInput = $('planDateInput');
-    const manualDateInput = $('manualDate');
     const tagInput = $('tagInput');
     const customTagBox = $('customTagBox');
     const customTagInput = $('customTagInput');
-    const manualTagSelect = $('manualTag');
-    const manualCustomTagBox = $('manualCustomTagBox');
-    const manualCustomTagInput = $('manualCustomTagInput');
     const editTagSelect = $('editTag');
     const editCustomTagBox = $('editCustomTagBox');
     const editCustomTagInput = $('editCustomTagInput');
@@ -1864,16 +1869,31 @@
         return $('page-map').classList.contains('active');
     }
 
-    function switchMainPage(pageId) {
-        if (pageId !== 'page-list' && state.selectMode) {
+    function switchMainPage(pageId, opts) {
+        const forceKeepSelect = !!(opts && opts.keepSelectMode);
+        if (pageId === 'page-list') {
+            if (forceKeepSelect || state.returnToSelectMode) {
+                state.selectMode = true;
+                state.returnToSelectMode = false;
+            }
+        } else if (pageId === 'page-map') {
+            if (state.selectMode) {
+                state.returnToSelectMode = true;
+                state.selectMode = false;
+            }
+        } else {
             state.selectMode = false;
-            selectModeHint.classList.remove('show');
+            state.returnToSelectMode = false;
         }
+
+        const onListWithSelect = pageId === 'page-list' && state.selectMode;
         document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.getAttribute('data-page') === pageId));
         document.querySelectorAll('.page').forEach(p => p.classList.toggle('active', p.id === pageId));
-        selectBar.classList.toggle('show', pageId === 'page-list' && state.selectMode);
-        selectModeBtn.classList.toggle('active-toggle', state.selectMode);
-        document.body.classList.toggle('selecting', pageId === 'page-list' && state.selectMode);
+        selectBar.classList.toggle('show', onListWithSelect);
+        selectModeHint.classList.toggle('show', onListWithSelect);
+        selectModeBtn.textContent = onListWithSelect ? '✕ 結束' : '☑️ 多選';
+        selectModeBtn.classList.toggle('active-toggle', onListWithSelect);
+        document.body.classList.toggle('selecting', onListWithSelect);
         refreshViews();
         if (pageId === 'page-map') {
             state.mapForceAllMode = false;
@@ -2492,11 +2512,7 @@
         if (val === '__CUSTOM__') customTagInput.focus();
     }
 
-    function syncManualTagUI() {
-        const isCustom = manualTagSelect.value === '__CUSTOM__';
-        manualCustomTagBox.style.display = isCustom ? 'flex' : 'none';
-        if (isCustom) manualCustomTagInput.focus();
-    }
+    function syncManualTagUI() {}
 
     function syncEditTagUI() {
         const isCustom = editTagSelect.value === '__CUSTOM__';
@@ -2524,10 +2540,7 @@
         if (allTags.includes(prevRecordVal) || prevRecordVal === '__CUSTOM__') tagInput.value = prevRecordVal;
         else tagInput.value = '行程';
 
-        const prevManualVal = preferredTag || manualTagSelect.value;
-        manualTagSelect.innerHTML = buildTagOptionsHtml(allTags, true);
-        if (allTags.includes(prevManualVal) || prevManualVal === '__CUSTOM__') manualTagSelect.value = prevManualVal;
-        else manualTagSelect.value = '行程';
+
 
         const prevEditVal = preferredTag || editTagSelect.value;
         editTagSelect.innerHTML = buildTagOptionsHtml(allTags, true);
@@ -2847,9 +2860,10 @@
 
     function setSelectMode(on, preserveSelection) {
         state.selectMode = !!on;
+        if (!state.selectMode) state.returnToSelectMode = false;
         const onListPage = $('page-list').classList.contains('active');
         selectBar.classList.toggle('show', state.selectMode && onListPage);
-        selectModeHint.classList.toggle('show', state.selectMode);
+        selectModeHint.classList.toggle('show', state.selectMode && onListPage);
         document.body.classList.toggle('selecting', state.selectMode && onListPage);
         selectModeBtn.textContent = state.selectMode ? '✕ 結束' : '☑️ 多選';
         selectModeBtn.classList.toggle('active-toggle', state.selectMode);
@@ -3781,11 +3795,12 @@
             const geo = await reverseGeocode(lat, lng);
             if (controller && controller.signal.aborted) return;
             const customTitle = noteInput.value.trim();
+            const curSelTag = tagInput.value === '__CUSTOM__' ? '行程' : (tagInput.value || '行程');
             const distMeters = state.currentRefCoords
                 ? calcDistanceMeters(state.currentRefCoords.lat, state.currentRefCoords.lng, coords.lat, coords.lng)
                 : null;
             state.lastSearchCandidates = [{
-                name: customTitle || buildSmartDefaultName(geo, '行程'),
+                name: customTitle || buildSmartDefaultName(geo, curSelTag),
                 address: geo.address,
                 matchedHint: '',
                 distText: distMeters !== null ? formatDist(distMeters) : '',
@@ -4096,10 +4111,38 @@
         );
     }
 
+    function setSearchOrManualMode(isManual) {
+        state.manualMode = !!isManual;
+        const modeSearchBtn = $('modeSearchBtn');
+        const modeManualBtn = $('modeManualBtn');
+        const manualExtraPanel = $('manualExtraPanel');
+        const searchScopeBar = $('searchScopeBar');
+        if (modeSearchBtn) modeSearchBtn.classList.toggle('active', !state.manualMode);
+        if (modeManualBtn) modeManualBtn.classList.toggle('active', state.manualMode);
+        if (manualExtraPanel) manualExtraPanel.classList.toggle('show', state.manualMode);
+        if (searchScopeBar) searchScopeBar.style.display = state.manualMode ? 'none' : 'flex';
+        if (state.manualMode) {
+            placeQueryInput.placeholder = '貼上座標（24.687, 120.876）或 Google 地圖連結解析';
+            placeSearchBtn.textContent = '解析';
+            placeSearchStatus.style.display = 'none';
+            placeResultsBox.classList.remove('show');
+            const detailBody = $('detailSettingsBody');
+            if (detailBody && detailBody.style.display === 'none') {
+                detailBody.style.display = 'block';
+                $('toggleDetailSettingsBtn').textContent = '收合細項';
+                $('toggleDetailSettingsBtn').classList.add('active-toggle');
+            }
+        } else {
+            placeQueryInput.placeholder = '搜尋店名、地址，或貼上座標／Google 地圖連結';
+            placeSearchBtn.textContent = '搜尋';
+            placeSearchStatus.style.display = 'block';
+        }
+    }
+
     async function parseCoordsOrUrl() {
-        const raw = $('parseInput').value.trim();
+        const raw = placeQueryInput.value.trim();
         const msgEl = $('manualStatus');
-        if (!raw) { msgEl.textContent = '請先貼上座標或 Google 地圖連結'; return; }
+        if (!raw) { msgEl.textContent = '請先在上方輸入框貼上座標或 Google 地圖連結'; placeQueryInput.focus(); return; }
         const coords = extractCoordsFromText(raw);
         if (!coords || !Number.isFinite(coords.lat) || !Number.isFinite(coords.lng) || Math.abs(coords.lat) > 90 || Math.abs(coords.lng) > 180) {
             msgEl.textContent = '❌ 無法抓出有效經緯度，請確認格式如：24.687, 120.876';
@@ -4112,23 +4155,20 @@
         msgEl.textContent = '🔍 已解析座標，正在查詢地址...';
 
         const geo = await reverseGeocode(lat, lng);
-        const manualTagVal = manualTagSelect.value === '__CUSTOM__' ? '行程' : (manualTagSelect.value || '行程');
-        if (!$('manualNote').value.trim()) {
-            $('manualNote').value = buildSmartDefaultName(geo, manualTagVal);
+        const curTagVal = tagInput.value === '__CUSTOM__' ? '行程' : (tagInput.value || '行程');
+        if (!noteInput.value.trim()) {
+            noteInput.value = buildSmartDefaultName(geo, curTagVal);
         }
         if (!$('manualAddress').value.trim()) {
             $('manualAddress').value = geo.address;
         }
-        msgEl.textContent = '✅ 已帶入座標與地址，按「新增補登紀錄」即可存檔。';
+        msgEl.textContent = '✅ 已帶入座標與地址，確認下方名稱／分類後按「直接儲存補登紀錄」。';
     }
 
     function addManualRecord() {
-        const noteEl = $('manualNote');
-        const tripEl = $('manualTrip');
         const addrEl = $('manualAddress');
         const latEl = $('manualLat');
         const lngEl = $('manualLng');
-        const slotEl = $('manualSlot');
         const msgEl = $('manualStatus');
 
         const rawLat = parseFloat(latEl.value.trim());
@@ -4138,42 +4178,51 @@
 
         if (!coordOk && !addrText) { msgEl.textContent = '❌ 請至少輸入有效「座標」或「地址」其中一項。'; return; }
 
-        let tag = manualTagSelect.value;
+        let tag = tagInput.value;
         if (tag === '__CUSTOM__') {
-            tag = addNewCustomTag(manualCustomTagInput.value, manualTagSelect);
+            tag = addNewCustomTag(customTagInput.value, tagInput);
             if (!tag) { msgEl.textContent = '⚠️ 請先輸入新分類名稱'; return; }
         }
         tag = tag || '行程';
-        const tripName = tripEl.value.trim() || state.trips.current || '';
-        const pDate = normalizeDateKey(manualDateInput.value) || getTodayDateKey();
+        const tripName = (state.trips.current || '').trim();
+        const pDate = normalizeDateKey(planDateInput.value) || getTodayDateKey();
+        const parkSlot = tag === '停車' ? $('parkSlotInput').value.trim() : '';
+        const parkMins = tag === '停車' ? (parseInt($('parkMinsInput').value, 10) || 60) : 0;
+        const finalTitle = noteInput.value.trim() || buildSmartDefaultName({ address: addrText }, tag);
 
         prependRecord({
-            note: noteEl.value.trim() || buildSmartDefaultName({ address: addrText }, tag),
+            note: finalTitle,
             tag,
             tripName,
             planDate: pDate,
             done: false,
             pinned: false,
             archived: false,
-            parkSlot: slotEl.value.trim(),
+            parkSlot,
             parkStartMs: tag === '停車' ? Date.now() : 0,
-            parkMins: tag === '停車' ? 60 : 0,
+            parkMins,
             address: addrText || '（手動補登）',
             lat: coordOk ? rawLat.toFixed(6) : '0.000000',
             lng: coordOk ? rawLng.toFixed(6) : '0.000000',
             accuracy: 0,
             timestamp: nowTimeStr()
-        }, { trackChange: true, keepOldParking: true });
+        }, { trackChange: true, keepOldParking: keepOldParkingChk.checked });
 
         refreshViews();
-        ['parseInput', 'manualNote', 'manualTrip', 'manualAddress', 'manualLat', 'manualLng', 'manualSlot', 'manualCustomTagInput'].forEach(id => {
+        ['manualAddress', 'manualLat', 'manualLng'].forEach(id => {
             const el = $(id);
             if (el) el.value = '';
         });
-        manualDateInput.value = getTodayDateKey();
-        manualTagSelect.value = tag;
-        syncManualTagUI();
-        msgEl.textContent = `✅ 已新增補登紀錄（分類「${tag}」，日期 ${pDate}），可切到「列表」查看。`;
+        placeQueryInput.value = '';
+        clearPlaceQueryBtn.classList.remove('show');
+        noteInput.value = '';
+        customTagInput.value = '';
+        $('parkSlotInput').value = '';
+        $('parkMinsInput').value = '';
+        tagInput.value = tag;
+        syncRecordTagUI();
+        msgEl.textContent = `✅ 已新增補登「${finalTitle}」（分類「${tag}」，日期 ${pDate}）。`;
+        showToast(`✅ 已補登「${finalTitle}」`);
     }
 
     function scanDuplicateLocations() {
@@ -4387,10 +4436,17 @@
                     }
                 }
                 if (clearSelBtn) clearSelBtn.style.display = 'inline-block';
+                const backSelBtn = $('jumpBackToSelectListBtn');
+                if (backSelBtn) {
+                    backSelBtn.style.display = 'inline-block';
+                    backSelBtn.textContent = `☑️ 回多選(${selectedList.length})`;
+                }
             } else {
                 selBanner.style.display = 'none';
                 if (toggleScopeBtn) toggleScopeBtn.style.display = 'none';
                 if (clearSelBtn) clearSelBtn.style.display = 'none';
+                const backSelBtn = $('jumpBackToSelectListBtn');
+                if (backSelBtn) backSelBtn.style.display = 'none';
             }
         }
 
@@ -4453,18 +4509,14 @@
 
         if (token !== mapToken) return;
 
-        if (useSelectionScope && bounds.length >= 2) {
-            const routeLineCoords = state.mapShowUserLoc && state.currentRefCoords
-                ? bounds.slice(1)
-                : bounds;
-            if (routeLineCoords.length >= 2) {
-                L.polyline(routeLineCoords, {
-                    color: '#2563eb',
-                    weight: 3,
-                    opacity: 0.72,
-                    dashArray: '6, 6'
-                }).addTo(mapLayerGroup);
-            }
+        const pointCoords = (state.mapShowUserLoc && state.currentRefCoords) ? bounds.slice(1) : bounds;
+        if (useSelectionScope && pointCoords.length >= 2) {
+            L.polyline(pointCoords, {
+                color: '#2563eb',
+                weight: 3,
+                opacity: 0.72,
+                dashArray: '6, 6'
+            }).addTo(mapLayerGroup);
         }
 
         if (bounds.length === 1) {
@@ -4473,7 +4525,7 @@
             leafletMap.fitBounds(bounds, { padding: [34, 34], maxZoom: 16 });
         }
 
-        const totalShown = bounds.length - (state.mapShowUserLoc && state.currentRefCoords ? 1 : 0);
+        const totalShown = pointCoords.length;
         helpEl.textContent = useSelectionScope
             ? `已於地圖標出所選 ${totalShown} 個地點（依勾選順序編號）。${missingCount ? `另有 ${missingCount} 筆無座標略過。` : ''}`
             : `已於地圖標出 ${totalShown} 個地點。${missingCount ? `另有 ${missingCount} 筆無座標略過。` : ''}`;
@@ -4858,6 +4910,9 @@
         persistQuickNavSlots();
         state.locations = state.locations.filter(x => !state.selectedIds.has(x.id));
         state.selectedIds.clear();
+        if (!state.locations.length && state.selectMode) {
+            setSelectMode(false, false);
+        }
         saveData({ trackChange: true });
         refreshViews({ dropEmptyCurrent: deletedHadTrip });
         offerUndo(`🗑️ 已刪除 ${count} 筆`, snap);
@@ -5124,7 +5179,7 @@
     });
 
     $('jumpToAllListBtn').addEventListener('click', () => switchMainPage('page-list'));
-    $('jumpBackToListFromMapBtn').addEventListener('click', () => switchMainPage('page-list'));
+    $('jumpBackToListFromMapBtn').addEventListener('click', () => { state.returnToSelectMode = false; switchMainPage('page-list'); });
 
     $('mapLocateMeBtn').addEventListener('click', () => {
         ensureCurrentCoords(coords => {
@@ -5143,9 +5198,14 @@
     $('mapClearSelBtn').addEventListener('click', () => {
         state.selectedIds.clear();
         state.mapForceAllMode = false;
+        state.returnToSelectMode = false;
         refreshViews();
         updateMapMarkers();
         showToast('已清除所選地點鎖定');
+    });
+
+    $('jumpBackToSelectListBtn').addEventListener('click', () => {
+        switchMainPage('page-list', { keepSelectMode: true });
     });
 
     $('mapLaunchSelectedRouteBtn').addEventListener('click', async () => {
@@ -5608,16 +5668,29 @@
 
     // 工具視窗
     $('openToolsBtn').addEventListener('click', () => {
-        manualDateInput.value = planDateInput.value || getTodayDateKey();
         syncAllTagSelects();
         updateBackupUI();
         updateSnapshotUI();
         toolsModal.classList.add('show');
     });
+
+    $('jumpToManualModeBtn').addEventListener('click', () => {
+        toolsModal.classList.remove('show');
+        switchMainPage('page-record');
+        setSearchOrManualMode(true);
+        setTimeout(() => placeQueryInput.focus(), 60);
+    });
     $('closeToolsModalBtn').addEventListener('click', () => toolsModal.classList.remove('show'));
     toolsModal.addEventListener('click', e => { if (e.target === toolsModal) toolsModal.classList.remove('show'); });
 
-    $('searchAndDetailForm').addEventListener('submit', e => { e.preventDefault(); searchPlaceCandidates(); });
+    $('modeSearchBtn').addEventListener('click', () => setSearchOrManualMode(false));
+    $('modeManualBtn').addEventListener('click', () => setSearchOrManualMode(true));
+
+    $('searchAndDetailForm').addEventListener('submit', e => {
+        e.preventDefault();
+        if (state.manualMode) parseCoordsOrUrl();
+        else searchPlaceCandidates();
+    });
     placeQueryInput.addEventListener('compositionstart', () => { isComposingPlaceQuery = true; });
     placeQueryInput.addEventListener('compositionend', () => {
         isComposingPlaceQuery = false;
@@ -5697,6 +5770,9 @@
 
         refreshViews();
         noteInput.value = '';
+        customTagInput.value = '';
+        $('parkSlotInput').value = '';
+        $('parkMinsInput').value = '';
         placeQueryInput.value = '';
         clearPlaceQueryBtn.classList.remove('show');
         placeResultsBox.innerHTML = '';
@@ -5718,18 +5794,7 @@
         }
     });
 
-    manualTagSelect.addEventListener('change', syncManualTagUI);
-    $('confirmManualCustomTagBtn').addEventListener('click', () => {
-        const added = addNewCustomTag(manualCustomTagInput.value, manualTagSelect);
-        if (added) manualCustomTagInput.value = '';
-    });
-    manualCustomTagInput.addEventListener('keydown', e => {
-        if (e.key === 'Enter') {
-            e.preventDefault();
-            const added = addNewCustomTag(manualCustomTagInput.value, manualTagSelect);
-            if (added) manualCustomTagInput.value = '';
-        }
-    });
+
 
     editTagSelect.addEventListener('change', syncEditTagUI);
     $('confirmEditCustomTagBtn').addEventListener('click', () => {
@@ -5787,9 +5852,9 @@
             $('manualLat').value = lat;
             $('manualLng').value = lng;
             const geo = await reverseGeocode(lat, lng);
-            if (!$('manualNote').value.trim()) {
-                const mTag = manualTagSelect.value === '__CUSTOM__' ? '行程' : (manualTagSelect.value || '行程');
-                $('manualNote').value = buildSmartDefaultName(geo, mTag);
+            if (!noteInput.value.trim()) {
+                const mTag = tagInput.value === '__CUSTOM__' ? '行程' : (tagInput.value || '行程');
+                noteInput.value = buildSmartDefaultName(geo, mTag);
             }
             if (!$('manualAddress').value.trim()) $('manualAddress').value = geo.address;
             $('manualStatus').textContent = '✅ 已帶入目前位置座標與地址。';
@@ -5797,17 +5862,17 @@
     });
 
     $('resetManualFormBtn').addEventListener('click', () => {
-        ['parseInput', 'manualNote', 'manualTrip', 'manualAddress', 'manualLat', 'manualLng', 'manualSlot', 'manualCustomTagInput'].forEach(id => {
+        ['manualAddress', 'manualLat', 'manualLng'].forEach(id => {
             const el = $(id);
             if (el) el.value = '';
         });
-        manualDateInput.value = getTodayDateKey();
-        manualTagSelect.value = '行程';
-        syncManualTagUI();
+        placeQueryInput.value = '';
+        clearPlaceQueryBtn.classList.remove('show');
+        noteInput.value = '';
+        $('parkSlotInput').value = '';
+        $('parkMinsInput').value = '';
         $('manualStatus').textContent = '已清空補登欄位。';
     });
-
-    $('parseBtn').addEventListener('click', parseCoordsOrUrl);
     $('addManualBtn').addEventListener('click', addManualRecord);
     $('scanDupBtn').addEventListener('click', scanDuplicateLocations);
 
@@ -6005,6 +6070,7 @@
         viewSelectedOnMapBtn.addEventListener('click', () => {
             if (!state.selectedIds.size) { showToast('請先勾選至少 1 個地點'); return; }
             state.mapForceAllMode = false;
+            state.returnToSelectMode = true;
             switchMainPage('page-map');
         });
     }
@@ -6414,7 +6480,6 @@
     settings = loadSettings();
     const todayStr = getTodayDateKey();
     planDateInput.value = todayStr;
-    manualDateInput.value = todayStr;
     loadData();
     initPlaceRegionControls();
     syncRecordTagUI();
