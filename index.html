@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <title>位置紀錄工作台 v4.0</title>
+    <title>位置紀錄工作台 v4.1</title>
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
     <style>
         :root {
@@ -128,12 +128,15 @@
         .quick-assign-btn {
             display: flex; flex-direction: column; align-items: stretch; justify-content: space-between; gap: 3px;
             width: 100%; min-width: 0; height: 74px; padding: 6px 8px; border-radius: 10px;
-            border: 1.5px solid #cbd5e1; background: #f8fafc; overflow: hidden;
-            color: #1e293b; font-size: 0.78rem; font-weight: 700; text-align: left;
+            border: 1.5px dashed #cbd5e1; background: #f8fafc; overflow: hidden;
+            color: #64748b; font-size: 0.78rem; font-weight: 700; text-align: left;
             transition: transform 0.08s ease, border-color 0.12s ease, background 0.12s ease;
         }
-        .quick-assign-btn.is-occupied { background: #eff6ff; border-color: #93c5fd; color: #1e3a8a; }
-        .quick-assign-btn.is-current-item { background: #dcfce7; border-color: #22c55e; color: #14532d; }
+        .quick-assign-btn.is-empty-slot:hover { border-color: var(--primary); background: #f0f9ff; color: #1d4ed8; }
+        .quick-assign-btn.is-occupied { border-style: solid; background: #eff6ff; border-color: #93c5fd; color: #1e3a8a; }
+        .quick-assign-btn.is-current-item { border-style: solid; background: #dcfce7; border-color: #22c55e; color: #14532d; }
+        .quick-assign-btn.is-empty-slot .quick-assign-name { font-weight: 600; color: #94a3b8; }
+        .quick-assign-btn.is-empty-slot:hover .quick-assign-name { color: #2563eb; }
         .quick-assign-btn:active { transform: scale(0.97); }
         .quick-assign-top {
             display: flex; align-items: center; justify-content: space-between; gap: 4px;
@@ -2123,14 +2126,15 @@
                     </button>
                 `;
             }
+            cls.push('is-empty-slot');
             return `
                 <button type="button" class="${cls.join(' ')}" data-direct-slot-idx="${idx}">
                     <div class="quick-assign-top">
-                        <span class="quick-assign-num">${esc(badgeText)}</span>
+                        <span class="quick-assign-num">槽位 ${idx + 1} · 空</span>
                         <span class="quick-assign-tag-icon">➕</span>
                     </div>
-                    <span class="quick-assign-name">${esc(previewName)}</span>
-                    <span class="quick-assign-sub">空槽位 · 指派至此</span>
+                    <span class="quick-assign-name">（尚未指派）</span>
+                    <span class="quick-assign-sub">點擊填入「${esc(previewName)}」</span>
                 </button>
             `;
         }).join('');
@@ -2231,10 +2235,14 @@
                 }
             }
         } else {
+            const existingSlotIds = new Set(
+                state.quickNavSlots.map(s => resolveQuickNavSlotItem(s)).filter(Boolean).map(s => s.id).filter(Boolean)
+            );
+            const dedupValidItems = validItems.filter(it => !existingSlotIds.has(it.id));
             let itemIdx = 0;
-            for (let i = 0; i < QUICK_NAV_SLOT_COUNT && itemIdx < validItems.length; i++) {
+            for (let i = 0; i < QUICK_NAV_SLOT_COUNT && itemIdx < dedupValidItems.length; i++) {
                 if (!resolveQuickNavSlotItem(state.quickNavSlots[i])) {
-                    state.quickNavSlots[i] = makeSlotObj(validItems[itemIdx]);
+                    state.quickNavSlots[i] = makeSlotObj(dedupValidItems[itemIdx]);
                     itemIdx++;
                     importedCount++;
                 }
@@ -2795,6 +2803,9 @@
     function refreshViews(opts) {
         pruneUnusedTrips(opts);
         cleanInvalidQuickNavSlots();
+        const validLocIds = new Set(state.locations.map(x => x.id));
+        Array.from(state.selectedIds).forEach(id => { if (!validLocIds.has(id)) state.selectedIds.delete(id); });
+        Array.from(state.expandedIds).forEach(id => { if (!validLocIds.has(id)) state.expandedIds.delete(id); });
         syncHomeOfficeNavButtons();
         const activeCount = state.locations.filter(x => !x.archived).length;
         const archCount = state.locations.length - activeCount;
@@ -3047,6 +3058,16 @@
                 if (c && Number.isFinite(c.lat) && Number.isFinite(c.lng)) {
                     const lat = c.lat.toFixed(6);
                     const lng = c.lng.toFixed(6);
+                    st.lat = lat;
+                    st.lng = lng;
+                    if (st.refId) {
+                        const rec = state.locations.find(x => x.id === st.refId);
+                        if (rec && !hasValidCoords(rec.lat, rec.lng)) {
+                            rec.lat = lat;
+                            rec.lng = lng;
+                            saveData({ trackChange: false });
+                        }
+                    }
                     resolved.push({ lat, lng, query: `${lat},${lng}`, label: st.note });
                 } else {
                     resolved.push({ lat: null, lng: null, query: cleanAddr, label: st.note });
@@ -3906,7 +3927,9 @@
             const { items: rankedItems, strictMatched } = filterAndRankPlaceCandidates(rawItems, targetFilterCity, state.currentRefCoords);
             if (targetFilterCity && !strictMatched) expandedToAllTw = true;
 
-            const strippedMatched = matchedVariant.replace(new RegExp(`^${activeCity}\\s*`), '').trim();
+            const strippedMatched = activeCity && matchedVariant.startsWith(activeCity)
+                ? matchedVariant.slice(activeCity.length).trim()
+                : matchedVariant.trim();
             const usedSlim = strippedMatched !== rawQ;
 
             state.lastSearchCandidates = rankedItems.map(m => {
@@ -6169,6 +6192,19 @@
         offerUndo(`🏷️ 已將 ${count} 筆分類改為「${nextTag}」`, snap);
     });
 
+    function syncSelectionOrderFromRouteStops() {
+        if (!state.selectMode && state.selectedIds.size === 0) return;
+        const orderedRecIds = [];
+        state.routeStops.forEach(st => {
+            if (st && st.refId && state.locations.some(x => x.id === st.refId) && !orderedRecIds.includes(st.refId)) {
+                orderedRecIds.push(st.refId);
+            }
+        });
+        state.selectedIds = new Set(orderedRecIds);
+        renderMainList();
+        updateSelectionButtons();
+    }
+
     // 路線順序與站點增減視窗事件
     $('routeOrderList').addEventListener('click', e => {
         const delBtn = e.target.closest('button[data-rdel]');
@@ -6177,6 +6213,7 @@
             if (idx >= 0 && idx < state.routeStops.length) {
                 const removed = state.routeStops.splice(idx, 1)[0];
                 renderRouteOrderList();
+                syncSelectionOrderFromRouteStops();
                 if (removed) showToast(`已從本次路線移除「${removed.note}」`);
             }
             return;
@@ -6191,6 +6228,7 @@
         state.routeStops[idx] = state.routeStops[swapIdx];
         state.routeStops[swapIdx] = tmp;
         renderRouteOrderList();
+        syncSelectionOrderFromRouteStops();
     });
 
     $('routeAddStopBtn').addEventListener('click', () => {
@@ -6207,6 +6245,7 @@
         if (newStop) {
             state.routeStops.push(newStop);
             renderRouteOrderList();
+            syncSelectionOrderFromRouteStops();
             showToast(`➕ 已加入「${newStop.note}」至路線末站`);
         }
     });
@@ -6242,6 +6281,7 @@
                 ? [{ uid: 'cur_loc', kind: 'cur', refId: '', slotIdx: -1, note: '目前位置（起點）', address: '', lat: '', lng: '' }, ...others]
                 : others;
             renderRouteOrderList();
+            syncSelectionOrderFromRouteStops();
             showToast('📏 已依離你由近到遠排序');
         });
     });
