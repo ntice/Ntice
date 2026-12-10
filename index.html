@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <title>位置紀錄工作台 v4.1</title>
+    <title>位置紀錄工作台 v4.2</title>
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
     <style>
         :root {
@@ -1236,9 +1236,17 @@
             return Object.prototype.hasOwnProperty.call(memoryStore, key) ? memoryStore[key] : fallback;
         }
     }
+    let storageWarned = false;
     function safeSetStorage(key, val) {
         memoryStore[key] = String(val);
-        try { window.localStorage.setItem(key, String(val)); } catch (e) {}
+        try {
+            window.localStorage.setItem(key, String(val));
+        } catch (e) {
+            if (!storageWarned && typeof showToast === 'function') {
+                storageWarned = true;
+                showToast('⚠️ 瀏覽器儲存空間已滿，請立即下載備份檔以免資料遺失', null, null, 5000);
+            }
+        }
     }
 
     function openExternalUrl(url) {
@@ -1320,6 +1328,7 @@
         mapForceAllMode: false,
         mapShowUserLoc: false,
         routeStops: [], // { uid, kind: 'cur'|'rec'|'slot', refId, slotIdx, note, address, lat, lng }
+        routeSourceMode: '',
         routeContextTitle: '',
         editingId: null,
         lastQuickParkingId: null,
@@ -1806,7 +1815,7 @@
         const active = state.locations.filter(x => !x.archived);
         const isHotelTag = x => {
             const t = normalizeLegacyTag(x && x.tag).toLowerCase();
-            return t === '住宿' || t === '飯店' || t.includes('住宿') || t.includes('飯店') || t.includes('旅館') || t.includes('民宿');
+            return t === '住宿' || t.includes('住宿') || t.includes('飯店') || t.includes('旅館') || t.includes('民宿');
         };
         const isHotelKeyword = x => /(飯店|旅館|民宿|酒店|住宿|旅社|行館|會館|渡假村|resort|hotel|inn|hostel|motel|b&b)/i.test(`${x.note || ''} ${x.address || ''}`);
 
@@ -2861,7 +2870,10 @@
 
     function toggleSelectAllFiltered() {
         if (selectAllChk.checked) {
-            state.currentFilteredIds.forEach(id => state.selectedIds.add(id));
+            // 保留已勾選的既有順序，僅將尚未勾選的項目依序附加在後方
+            state.currentFilteredIds.forEach(id => {
+                if (!state.selectedIds.has(id)) state.selectedIds.add(id);
+            });
         } else {
             state.selectedIds.clear();
         }
@@ -2916,13 +2928,14 @@
         };
     }
 
-    function openRouteOrderModalWithStops(stopsList, titleText) {
+    function openRouteOrderModalWithStops(stopsList, titleText, sourceMode) {
         const cleanStops = (stopsList || []).filter(Boolean);
         if (!cleanStops.length) {
             showToast('⚠️ 尚無可規劃路線的地點');
             return;
         }
         state.routeStops = cleanStops;
+        state.routeSourceMode = sourceMode || '';
         state.routeContextTitle = titleText || '↕️ 調整路線與增減地點';
         $('routeOrderModalTitle').textContent = state.routeContextTitle;
         renderRouteOrderList();
@@ -2934,7 +2947,7 @@
             .map(id => buildRouteStopFromRecord(state.locations.find(x => x.id === id)))
             .filter(Boolean);
         if (chosen.length < 2) { showToast('請先勾選至少 2 個地點'); return; }
-        openRouteOrderModalWithStops(chosen, '↕️ 調整路線與增減地點');
+        openRouteOrderModalWithStops(chosen, '↕️ 調整路線與增減地點', 'select');
     }
 
     function openSlotsRouteModal() {
@@ -2947,7 +2960,7 @@
             showToast('⚠️ 至少需要設定 2 個導航槽位才能規劃依序路線');
             return;
         }
-        openRouteOrderModalWithStops(slotStops, '🧭 槽位依序路線（導航前增減／調整）');
+        openRouteOrderModalWithStops(slotStops, '🧭 槽位依序路線（導航前增減／調整）', 'slots');
     }
 
     function syncRouteAddStopSelect() {
@@ -3053,6 +3066,7 @@
                 let c = geoCache.get(cacheKey);
                 if (!c) {
                     showToast(`🔍 正在解析「${st.note}」座標...`);
+                    await sleep(320);
                     c = await geocodeAddressCached({ id: st.refId || st.uid, address: cleanAddr });
                 }
                 if (c && Number.isFinite(c.lat) && Number.isFinite(c.lng)) {
@@ -4483,6 +4497,7 @@
         }
 
         const bounds = [];
+        const markerCoords = [];
         let missingCount = 0;
 
         if (state.mapShowUserLoc && state.currentRefCoords) {
@@ -4507,6 +4522,7 @@
             let valid = hasValidCoords(item.lat, item.lng);
             if (!valid && item.address && !item.address.startsWith('（')) {
                 helpEl.textContent = `正在定位「${item.note}」...`;
+                await sleep(320);
                 const cached = await geocodeAddressCached(item);
                 if (token !== mapToken) return;
                 if (cached) { lat = cached.lat; lng = cached.lng; valid = true; }
@@ -4514,6 +4530,7 @@
             if (!valid) { missingCount++; continue; }
 
             bounds.push([lat, lng]);
+            markerCoords.push([lat, lng]);
             const st = getTagStyle(item.tag);
             const pinHtml = useSelectionScope
                 ? `<div class="num-pin">${i + 1}</div>`
@@ -4532,9 +4549,8 @@
 
         if (token !== mapToken) return;
 
-        const pointCoords = (state.mapShowUserLoc && state.currentRefCoords) ? bounds.slice(1) : bounds;
-        if (useSelectionScope && pointCoords.length >= 2) {
-            L.polyline(pointCoords, {
+        if (useSelectionScope && markerCoords.length >= 2) {
+            L.polyline(markerCoords, {
                 color: '#2563eb',
                 weight: 3,
                 opacity: 0.72,
@@ -4548,7 +4564,7 @@
             leafletMap.fitBounds(bounds, { padding: [34, 34], maxZoom: 16 });
         }
 
-        const totalShown = pointCoords.length;
+        const totalShown = markerCoords.length;
         helpEl.textContent = useSelectionScope
             ? `已於地圖標出所選 ${totalShown} 個地點（依勾選順序編號）。${missingCount ? `另有 ${missingCount} 筆無座標略過。` : ''}`
             : `已於地圖標出 ${totalShown} 個地點。${missingCount ? `另有 ${missingCount} 筆無座標略過。` : ''}`;
@@ -6193,16 +6209,58 @@
     });
 
     function syncSelectionOrderFromRouteStops() {
-        if (!state.selectMode && state.selectedIds.size === 0) return;
         const orderedRecIds = [];
         state.routeStops.forEach(st => {
             if (st && st.refId && state.locations.some(x => x.id === st.refId) && !orderedRecIds.includes(st.refId)) {
                 orderedRecIds.push(st.refId);
             }
         });
-        state.selectedIds = new Set(orderedRecIds);
-        renderMainList();
-        updateSelectionButtons();
+
+        // 若由「多選列表」開啟路線調整，或目前已有勾選項目，則強制同步回寫勾選順序並保持多選狀態可見
+        if (state.routeSourceMode === 'select' || state.selectMode || state.selectedIds.size > 0) {
+            state.selectedIds = new Set(orderedRecIds);
+            if (orderedRecIds.length > 0 && $('page-list').classList.contains('active') && !state.selectMode) {
+                setSelectMode(true, true);
+                return;
+            }
+            renderMainList();
+            updateSelectionButtons();
+        }
+
+        // 若由「6 格快捷導航槽位」開啟路線調整，同步更新槽位排列順序
+        if (state.routeSourceMode === 'slots') {
+            const nextSlots = Array(QUICK_NAV_SLOT_COUNT).fill(null);
+            let slotCursor = 0;
+            state.routeStops.forEach(st => {
+                if (!st || st.kind === 'cur' || slotCursor >= QUICK_NAV_SLOT_COUNT) return;
+                if (st.kind === 'slot' && st.slotIdx >= 0 && state.quickNavSlots[st.slotIdx]) {
+                    nextSlots[slotCursor++] = { ...state.quickNavSlots[st.slotIdx] };
+                } else if (st.refId) {
+                    const rec = state.locations.find(x => x.id === st.refId);
+                    if (rec) {
+                        nextSlots[slotCursor++] = {
+                            id: rec.id,
+                            label: String(rec.note || '快捷地點').slice(0, 14),
+                            tag: rec.tag || '行程',
+                            address: rec.address || '',
+                            lat: hasValidCoords(rec.lat, rec.lng) ? rec.lat : '',
+                            lng: hasValidCoords(rec.lat, rec.lng) ? rec.lng : ''
+                        };
+                    }
+                }
+            });
+            state.quickNavSlots = nextSlots;
+            // 更新各 stop 的新 slotIdx 以利後續繼續移動
+            let idxMap = 0;
+            state.routeStops.forEach(st => {
+                if (st && st.kind !== 'cur' && idxMap < QUICK_NAV_SLOT_COUNT) {
+                    st.kind = 'slot';
+                    st.slotIdx = idxMap++;
+                }
+            });
+            persistQuickNavSlots();
+            renderQuickNavSlots();
+        }
     }
 
     // 路線順序與站點增減視窗事件
@@ -6264,6 +6322,7 @@
                 lng: ''
             });
             renderRouteOrderList();
+            syncSelectionOrderFromRouteStops();
             showToast('📍 已將目前位置設為起點');
         });
     });
@@ -6383,19 +6442,14 @@
     document.addEventListener('keydown', e => {
         if (e.key !== 'Escape') return;
         closeActionSheet();
-        editModal.classList.remove('show');
-        batchTagModal.classList.remove('show');
-        batchTripModal.classList.remove('show');
-        batchDateModal.classList.remove('show');
-        tripManageModal.classList.remove('show');
-        routeOrderModal.classList.remove('show');
-        tagStyleModal.classList.remove('show');
-        dupModal.classList.remove('show');
-        homeOfficeModal.classList.remove('show');
-        $('quickNavSlotModal').classList.remove('show');
-        $('directSlotAssignModal').classList.remove('show');
-        $('dayImportSlotsModal').classList.remove('show');
-        toolsModal.classList.remove('show');
+        document.querySelectorAll('.modal-backdrop.show').forEach(m => m.classList.remove('show'));
+    });
+
+    document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') {
+            renderRecentList();
+            renderMainList();
+        }
     });
 
     // 備份與匯入
