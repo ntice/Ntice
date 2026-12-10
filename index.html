@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <title>位置紀錄工作台 v3.8</title>
+    <title>位置紀錄工作台 v3.9</title>
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
     <style>
         :root {
@@ -1560,16 +1560,47 @@
         safeSetStorage(TRIPS_KEY, JSON.stringify(state.trips));
     }
 
-    function pruneUnusedTrips() {
-        const activeTripNames = new Set(
+    function pruneUnusedTrips(options) {
+        const dropEmptyCurrent = !!(options && options.dropEmptyCurrent);
+        const recordTripNames = new Set(
             state.locations.map(x => String(x.tripName || '').trim()).filter(Boolean)
         );
-        if (state.trips.current) activeTripNames.add(state.trips.current);
-        const filteredList = state.trips.list.filter(t => activeTripNames.has(t));
+        let changed = false;
+        if (dropEmptyCurrent && state.trips.current && !recordTripNames.has(state.trips.current)) {
+            state.trips.current = '';
+            changed = true;
+        }
+        const allowedNames = new Set(recordTripNames);
+        if (state.trips.current) allowedNames.add(state.trips.current);
+        const filteredList = state.trips.list.filter(t => allowedNames.has(t));
         if (filteredList.length !== state.trips.list.length) {
             state.trips.list = filteredList;
-            persistTripsData();
+            changed = true;
         }
+        if (state.filterTrip !== 'ALL' && state.filterTrip !== '__NONE__' && !allowedNames.has(state.filterTrip)) {
+            state.filterTrip = 'ALL';
+        }
+        if (changed) persistTripsData();
+    }
+
+    function cleanInvalidQuickNavSlots() {
+        const existingIds = new Set(state.locations.map(x => x.id));
+        let changed = false;
+        state.quickNavSlots = state.quickNavSlots.map(s => {
+            if (!s) return null;
+            if (s.id && !existingIds.has(s.id)) {
+                changed = true;
+                return null;
+            }
+            const validCoord = hasValidCoords(s.lat, s.lng);
+            const validAddr = s.address && !String(s.address).startsWith('（');
+            if (!validCoord && !validAddr) {
+                changed = true;
+                return null;
+            }
+            return s;
+        });
+        if (changed) persistQuickNavSlots();
     }
 
     function getActiveTripNames() {
@@ -1765,12 +1796,28 @@
 
     function findHotelRecords() {
         const active = state.locations.filter(x => !x.archived);
-        const byTag = active.filter(x => x.tag === '住宿' || x.tag === '飯店');
-        const pool = byTag.length
-            ? byTag
-            : active.filter(x => /(飯店|旅館|民宿|酒店|住家|hotel|inn|resort)/i.test(`${x.note} ${x.address}`));
+        const isHotelTag = x => {
+            const t = normalizeLegacyTag(x && x.tag).toLowerCase();
+            return t === '住宿' || t === '飯店' || t.includes('住宿') || t.includes('飯店') || t.includes('旅館') || t.includes('民宿');
+        };
+        const isHotelKeyword = x => /(飯店|旅館|民宿|酒店|住宿|旅社|行館|會館|渡假村|resort|hotel|inn|hostel|motel|b&b)/i.test(`${x.note || ''} ${x.address || ''}`);
+
+        const byTag = active.filter(isHotelTag);
+        const byKeyword = active.filter(x => !isHotelTag(x) && isHotelKeyword(x));
+        let pool = byTag.length ? [...byTag, ...byKeyword] : byKeyword;
+
+        if (!pool.length) {
+            pool = state.locations.filter(x => isHotelTag(x) || isHotelKeyword(x));
+        }
+
         const todayKey = getTodayDateKey();
         return [...pool].sort((a, b) => {
+            const aArch = a.archived ? 1 : 0;
+            const bArch = b.archived ? 1 : 0;
+            if (aArch !== bArch) return aArch - bArch;
+            const aTagScore = isHotelTag(a) ? 1 : 0;
+            const bTagScore = isHotelTag(b) ? 1 : 0;
+            if (bTagScore !== aTagScore) return bTagScore - aTagScore;
             const aTrip = state.trips.current && a.tripName === state.trips.current ? 1 : 0;
             const bTrip = state.trips.current && b.tripName === state.trips.current ? 1 : 0;
             if (bTrip !== aTrip) return bTrip - aTrip;
@@ -1966,31 +2013,35 @@
         batchDateModal.classList.add('show');
     }
 
-    function loadQuickNavSlots() {
+    function normalizeQuickNavSlotsArray(raw) {
         const empty = Array(QUICK_NAV_SLOT_COUNT).fill(null);
+        if (!Array.isArray(raw)) return empty;
+        return empty.map((_, idx) => {
+            const s = raw[idx];
+            if (!s || typeof s !== 'object') return null;
+            const lat = String(s.lat || '').trim();
+            const lng = String(s.lng || '').trim();
+            const address = String(s.address || '').trim();
+            const label = String(s.label || '').trim().slice(0, 14);
+            const id = String(s.id || '').trim();
+            if (!label && !address && !hasValidCoords(lat, lng)) return null;
+            return {
+                id,
+                label: label || '快捷地點',
+                tag: normalizeLegacyTag(s.tag),
+                address,
+                lat: hasValidCoords(lat, lng) ? parseFloat(lat).toFixed(6) : '',
+                lng: hasValidCoords(lat, lng) ? parseFloat(lng).toFixed(6) : ''
+            };
+        });
+    }
+
+    function loadQuickNavSlots() {
         try {
             const raw = JSON.parse(safeGetStorage(QUICK_NAV_SLOTS_KEY, 'null'));
-            if (!Array.isArray(raw)) return empty;
-            return empty.map((_, idx) => {
-                const s = raw[idx];
-                if (!s || typeof s !== 'object') return null;
-                const lat = String(s.lat || '').trim();
-                const lng = String(s.lng || '').trim();
-                const address = String(s.address || '').trim();
-                const label = String(s.label || '').trim().slice(0, 14);
-                const id = String(s.id || '').trim();
-                if (!label && !address && !hasValidCoords(lat, lng)) return null;
-                return {
-                    id,
-                    label: label || '快捷地點',
-                    tag: normalizeLegacyTag(s.tag),
-                    address,
-                    lat: hasValidCoords(lat, lng) ? parseFloat(lat).toFixed(6) : '',
-                    lng: hasValidCoords(lat, lng) ? parseFloat(lng).toFixed(6) : ''
-                };
-            });
+            return normalizeQuickNavSlotsArray(raw);
         } catch (e) {
-            return empty;
+            return Array(QUICK_NAV_SLOT_COUNT).fill(null);
         }
     }
 
@@ -2397,7 +2448,12 @@
             savedAt: Date.now(),
             reason: reason || '自動還原點',
             count: state.locations.length,
-            items: state.locations
+            items: state.locations,
+            trips: state.trips,
+            customTags: state.customTags,
+            tagStyles: state.tagStyles,
+            homeOffice: state.homeOffice,
+            quickNavSlots: state.quickNavSlots
         }));
         updateSnapshotUI();
     }
@@ -2409,7 +2465,12 @@
             return {
                 savedAt: Number(raw.savedAt) || 0,
                 reason: String(raw.reason || '自動還原點'),
-                items: normalizeRecords(raw.items)
+                items: normalizeRecords(raw.items),
+                trips: raw.trips && typeof raw.trips === 'object' ? raw.trips : null,
+                customTags: Array.isArray(raw.customTags) ? raw.customTags : null,
+                tagStyles: raw.tagStyles && typeof raw.tagStyles === 'object' ? raw.tagStyles : null,
+                homeOffice: raw.homeOffice && typeof raw.homeOffice === 'object' ? raw.homeOffice : null,
+                quickNavSlots: Array.isArray(raw.quickNavSlots) ? raw.quickNavSlots : null
             };
         } catch (e) { return null; }
     }
@@ -2602,6 +2663,8 @@
             locations: state.locations,
             trips: state.trips,
             customTags: state.customTags,
+            tagStyles: state.tagStyles,
+            homeOffice: state.homeOffice,
             quickNavSlots: state.quickNavSlots
         }));
     }
@@ -2614,6 +2677,8 @@
                 state.locations = snap.locations;
                 if (snap.trips) { state.trips = snap.trips; persistTripsData(); }
                 if (Array.isArray(snap.customTags)) { state.customTags = snap.customTags; persistCustomTags(); }
+                if (snap.tagStyles && typeof snap.tagStyles === 'object') { state.tagStyles = snap.tagStyles; persistTagStyles(); }
+                if (snap.homeOffice && typeof snap.homeOffice === 'object') { state.homeOffice = snap.homeOffice; persistHomeOfficeData(); }
                 if (Array.isArray(snap.quickNavSlots)) {
                     state.quickNavSlots = snap.quickNavSlots;
                     persistQuickNavSlots();
@@ -2714,8 +2779,9 @@
         if (addedTrip) persistTripsData();
     }
 
-    function refreshViews() {
-        pruneUnusedTrips();
+    function refreshViews(opts) {
+        pruneUnusedTrips(opts);
+        cleanInvalidQuickNavSlots();
         syncHomeOfficeNavButtons();
         const activeCount = state.locations.filter(x => !x.archived).length;
         const archCount = state.locations.length - activeCount;
@@ -2980,14 +3046,15 @@
         if (stops.length < 2) { showToast('需要至少 2 個有座標或地址的地點'); return; }
         const useStops = stops.slice(0, 10);
         if (stops.length > 10) showToast('Google 地圖上限 10 站，已帶入前 10 站');
-        // Google Maps Directions URL 規範：每個站點統一以 encodeURIComponent 編碼（包含座標逗號與中繼站分隔符 |）
+        // Google Maps Directions URL 規範：多點中繼站必須以未編碼的管線符號 '|' 分隔，座標保留逗號，地址文字排除管線符號並進行 URL 編碼
         const fmtStop = s => {
-            const raw = (s.lat && s.lng) ? `${s.lat},${s.lng}` : String(s.query || '');
-            return encodeURIComponent(raw);
+            if (s.lat && s.lng) return `${s.lat},${s.lng}`;
+            const cleanText = String(s.query || '').replace(/\|/g, ' ').trim();
+            return encodeURIComponent(cleanText);
         };
         const origin = fmtStop(useStops[0]);
         const dest = fmtStop(useStops[useStops.length - 1]);
-        const wp = useStops.slice(1, -1).map(fmtStop).join(encodeURIComponent('|'));
+        const wp = useStops.slice(1, -1).map(fmtStop).join('|');
         const url = `https://www.google.com/maps/dir/?api=1&origin=${origin}&destination=${dest}${wp ? `&waypoints=${wp}` : ''}&travelmode=driving`;
         openExternalUrl(url);
     }
@@ -3246,33 +3313,37 @@
         return state.detectedCity;
     }
 
-    function loadHomeOfficeData() {
+    function normalizeHomeOfficeObject(raw) {
         const def = { home: null, office: null };
+        if (!raw || typeof raw !== 'object') return def;
+        const normSlot = (s, defaultLabel) => {
+            if (!s || typeof s !== 'object') return null;
+            const label = String(s.label || defaultLabel).trim().slice(0, 20) || defaultLabel;
+            const address = String(s.address || '').trim();
+            const lat = String(s.lat || '').trim();
+            const lng = String(s.lng || '').trim();
+            const hasCoord = hasValidCoords(lat, lng);
+            if (!hasCoord && !address) return null;
+            return {
+                label,
+                address,
+                lat: hasCoord ? parseFloat(lat).toFixed(6) : '',
+                lng: hasCoord ? parseFloat(lng).toFixed(6) : '',
+                updatedAt: Number(s.updatedAt) || Date.now()
+            };
+        };
+        return {
+            home: normSlot(raw.home, '家裡'),
+            office: normSlot(raw.office, '公司')
+        };
+    }
+
+    function loadHomeOfficeData() {
         try {
             const raw = JSON.parse(safeGetStorage(HOME_OFFICE_KEY, 'null'));
-            if (!raw || typeof raw !== 'object') return def;
-            const normSlot = (s, defaultLabel) => {
-                if (!s || typeof s !== 'object') return null;
-                const label = String(s.label || defaultLabel).trim().slice(0, 20) || defaultLabel;
-                const address = String(s.address || '').trim();
-                const lat = String(s.lat || '').trim();
-                const lng = String(s.lng || '').trim();
-                const hasCoord = hasValidCoords(lat, lng);
-                if (!hasCoord && !address) return null;
-                return {
-                    label,
-                    address,
-                    lat: hasCoord ? parseFloat(lat).toFixed(6) : '',
-                    lng: hasCoord ? parseFloat(lng).toFixed(6) : '',
-                    updatedAt: Number(s.updatedAt) || Date.now()
-                };
-            };
-            return {
-                home: normSlot(raw.home, '家裡'),
-                office: normSlot(raw.office, '公司')
-            };
+            return normalizeHomeOfficeObject(raw);
         } catch (e) {
-            return def;
+            return { home: null, office: null };
         }
     }
 
@@ -3561,10 +3632,10 @@
     function extractCoordsFromText(raw) {
         let s = String(raw || '');
         try { s = decodeURIComponent(s); } catch (e) {}
-        const m1 = s.match(/(?:@|q=|query=|ll=|sll=|center=|destination=|origin=)(?:loc:)?\s*(-?\d{1,2}(?:\.\d+)?)\s*[,，]\s*(-?\d{1,3}(?:\.\d+)?)/i);
-        if (m1) return { lat: parseFloat(m1[1]), lng: parseFloat(m1[2]) };
         const m2 = s.match(/!3d(-?\d{1,2}(?:\.\d+)?)!4d(-?\d{1,3}(?:\.\d+)?)/);
         if (m2) return { lat: parseFloat(m2[1]), lng: parseFloat(m2[2]) };
+        const m1 = s.match(/(?:@|q=|query=|ll=|sll=|center=|destination=|origin=)(?:loc:)?\s*(-?\d{1,2}(?:\.\d+)?)\s*[,，]\s*(-?\d{1,3}(?:\.\d+)?)/i);
+        if (m1) return { lat: parseFloat(m1[1]), lng: parseFloat(m1[2]) };
         const m3 = s.match(/^\s*(-?\d{1,2}(?:\.\d+)?)\s*[,，\s]\s*(-?\d{1,3}(?:\.\d+)?)\s*$/);
         if (m3) return { lat: parseFloat(m3[1]), lng: parseFloat(m3[2]) };
         return null;
@@ -4691,9 +4762,18 @@
         item.address = $('editAddress').value.trim();
         item.parkSlot = $('editSlot').value.trim();
 
-        const rawLat = parseFloat($('editLat').value.trim());
-        const rawLng = parseFloat($('editLng').value.trim());
-        if (Number.isFinite(rawLat) && Number.isFinite(rawLng) && Math.abs(rawLat) <= 90 && Math.abs(rawLng) <= 180) {
+        const latStr = $('editLat').value.trim();
+        const lngStr = $('editLng').value.trim();
+        if (!latStr && !lngStr) {
+            item.lat = '0.000000';
+            item.lng = '0.000000';
+        } else {
+            const rawLat = parseFloat(latStr);
+            const rawLng = parseFloat(lngStr);
+            if (!Number.isFinite(rawLat) || !Number.isFinite(rawLng) || Math.abs(rawLat) > 90 || Math.abs(rawLng) > 180) {
+                showToast('⚠️ 經緯度格式不正確，請輸入有效數值');
+                return;
+            }
             item.lat = rawLat.toFixed(6);
             item.lng = rawLng.toFixed(6);
         }
@@ -4721,7 +4801,7 @@
         persistQuickNavSlots();
         editModal.classList.remove('show');
         saveData({ trackChange: true });
-        refreshViews();
+        refreshViews({ dropEmptyCurrent: true });
         offerUndo('✏️ 已更新紀錄', snap);
     }
 
@@ -4761,10 +4841,10 @@
         const removed = state.locations.splice(idx, 1)[0];
         state.selectedIds.delete(id);
         state.expandedIds.delete(id);
-        state.quickNavSlots.forEach(s => { if (s && s.id === id) s.id = ''; });
+        state.quickNavSlots = state.quickNavSlots.map(s => (s && s.id === id ? null : s));
         persistQuickNavSlots();
         saveData({ trackChange: true });
-        refreshViews();
+        refreshViews({ dropEmptyCurrent: !!removed.tripName });
         offerUndo(`🗑️ 已刪除「${removed.note}」`, snap);
     }
 
@@ -4773,12 +4853,13 @@
         if (!count) return;
         saveAutoSnapshot(`批次刪除 ${count} 筆前`);
         const snap = snapshotForUndo();
-        state.quickNavSlots.forEach(s => { if (s && s.id && state.selectedIds.has(s.id)) s.id = ''; });
+        const deletedHadTrip = state.locations.some(x => state.selectedIds.has(x.id) && x.tripName);
+        state.quickNavSlots = state.quickNavSlots.map(s => (s && s.id && state.selectedIds.has(s.id) ? null : s));
         persistQuickNavSlots();
         state.locations = state.locations.filter(x => !state.selectedIds.has(x.id));
         state.selectedIds.clear();
         saveData({ trackChange: true });
-        refreshViews();
+        refreshViews({ dropEmptyCurrent: deletedHadTrip });
         offerUndo(`🗑️ 已刪除 ${count} 筆`, snap);
     }
 
@@ -4821,10 +4902,10 @@
         document.body.removeChild(a);
     }
 
-    function exportBackupJson() {
-        const payload = JSON.stringify({
+    function buildBackupPayloadObject() {
+        return {
             app: 'NticeLocationWorkbench',
-            version: 6,
+            version: 7,
             exportedAt: new Date().toISOString(),
             count: state.locations.length,
             customTags: state.customTags,
@@ -4832,8 +4913,18 @@
             trips: state.trips,
             homeOffice: state.homeOffice,
             quickNavSlots: state.quickNavSlots,
+            preferences: {
+                searchRegion: state.searchRegion || '__NEARBY__',
+                sortMode: state.sortMode || 'new',
+                hideDone: !!state.hideDone,
+                groupByDate: !!state.groupByDate
+            },
             items: state.locations
-        }, null, 2);
+        };
+    }
+
+    function exportBackupJson() {
+        const payload = JSON.stringify(buildBackupPayloadObject(), null, 2);
         const filename = `NticeLoc_${exportStampStr()}_${state.locations.length}items.json`;
         downloadFile(payload, filename, 'application/json;charset=utf-8');
         markBackedUp();
@@ -4967,20 +5058,43 @@
             Object.assign(state.tagStyles, parsed.tagStyles);
             persistTagStyles();
         }
-        if (parsed && parsed.trips && Array.isArray(parsed.trips.list)) {
-            parsed.trips.list.forEach(t => { if (t && !state.trips.list.includes(t)) state.trips.list.push(t); });
+        if (parsed && parsed.trips && typeof parsed.trips === 'object') {
+            if (Array.isArray(parsed.trips.list)) {
+                parsed.trips.list.forEach(t => {
+                    const cleanT = String(t || '').trim();
+                    if (cleanT && !state.trips.list.includes(cleanT)) state.trips.list.push(cleanT);
+                });
+            }
+            const impCur = String(parsed.trips.current || '').trim();
+            if (impCur) {
+                if (!state.trips.list.includes(impCur)) state.trips.list.unshift(impCur);
+                state.trips.current = impCur;
+            }
             persistTripsData();
         }
         if (parsed && parsed.homeOffice && typeof parsed.homeOffice === 'object') {
-            const ho = parsed.homeOffice;
-            if (ho.home && (hasValidCoords(ho.home.lat, ho.home.lng) || ho.home.address)) state.homeOffice.home = ho.home;
-            if (ho.office && (hasValidCoords(ho.office.lat, ho.office.lng) || ho.office.address)) state.homeOffice.office = ho.office;
+            const normHO = normalizeHomeOfficeObject(parsed.homeOffice);
+            if (normHO.home) state.homeOffice.home = normHO.home;
+            if (normHO.office) state.homeOffice.office = normHO.office;
             persistHomeOfficeData();
         }
         if (parsed && Array.isArray(parsed.quickNavSlots)) {
-            state.quickNavSlots = parsed.quickNavSlots.slice(0, QUICK_NAV_SLOT_COUNT);
-            while (state.quickNavSlots.length < QUICK_NAV_SLOT_COUNT) state.quickNavSlots.push(null);
+            state.quickNavSlots = normalizeQuickNavSlotsArray(parsed.quickNavSlots);
             persistQuickNavSlots();
+        }
+        if (parsed && parsed.preferences && typeof parsed.preferences === 'object') {
+            const p = parsed.preferences;
+            if (typeof p.searchRegion === 'string' && p.searchRegion) {
+                state.searchRegion = p.searchRegion;
+                if (placeRegionSelect) placeRegionSelect.value = p.searchRegion;
+                syncDetectedCityUI();
+            }
+            if (['new', 'old', 'name', 'dist'].includes(p.sortMode)) {
+                state.sortMode = p.sortMode;
+                if (sortSelect) sortSelect.value = p.sortMode;
+            }
+            if (typeof p.hideDone === 'boolean') state.hideDone = p.hideDone;
+            if (typeof p.groupByDate === 'boolean') state.groupByDate = p.groupByDate;
         }
 
         const existingIds = new Set(state.locations.map(x => x.id));
@@ -5702,7 +5816,18 @@
         if (!snap) { showToast('尚無可還原的狀態'); return; }
         const curSnap = snapshotForUndo();
         state.locations = snap.items;
+        if (snap.customTags) { state.customTags = snap.customTags; persistCustomTags(); }
         adoptImportedTags(state.locations);
+        if (snap.tagStyles) { Object.assign(state.tagStyles, snap.tagStyles); persistTagStyles(); }
+        if (snap.trips) {
+            state.trips = {
+                current: String(snap.trips.current || ''),
+                list: Array.isArray(snap.trips.list) ? snap.trips.list.filter(Boolean) : []
+            };
+            persistTripsData();
+        }
+        if (snap.homeOffice) { state.homeOffice = normalizeHomeOfficeObject(snap.homeOffice); persistHomeOfficeData(); }
+        if (snap.quickNavSlots) { state.quickNavSlots = normalizeQuickNavSlotsArray(snap.quickNavSlots); persistQuickNavSlots(); }
         state.selectedIds.clear();
         saveData({ trackChange: true });
         refreshViews();
@@ -5920,7 +6045,7 @@
         });
         batchTripModal.classList.remove('show');
         saveData({ trackChange: true });
-        refreshViews();
+        refreshViews({ dropEmptyCurrent: true });
         offerUndo(targetTrip ? `🧳 已將 ${count} 筆歸入「${targetTrip}」` : `🚫 已將 ${count} 筆移出團名`, snap);
     });
 
@@ -6226,18 +6351,7 @@
     });
 
     $('copyJsonBtn').addEventListener('click', () => {
-        const payload = JSON.stringify({
-            app: 'NticeLocationWorkbench',
-            version: 6,
-            exportedAt: new Date().toISOString(),
-            count: state.locations.length,
-            customTags: state.customTags,
-            tagStyles: state.tagStyles,
-            trips: state.trips,
-            homeOffice: state.homeOffice,
-            quickNavSlots: state.quickNavSlots,
-            items: state.locations
-        }, null, 2);
+        const payload = JSON.stringify(buildBackupPayloadObject(), null, 2);
         copyTextSafe(payload, `已複製備份文字（共 ${state.locations.length} 筆）`);
         markBackedUp();
     });
@@ -6250,16 +6364,20 @@
     });
 
     $('clearBtn').addEventListener('click', () => {
-        if (!state.locations.length) return;
+        if (!state.locations.length && !state.trips.current && !state.trips.list.length && !state.quickNavSlots.some(Boolean)) return;
         saveAutoSnapshot('全部清空前');
         const snap = snapshotForUndo();
         state.locations = [];
         state.selectedIds.clear();
         state.expandedIds.clear();
-        state.quickNavSlots.forEach(s => { if (s) s.id = ''; });
+        state.filterTrip = 'ALL';
+        state.filterDate = '';
+        state.trips = { current: '', list: [] };
+        persistTripsData();
+        state.quickNavSlots = Array(QUICK_NAV_SLOT_COUNT).fill(null);
         persistQuickNavSlots();
         saveData({ trackChange: true });
-        refreshViews();
+        refreshViews({ dropEmptyCurrent: true });
         offerUndo('已全部清空（8 秒內可按復原）', snap);
     });
 
