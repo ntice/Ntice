@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <title>位置紀錄工作台 v3.6.0</title>
+    <title>位置紀錄工作台 v3.6.1</title>
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
     <style>
         :root {
@@ -115,23 +115,51 @@
         .quick-nav-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
         @media (max-width: 540px) { .quick-nav-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
         @media (max-width: 320px) { .quick-nav-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-        .quick-assign-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 10px; }
+        .quick-assign-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; margin-bottom: 10px; }
+        @media (max-width: 420px) { .quick-assign-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
         .quick-assign-btn {
-            display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
-            padding: 8px 6px; border-radius: 9px; border: 1.5px solid #cbd5e1; background: #f8fafc;
-            color: #1e293b; font-size: 0.78rem; font-weight: 700; min-height: 54px; text-align: center;
+            display: flex; flex-direction: column; align-items: stretch; justify-content: space-between; gap: 3px;
+            width: 100%; min-width: 0; height: 74px; padding: 6px 8px; border-radius: 10px;
+            border: 1.5px solid #cbd5e1; background: #f8fafc; overflow: hidden;
+            color: #1e293b; font-size: 0.78rem; font-weight: 700; text-align: left;
+            transition: transform 0.08s ease, border-color 0.12s ease, background 0.12s ease;
         }
         .quick-assign-btn.is-occupied { background: #eff6ff; border-color: #93c5fd; color: #1e3a8a; }
         .quick-assign-btn.is-current-item { background: #dcfce7; border-color: #22c55e; color: #14532d; }
         .quick-assign-btn:active { transform: scale(0.97); }
-        .quick-assign-num { font-size: 0.68rem; font-weight: 800; opacity: 0.75; }
-        .quick-assign-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .quick-assign-top {
+            display: flex; align-items: center; justify-content: space-between; gap: 4px;
+            width: 100%; min-width: 0; flex-shrink: 0;
+        }
+        .quick-assign-num {
+            font-size: 0.66rem; font-weight: 800; line-height: 1.1; padding: 2px 5px;
+            border-radius: 4px; background: rgba(15, 23, 42, 0.07); color: inherit;
+            white-space: nowrap; flex-shrink: 0;
+        }
+        .quick-assign-tag-icon { font-size: 0.85rem; line-height: 1; flex-shrink: 0; }
+        .quick-assign-name {
+            width: 100%; min-width: 0; font-size: 0.77rem; font-weight: 800; line-height: 1.25;
+            display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
+            overflow: hidden; word-break: break-word; overflow-wrap: anywhere;
+        }
+        .quick-assign-sub {
+            width: 100%; min-width: 0; font-size: 0.64rem; font-weight: 600; opacity: 0.72;
+            overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.1;
+        }
+        .inline-clear-wrap { position: relative; display: flex; align-items: center; width: 100%; }
+        .inline-clear-wrap input { padding-right: 32px; width: 100%; }
+        .inline-clear-x {
+            position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
+            width: 22px; height: 22px; padding: 0; border-radius: 50%;
+            background: #e2e8f0; color: #475569; font-size: 0.72rem; font-weight: 800;
+            display: inline-flex; align-items: center; justify-content: center; line-height: 1;
+        }
         .edit-inline-btn { padding: 4px 7px; font-size: 0.73rem; line-height: 1.1; background: #eff6ff; border: 1px solid #bfdbfe; color: #1d4ed8; font-weight: 700; }
         .slot-badge-pill { background: #dbeafe; color: #1e40af; border: 1px solid #93c5fd; font-weight: 800; }
 
         .nav-slot-wrap { position: relative; display: flex; flex-direction: column; min-width: 0; }
         .nav-slot-btn {
-            width: 100%; height: 64px; padding: 14px 5px 5px; border-radius: 10px;
+            width: 100%; height: 68px; padding: 18px 6px 5px; border-radius: 10px;
             display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
             text-align: center; overflow: hidden; min-width: 0;
             transition: transform 0.08s ease, box-shadow 0.12s ease, border-color 0.12s ease;
@@ -141,7 +169,7 @@
         .nav-slot-btn:active { transform: scale(0.96); }
         .nav-slot-btn.is-empty {
             background: #f8fafc; border: 1.5px dashed #cbd5e1; color: #64748b;
-            box-shadow: none;
+            box-shadow: none; padding-top: 14px;
         }
         .nav-slot-btn.is-empty:hover { border-color: var(--primary); color: var(--primary); background: #f0f9ff; }
         .nav-slot-btn.is-slot-selected {
@@ -150,9 +178,10 @@
             transform: scale(0.98);
         }
         .nav-slot-num {
-            position: absolute; top: 4px; left: 5px; font-size: 0.62rem; font-weight: 800;
-            line-height: 1; padding: 2px 4px; border-radius: 4px;
+            position: absolute; top: 4px; left: 5px; font-size: 0.64rem; font-weight: 800;
+            line-height: 1; padding: 2px 5px; border-radius: 4px;
             background: rgba(15, 23, 42, 0.08); color: inherit; pointer-events: none;
+            display: inline-flex; align-items: center; gap: 2px;
         }
         .nav-slot-check {
             position: absolute; top: 3px; right: 3px; width: 20px; height: 20px;
@@ -169,9 +198,9 @@
         }
         .nav-slot-icon { font-size: 1.05rem; line-height: 1; flex-shrink: 0; }
         .nav-slot-label {
-            font-size: 0.74rem; font-weight: 800; width: 100%; line-height: 1.2;
+            font-size: 0.75rem; font-weight: 800; width: 100%; min-width: 0; line-height: 1.24;
             display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
-            overflow: hidden; word-break: break-all;
+            overflow: hidden; word-break: break-word; overflow-wrap: anywhere;
         }
         .nav-slot-btn.is-empty .nav-slot-label { font-weight: 600; font-size: 0.72rem; }
         .slot-manage-bar {
@@ -441,7 +470,8 @@
         <div class="card quick-nav-card">
             <div class="section-head" style="margin-bottom:6px;">
                 <div class="section-title">🧭 一鍵快速導航（6 格自訂槽位）</div>
-                <div style="display:flex; gap:4px; align-items:center;">
+                <div style="display:flex; gap:4px; align-items:center; flex-wrap:wrap;">
+                    <button type="button" id="launchSlotsRouteBtn" class="btn-success btn-xs" style="display:none;" title="將已設定的槽位依 1～6 號順序開啟多停靠點導航">🗺️ 依序路線</button>
                     <button type="button" id="toggleSlotBatchModeBtn" class="btn-outline btn-xs">🗑️ 批次刪除</button>
                 </div>
             </div>
@@ -1110,13 +1140,16 @@
 <div id="directSlotAssignModal" class="modal-backdrop" role="dialog" aria-modal="true">
     <div class="modal-card">
         <div class="section-head">
-            <div id="directSlotAssignTitle" class="modal-title" style="margin:0;">🧭 指派至一鍵導航槽位</div>
+            <div id="directSlotAssignTitle" class="modal-title" style="margin:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:78%;">🧭 指派至一鍵導航槽位</div>
             <button id="closeDirectSlotAssignBtn" class="btn-outline btn-xs" type="button">✕ 關閉</button>
         </div>
         <div id="directSlotAssignSub" class="help-text" style="margin:0 0 8px;">點選下方 1～6 號槽位即可直接指派（若該槽位已有地點將直接覆蓋）。</div>
         <div class="field-box">
-            <label class="field-label" for="directSlotLabelInput">按鈕顯示短名稱（預設帶入地點名稱，可自訂）</label>
-            <input type="text" id="directSlotLabelInput" maxlength="14" placeholder="按鈕顯示短名稱...">
+            <label class="field-label" for="directSlotLabelInput">按鈕顯示短名稱（最多 14 字，可即時預覽按鈕效果）</label>
+            <div class="inline-clear-wrap">
+                <input type="text" id="directSlotLabelInput" maxlength="14" placeholder="按鈕顯示短名稱...">
+                <button type="button" id="clearDirectSlotLabelBtn" class="inline-clear-x" title="清空名稱" aria-label="清空名稱">✕</button>
+            </div>
         </div>
         <div id="directSlotButtonsGrid" class="quick-assign-grid"></div>
         <div class="input-row" style="justify-content: flex-end; margin-bottom: 0;">
@@ -1151,12 +1184,20 @@
         <div class="help-text" style="margin:0 0 8px;">從已儲存的地點載入至快捷按鈕，可自訂按鈕顯示短名稱（例：集合點、餐廳、停車場）。</div>
         <div class="field-box">
             <label class="field-label" for="slotCustomLabelInput">按鈕顯示短名稱（選填，留空則自動帶入地點名稱）</label>
-            <input type="text" id="slotCustomLabelInput" placeholder="例：第一站、午餐餐廳、高鐵站..." maxlength="14">
+            <div class="inline-clear-wrap">
+                <input type="text" id="slotCustomLabelInput" placeholder="例：第一站、午餐餐廳、高鐵站..." maxlength="14">
+                <button type="button" id="clearSlotCustomLabelBtn" class="inline-clear-x" title="清空名稱" aria-label="清空名稱">✕</button>
+            </div>
+        </div>
+        <div id="slotSwapRow" class="input-row" style="display:none; background:#f8fafc; padding:6px 8px; border-radius:8px; border:1px solid var(--border);">
+            <span style="font-size:0.76rem; font-weight:700; color:#334155; white-space:nowrap;">⇄ 與槽位對調：</span>
+            <select id="slotSwapTargetSelect" style="flex:1; min-width:0; padding:5px 7px; font-size:0.8rem;"></select>
+            <button type="button" id="confirmSlotSwapBtn" class="btn-outline btn-xs">對調</button>
         </div>
         <div class="input-row">
             <input type="text" id="slotSearchSavedInput" placeholder="篩選已儲存地點名稱、團名或地址...">
         </div>
-        <div id="slotSavedListBox" style="max-height: 44vh; max-height: 44dvh; overflow-y: auto; margin-bottom: 8px;"></div>
+        <div id="slotSavedListBox" style="max-height: 40vh; max-height: 40dvh; overflow-y: auto; margin-bottom: 8px;"></div>
         <div class="input-row" style="justify-content: space-between; margin-bottom: 0;">
             <button id="clearQuickNavSlotBtn" class="btn-danger btn-xs" type="button">🗑️ 清空此按鈕槽位</button>
             <button id="saveSlotLabelOnlyBtn" class="btn-primary btn-xs" type="button" style="display:none;">💾 僅更新按鈕名稱</button>
@@ -1972,18 +2013,52 @@
     function renderDirectSlotButtonsGrid() {
         const grid = document.getElementById('directSlotButtonsGrid');
         if (!grid) return;
+        const targetItem = state.locations.find(x => x.id === state.assigningRecordId);
+        const typedLabel = (document.getElementById('directSlotLabelInput')?.value || '').trim().slice(0, 14);
+        const previewName = typedLabel || (targetItem ? String(targetItem.note || '快捷地點').slice(0, 14) : '快捷地點');
+        const previewIcon = targetItem ? getTagStyle(targetItem.tag).icon : '📍';
+
         grid.innerHTML = state.quickNavSlots.map((rawSlot, idx) => {
             const slot = resolveQuickNavSlotItem(rawSlot);
             const isSameItem = slot && slot.id && slot.id === state.assigningRecordId;
             const cls = ['quick-assign-btn'];
             if (isSameItem) cls.push('is-current-item');
             else if (slot) cls.push('is-occupied');
-            const nameText = slot ? (slot.label || slot.fallbackNote || '已指派') : '（空槽位）';
+
             const badgeText = isSameItem ? `槽位 ${idx + 1} · 目前` : `槽位 ${idx + 1}`;
+            if (isSameItem) {
+                return `
+                    <button type="button" class="${cls.join(' ')}" data-direct-slot-idx="${idx}">
+                        <div class="quick-assign-top">
+                            <span class="quick-assign-num">${esc(badgeText)}</span>
+                            <span class="quick-assign-tag-icon">${esc(previewIcon)}</span>
+                        </div>
+                        <span class="quick-assign-name">${esc(previewName)}</span>
+                        <span class="quick-assign-sub">點擊更新名稱</span>
+                    </button>
+                `;
+            }
+            if (slot) {
+                const oldName = slot.label || slot.fallbackNote || '已指派';
+                return `
+                    <button type="button" class="${cls.join(' ')}" data-direct-slot-idx="${idx}">
+                        <div class="quick-assign-top">
+                            <span class="quick-assign-num">${esc(badgeText)}</span>
+                            <span class="quick-assign-tag-icon">${esc(getTagStyle(slot.tag).icon)}</span>
+                        </div>
+                        <span class="quick-assign-name">${esc(oldName)}</span>
+                        <span class="quick-assign-sub">覆蓋此槽位</span>
+                    </button>
+                `;
+            }
             return `
                 <button type="button" class="${cls.join(' ')}" data-direct-slot-idx="${idx}">
-                    <span class="quick-assign-num">${esc(badgeText)}</span>
-                    <span class="quick-assign-name">${slot ? esc(getTagStyle(slot.tag).icon + ' ' + nameText) : '➕ 指派至此'}</span>
+                    <div class="quick-assign-top">
+                        <span class="quick-assign-num">${esc(badgeText)}</span>
+                        <span class="quick-assign-tag-icon">➕</span>
+                    </div>
+                    <span class="quick-assign-name">${esc(previewName)}</span>
+                    <span class="quick-assign-sub">空槽位 · 指派至此</span>
                 </button>
             `;
         }).join('');
@@ -2141,6 +2216,11 @@
             if (!filledIndices.includes(idx)) state.selectedSlotIndices.delete(idx);
         });
 
+        const routeBtn = document.getElementById('launchSlotsRouteBtn');
+        if (routeBtn) {
+            routeBtn.style.display = (!state.slotBatchMode && filledIndices.length >= 2) ? 'inline-block' : 'none';
+            routeBtn.textContent = `🗺️ 依序路線(${filledIndices.length})`;
+        }
         toggleBtn.style.display = filledIndices.length > 0 ? 'inline-block' : 'none';
         toggleBtn.classList.toggle('active-toggle', state.slotBatchMode);
         toggleBtn.textContent = state.slotBatchMode ? '✕ 取消多選' : '🗑️ 批次刪除';
@@ -2219,6 +2299,17 @@
         searchInputEl.value = '';
         clearBtn.style.display = cur ? 'inline-block' : 'none';
         saveLabelBtn.style.display = cur ? 'inline-block' : 'none';
+        const swapRow = document.getElementById('slotSwapRow');
+        const swapSel = document.getElementById('slotSwapTargetSelect');
+        if (swapRow && swapSel) {
+            swapSel.innerHTML = Array.from({ length: QUICK_NAV_SLOT_COUNT }, (_, i) => {
+                if (i === slotIdx) return '';
+                const other = resolveQuickNavSlotItem(state.quickNavSlots[i]);
+                const desc = other ? `${getTagStyle(other.tag).icon} ${other.label || other.fallbackNote}` : '（空槽位）';
+                return `<option value="${i}">槽位 #${i + 1}：${esc(desc)}</option>`;
+            }).join('');
+            swapRow.style.display = cur ? 'flex' : 'none';
+        }
         renderQuickNavSlotSavedList();
         document.getElementById('quickNavSlotModal').classList.add('show');
     }
@@ -2509,7 +2600,8 @@
         return JSON.parse(JSON.stringify({
             locations: state.locations,
             trips: state.trips,
-            customTags: state.customTags
+            customTags: state.customTags,
+            quickNavSlots: state.quickNavSlots
         }));
     }
 
@@ -2521,6 +2613,10 @@
                 state.locations = snap.locations;
                 if (snap.trips) { state.trips = snap.trips; persistTripsData(); }
                 if (Array.isArray(snap.customTags)) { state.customTags = snap.customTags; persistCustomTags(); }
+                if (Array.isArray(snap.quickNavSlots)) {
+                    state.quickNavSlots = snap.quickNavSlots;
+                    persistQuickNavSlots();
+                }
             }
             state.selectedIds.clear();
             saveData({ trackChange: false });
@@ -4494,6 +4590,7 @@
             latNum >= -90 && latNum <= 90 && lngNum >= -180 && lngNum <= 180 &&
             !(latNum === 0 && lngNum === 0);
 
+        const prevNote = item.note;
         const nextNote = document.getElementById('editNote').value.trim() || item.note;
         const nextTrip = document.getElementById('editTrip').value.trim();
         const nextDate = normalizeDateKey(document.getElementById('editPlanDate').value) || getRecordDateKey(item);
@@ -4530,6 +4627,9 @@
         }
         state.quickNavSlots.forEach(s => {
             if (s && s.id === item.id) {
+                if (!s.label || s.label === String(prevNote || '').slice(0, 14) || s.label === '快捷地點') {
+                    s.label = String(nextNote || '快捷地點').slice(0, 14);
+                }
                 s.tag = item.tag;
                 if (nextAddr) s.address = nextAddr;
                 if (validCoords) {
@@ -4610,12 +4710,25 @@
         offerUndo(`📅 已將 ${count} 筆行程日期改為 ${newDate}`, snap);
     }
 
+    function cleanupQuickNavSlotsByRemovedIds(removedIdsSet) {
+        let changed = false;
+        state.quickNavSlots = state.quickNavSlots.map(s => {
+            if (s && s.id && removedIdsSet.has(s.id)) {
+                changed = true;
+                return null;
+            }
+            return s;
+        });
+        if (changed) persistQuickNavSlots();
+    }
+
     function deleteRecord(id) {
         const idx = state.locations.findIndex(x => x.id === id);
         if (idx === -1) return;
         const snap = snapshotForUndo();
         const removed = state.locations.splice(idx, 1)[0];
         state.selectedIds.delete(id);
+        cleanupQuickNavSlotsByRemovedIds(new Set([id]));
         saveData({ trackChange: true });
         refreshViews();
         offerUndo(`🗑️ 已刪除「${removed.note}」`, snap);
@@ -4627,8 +4740,10 @@
         if (!confirm(`確定要刪除已勾選的 ${count} 筆紀錄嗎？\n（刪除後 8 秒內可點下方「復原」）`)) return;
         saveAutoSnapshot(`批次刪除 ${count} 筆前`);
         const snap = snapshotForUndo();
-        state.locations = state.locations.filter(x => !state.selectedIds.has(x.id));
+        const removedSet = new Set(state.selectedIds);
+        state.locations = state.locations.filter(x => !removedSet.has(x.id));
         state.selectedIds.clear();
+        cleanupQuickNavSlotsByRemovedIds(removedSet);
         saveData({ trackChange: true });
         refreshViews();
         offerUndo(`🗑️ 已刪除 ${count} 筆`, snap);
@@ -4792,7 +4907,7 @@
         const importedRaw = rows.slice(1).map(cols => {
             const lat = idxLat >= 0 ? parseFloat(cols[idxLat]) : NaN;
             const lng = idxLng >= 0 ? parseFloat(cols[idxLng]) : NaN;
-            const valid = Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180;
+            const valid = Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180 && !(lat === 0 && lng === 0);
             const archText = idxArch >= 0 ? String(cols[idxArch] || '').trim() : '';
             const doneText = idxDone >= 0 ? String(cols[idxDone] || '').trim() : '';
             const tsVal = idxTime >= 0 && cols[idxTime] ? cols[idxTime] : nowTimeStr();
@@ -4877,7 +4992,11 @@
         }
         if (parsed && Array.isArray(parsed.quickNavSlots)) {
             for (let i = 0; i < QUICK_NAV_SLOT_COUNT; i++) {
-                if (parsed.quickNavSlots[i]) state.quickNavSlots[i] = parsed.quickNavSlots[i];
+                if (parsed.quickNavSlots[i]) {
+                    state.quickNavSlots[i] = parsed.quickNavSlots[i];
+                } else if (replace) {
+                    state.quickNavSlots[i] = null;
+                }
             }
             persistQuickNavSlots();
         }
@@ -5099,7 +5218,61 @@
             showToast(`✅ 已更新按鈕 #${idx + 1} 名稱為「${customLabel}」`);
         });
 
+        /* 一鍵導航槽位：依序路線、即時預覽、清空鈕與對調功能 */
+        document.getElementById('launchSlotsRouteBtn')?.addEventListener('click', async () => {
+            const filledSlots = state.quickNavSlots.map(resolveQuickNavSlotItem).filter(Boolean);
+            if (filledSlots.length < 2) {
+                showToast('⚠️ 至少需要設定 2 個導航槽位才能規劃依序路線');
+                return;
+            }
+            const btn = document.getElementById('launchSlotsRouteBtn');
+            btn.disabled = true;
+            try {
+                const stops = [];
+                for (const s of filledSlots) {
+                    if (hasValidCoords(s.lat, s.lng)) {
+                        stops.push({ name: s.label || s.fallbackNote || '站點', coord: `${s.lat},${s.lng}` });
+                    } else if (s.address && !String(s.address).startsWith('（')) {
+                        const geo = await geocodeAddressCached({ id: s.id || '', address: s.address });
+                        stops.push({ name: s.label || s.fallbackNote || '站點', coord: geo ? `${geo.lat},${geo.lng}` : s.address });
+                    }
+                }
+                if (stops.length < 2) {
+                    showToast('⚠️ 有效可導航槽位不足 2 站');
+                    return;
+                }
+                launchGoogleRouteByStops(stops);
+                showToast(`🗺️ 已開啟槽位 1～${stops.length} 依序多點導航`);
+            } finally {
+                btn.disabled = false;
+            }
+        });
+
+        document.getElementById('clearSlotCustomLabelBtn')?.addEventListener('click', () => {
+            const inp = document.getElementById('slotCustomLabelInput');
+            if (inp) { inp.value = ''; inp.focus(); }
+        });
+
+        document.getElementById('confirmSlotSwapBtn')?.addEventListener('click', () => {
+            const fromIdx = state.editingNavSlotIdx;
+            const targetIdx = parseInt(document.getElementById('slotSwapTargetSelect')?.value, 10);
+            if (fromIdx < 0 || fromIdx >= QUICK_NAV_SLOT_COUNT || !Number.isFinite(targetIdx) || targetIdx < 0 || targetIdx >= QUICK_NAV_SLOT_COUNT || fromIdx === targetIdx) return;
+            const temp = state.quickNavSlots[fromIdx];
+            state.quickNavSlots[fromIdx] = state.quickNavSlots[targetIdx];
+            state.quickNavSlots[targetIdx] = temp;
+            persistQuickNavSlots();
+            renderQuickNavSlots();
+            renderMainList();
+            document.getElementById('quickNavSlotModal').classList.remove('show');
+            showToast(`⇄ 已將槽位 #${fromIdx + 1} 與槽位 #${targetIdx + 1} 對調`);
+        });
+
         /* 單筆直接指派槽位彈窗 */
+        document.getElementById('directSlotLabelInput')?.addEventListener('input', renderDirectSlotButtonsGrid);
+        document.getElementById('clearDirectSlotLabelBtn')?.addEventListener('click', () => {
+            const inp = document.getElementById('directSlotLabelInput');
+            if (inp) { inp.value = ''; inp.focus(); renderDirectSlotButtonsGrid(); }
+        });
         document.getElementById('closeDirectSlotAssignBtn').addEventListener('click', () => document.getElementById('directSlotAssignModal').classList.remove('show'));
         document.getElementById('cancelDirectSlotAssignBtn').addEventListener('click', () => document.getElementById('directSlotAssignModal').classList.remove('show'));
         document.getElementById('directSlotAssignModal').addEventListener('click', e => {
@@ -5112,6 +5285,14 @@
             const item = state.locations.find(x => x.id === state.assigningRecordId);
             if (!item || slotIdx < 0 || slotIdx >= QUICK_NAV_SLOT_COUNT) return;
             const customLabel = (document.getElementById('directSlotLabelInput').value || '').trim().slice(0, 14);
+            // 若同一地點原本已在其他槽位，自動移轉至新槽位避免重複佔位
+            let movedFrom = -1;
+            state.quickNavSlots.forEach((s, i) => {
+                if (i !== slotIdx && s && s.id === item.id) {
+                    movedFrom = i;
+                    state.quickNavSlots[i] = null;
+                }
+            });
             state.quickNavSlots[slotIdx] = {
                 id: item.id,
                 label: customLabel || String(item.note || '快捷地點').slice(0, 14),
@@ -5124,7 +5305,8 @@
             renderQuickNavSlots();
             renderMainList();
             document.getElementById('directSlotAssignModal').classList.remove('show');
-            showToast(`🧭 已將「${state.quickNavSlots[slotIdx].label}」指派至槽位 #${slotIdx + 1}`);
+            const moveHint = movedFrom >= 0 ? `（已自槽位 #${movedFrom + 1} 移轉）` : '';
+            showToast(`🧭 已將「${state.quickNavSlots[slotIdx].label}」指派至槽位 #${slotIdx + 1}${moveHint}`);
         });
 
         /* 單日行程／多選地點一鍵匯入導航槽位彈窗 */
@@ -5961,6 +6143,8 @@
             const snap = snapshotForUndo();
             state.locations = [];
             state.selectedIds.clear();
+            state.quickNavSlots = Array(QUICK_NAV_SLOT_COUNT).fill(null);
+            persistQuickNavSlots();
             saveData({ trackChange: true });
             refreshViews();
             offerUndo('🗑️ 已清空全部紀錄', snap);
