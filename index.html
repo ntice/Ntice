@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <title>位置紀錄工作台 v3.3.0</title>
+    <title>位置紀錄工作台 v3.4.0</title>
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
     <style>
         :root {
@@ -110,6 +110,52 @@
         .preset-chip { flex-shrink: 0; white-space: nowrap; background: #f1f5f9; border: 1px solid #cbd5e1; color: #334155; padding: 4px 9px; font-size: 0.74rem; border-radius: 999px; font-weight: 600; }
         .preset-chip:active { background: #dbeafe; border-color: var(--primary); color: var(--primary); }
         .shortcut-chip { flex-shrink: 0; display: inline-flex; align-items: center; gap: 4px; text-decoration: none; background: #eff6ff; border: 1px solid #bfdbfe; color: #1d4ed8; padding: 5px 10px; font-size: 0.75rem; border-radius: 999px; font-weight: 700; white-space: nowrap; }
+
+        /* 5格預留一鍵導航快捷區 */
+        .quick-nav-card { background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%); border: 1px solid #cbd5e1; }
+        .quick-nav-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+        @media (max-width: 480px) { .quick-nav-grid { grid-template-columns: repeat(3, 1fr); } }
+        @media (max-width: 330px) { .quick-nav-grid { grid-template-columns: repeat(2, 1fr); } }
+        .nav-slot-wrap { position: relative; display: flex; flex-direction: column; }
+        .nav-slot-btn {
+            width: 100%; min-height: 58px; padding: 7px 6px 6px; border-radius: 10px;
+            display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+            text-align: center; transition: transform 0.08s ease, box-shadow 0.12s ease;
+            border: 1.5px solid #93c5fd; background: #eff6ff; color: #1e3a8a;
+            box-shadow: 0 2px 5px rgba(37, 99, 235, 0.12);
+        }
+        .nav-slot-btn:active { transform: scale(0.96); }
+        .nav-slot-btn.is-empty {
+            background: #f8fafc; border: 1.5px dashed #cbd5e1; color: #64748b;
+            box-shadow: none;
+        }
+        .nav-slot-btn.is-empty:hover { border-color: var(--primary); color: var(--primary); background: #f0f9ff; }
+        .nav-slot-num {
+            position: absolute; top: 4px; left: 5px; font-size: 0.62rem; font-weight: 800;
+            line-height: 1; padding: 2px 4px; border-radius: 4px;
+            background: rgba(15, 23, 42, 0.08); color: inherit; pointer-events: none;
+        }
+        .nav-slot-edit-btn {
+            position: absolute; top: 3px; right: 3px; width: 20px; height: 20px; padding: 0;
+            border-radius: 6px; font-size: 0.68rem; line-height: 1;
+            background: rgba(255, 255, 255, 0.88); border: 1px solid #cbd5e1; color: #334155;
+            display: inline-flex; align-items: center; justify-content: center;
+        }
+        .nav-slot-icon { font-size: 1.15rem; line-height: 1.1; margin-top: 4px; }
+        .nav-slot-label {
+            font-size: 0.76rem; font-weight: 800; max-width: 100%;
+            overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+        }
+        .nav-slot-btn.is-empty .nav-slot-label { font-weight: 600; font-size: 0.72rem; }
+        .slot-pick-item {
+            display: flex; justify-content: space-between; align-items: center; gap: 8px;
+            padding: 8px 9px; border: 1px solid var(--border); border-radius: 8px;
+            margin-bottom: 6px; background: #fff; cursor: pointer;
+        }
+        .slot-pick-item:hover { border-color: var(--primary); background: #eff6ff; }
+        .slot-pick-info { min-width: 0; flex: 1; }
+        .slot-pick-name { font-size: 0.84rem; font-weight: 700; color: #0f172a; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .slot-pick-sub { font-size: 0.72rem; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
         .parking-box { display: none; background: #fffbeb; border: 1px solid #fde68a; border-radius: 8px; padding: 8px; margin-top: 6px; }
         .parking-box.show { display: block; }
@@ -347,6 +393,14 @@
 
     <!-- 分頁 1：紀錄 -->
     <section id="page-record" class="page active">
+        <div class="card quick-nav-card">
+            <div class="section-head" style="margin-bottom:6px;">
+                <div class="section-title">🧭 一鍵快速導航（5 格自訂槽位）</div>
+                <span style="font-size:0.71rem; color:var(--muted); font-weight:600;">點按鈕直接導航 · 點 ✎ 更換/清空</span>
+            </div>
+            <div id="quickNavSlotsGrid" class="quick-nav-grid"></div>
+        </div>
+
         <div class="card">
             <div class="section-head">
                 <div class="section-title">⚡ 一鍵快速紀錄</div>
@@ -464,10 +518,6 @@
                     <button type="button" id="inlineCreateTripBtn" class="btn-outline btn-xs">＋設為目前</button>
                 </div>
 
-                <div class="sub-label" style="margin-top:8px; padding-top:8px; border-top:1px dashed var(--border);">
-                    <span>⭐ 常用釘選地點快速導航</span>
-                </div>
-                <div class="scroll-bar" id="quickShortcutsBar" style="margin-bottom:0;"></div>
             </div>
         </form>
 
@@ -1003,6 +1053,28 @@
     </div>
 </div>
 
+<div id="quickNavSlotModal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-card">
+        <div class="section-head">
+            <div id="quickNavSlotModalTitle" class="modal-title" style="margin:0;">🧭 設定一鍵導航按鈕 #1</div>
+            <button id="closeQuickNavSlotModalBtn" class="btn-outline btn-xs" type="button">✕ 關閉</button>
+        </div>
+        <div class="help-text" style="margin:0 0 8px;">從已儲存的地點載入至快捷按鈕，可自訂按鈕顯示短名稱（例：集合點、餐廳、停車場）。</div>
+        <div class="field-box">
+            <label class="field-label" for="slotCustomLabelInput">按鈕顯示短名稱（選填，留空則自動帶入地點名稱）</label>
+            <input type="text" id="slotCustomLabelInput" placeholder="例：第一站、午餐餐廳、高鐵站..." maxlength="14">
+        </div>
+        <div class="input-row">
+            <input type="text" id="slotSearchSavedInput" placeholder="篩選已儲存地點名稱、團名或地址...">
+        </div>
+        <div id="slotSavedListBox" style="max-height: 44vh; max-height: 44dvh; overflow-y: auto; margin-bottom: 8px;"></div>
+        <div class="input-row" style="justify-content: space-between; margin-bottom: 0;">
+            <button id="clearQuickNavSlotBtn" class="btn-danger btn-xs" type="button">🗑️ 清空此按鈕槽位</button>
+            <button id="saveSlotLabelOnlyBtn" class="btn-primary btn-xs" type="button" style="display:none;">💾 僅更新按鈕名稱</button>
+        </div>
+    </div>
+</div>
+
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 <script>
 (function() {
@@ -1013,6 +1085,8 @@
     const TRIPS_KEY = 'ntice_trips_v1';
     const CUSTOM_TAGS_KEY = 'ntice_custom_tags_v1';
     const HOME_OFFICE_KEY = 'ntice_home_office_v1';
+    const QUICK_NAV_SLOTS_KEY = 'ntice_quick_nav_slots_v1';
+    const QUICK_NAV_SLOT_COUNT = 5;
 
     const memoryStore = Object.create(null);
     function safeGetStorage(key, fallback) {
@@ -1081,6 +1155,8 @@
         tagStyles: {},
         trips: { current: '', list: [] },
         homeOffice: { home: null, office: null },
+        quickNavSlots: [null, null, null, null, null],
+        editingNavSlotIdx: -1,
         currentRefCoords: null,
         detectedCity: '',
         searchRegion: '__NEARBY__',
@@ -1754,21 +1830,158 @@
         batchDateModal.classList.add('show');
     }
 
-    function renderQuickShortcuts() {
-        const bar = document.getElementById('quickShortcutsBar');
-        if (!bar) return;
-        const active = state.locations.filter(x => !x.archived);
-        const pinned = active.filter(x => x.pinned);
-        const picks = (pinned.length ? pinned : active.slice(0, 6)).slice(0, 8);
-        if (!picks.length) {
-            bar.innerHTML = '<span style="font-size:0.74rem; color:var(--muted);">尚無常用地點（在列表點「⋯ → 設為常用捷徑」可加入）</span>';
+    function loadQuickNavSlots() {
+        const empty = Array(QUICK_NAV_SLOT_COUNT).fill(null);
+        try {
+            const raw = JSON.parse(safeGetStorage(QUICK_NAV_SLOTS_KEY, 'null'));
+            if (!Array.isArray(raw)) return empty;
+            return empty.map((_, idx) => {
+                const s = raw[idx];
+                if (!s || typeof s !== 'object') return null;
+                const lat = String(s.lat || '').trim();
+                const lng = String(s.lng || '').trim();
+                const address = String(s.address || '').trim();
+                const label = String(s.label || '').trim().slice(0, 14);
+                const id = String(s.id || '').trim();
+                if (!label && !address && !hasValidCoords(lat, lng)) return null;
+                return {
+                    id,
+                    label: label || '快捷地點',
+                    tag: normalizeLegacyTag(s.tag),
+                    address,
+                    lat: hasValidCoords(lat, lng) ? parseFloat(lat).toFixed(6) : '',
+                    lng: hasValidCoords(lat, lng) ? parseFloat(lng).toFixed(6) : ''
+                };
+            });
+        } catch (e) {
+            return empty;
+        }
+    }
+
+    function persistQuickNavSlots() {
+        safeSetStorage(QUICK_NAV_SLOTS_KEY, JSON.stringify(state.quickNavSlots));
+    }
+
+    function resolveQuickNavSlotItem(slot) {
+        if (!slot) return null;
+        if (slot.id) {
+            const live = state.locations.find(x => x.id === slot.id);
+            if (live) {
+                return {
+                    ...slot,
+                    tag: live.tag || slot.tag,
+                    address: live.address || slot.address,
+                    lat: hasValidCoords(live.lat, live.lng) ? live.lat : slot.lat,
+                    lng: hasValidCoords(live.lat, live.lng) ? live.lng : slot.lng,
+                    fallbackNote: live.note
+                };
+            }
+        }
+        return { ...slot, fallbackNote: slot.label };
+    }
+
+    function renderQuickNavSlots() {
+        const grid = document.getElementById('quickNavSlotsGrid');
+        if (!grid) return;
+        grid.innerHTML = state.quickNavSlots.map((rawSlot, idx) => {
+            const slot = resolveQuickNavSlotItem(rawSlot);
+            if (!slot) {
+                return `
+                    <div class="nav-slot-wrap">
+                        <button type="button" class="nav-slot-btn is-empty" data-slot-open="${idx}" title="點擊載入已儲存地點">
+                            <span class="nav-slot-num">${idx + 1}</span>
+                            <span class="nav-slot-icon">➕</span>
+                            <span class="nav-slot-label">載入地點</span>
+                        </button>
+                    </div>
+                `;
+            }
+            const st = getTagStyle(slot.tag);
+            const displayLabel = slot.label || slot.fallbackNote || '快捷地點';
+            return `
+                <div class="nav-slot-wrap">
+                    <button type="button" class="nav-slot-btn" data-slot-go="${idx}" style="background:${st.bg}; border-color:${st.fg}; color:${st.fg};" title="一鍵導航至：${esc(displayLabel)}">
+                        <span class="nav-slot-num">${idx + 1}</span>
+                        <span class="nav-slot-icon">${esc(st.icon)}</span>
+                        <span class="nav-slot-label">${esc(displayLabel)}</span>
+                    </button>
+                    <button type="button" class="nav-slot-edit-btn" data-slot-edit="${idx}" title="更換或清空此槽位" aria-label="設定槽位 ${idx + 1}">✎</button>
+                </div>
+            `;
+        }).join('');
+    }
+
+    function openQuickNavSlotModal(slotIdx) {
+        if (slotIdx < 0 || slotIdx >= QUICK_NAV_SLOT_COUNT) return;
+        state.editingNavSlotIdx = slotIdx;
+        const cur = resolveQuickNavSlotItem(state.quickNavSlots[slotIdx]);
+        document.getElementById('quickNavSlotModalTitle').textContent = `🧭 設定一鍵導航按鈕 #${slotIdx + 1}`;
+        const labelInput = document.getElementById('slotCustomLabelInput');
+        const searchInputEl = document.getElementById('slotSearchSavedInput');
+        const clearBtn = document.getElementById('clearQuickNavSlotBtn');
+        const saveLabelBtn = document.getElementById('saveSlotLabelOnlyBtn');
+        labelInput.value = cur ? (cur.label || '') : '';
+        searchInputEl.value = '';
+        clearBtn.style.display = cur ? 'inline-block' : 'none';
+        saveLabelBtn.style.display = cur ? 'inline-block' : 'none';
+        renderQuickNavSlotSavedList();
+        document.getElementById('quickNavSlotModal').classList.add('show');
+    }
+
+    function renderQuickNavSlotSavedList() {
+        const box = document.getElementById('slotSavedListBox');
+        const kw = (document.getElementById('slotSearchSavedInput').value || '').trim().toLowerCase();
+        const candidates = state.locations.filter(x => {
+            const validCoord = hasValidCoords(x.lat, x.lng);
+            const validAddr = x.address && !String(x.address).startsWith('（');
+            if (!validCoord && !validAddr) return false;
+            if (!kw) return true;
+            return String(x.note || '').toLowerCase().includes(kw) ||
+                String(x.tripName || '').toLowerCase().includes(kw) ||
+                String(x.address || '').toLowerCase().includes(kw) ||
+                String(x.tag || '').toLowerCase().includes(kw);
+        });
+
+        if (!candidates.length) {
+            box.innerHTML = `<div class="empty-state">${state.locations.length ? '找不到符合的已儲存地點' : '尚無已儲存地點，請先透過上方按鈕或搜尋存下地點'}</div>`;
             return;
         }
-        bar.innerHTML = picks.map(item => {
-            const { navHref } = getItemNavAndMapLinks(item);
+
+        box.innerHTML = candidates.slice(0, 40).map(item => {
             const st = getTagStyle(item.tag);
-            return `<a class="shortcut-chip" href="${navHref}" target="_blank" rel="noopener noreferrer">${esc(st.icon)} ${esc(item.note)}</a>`;
+            const meta = [
+                item.tripName ? `🧳 ${item.tripName}` : '',
+                item.archived ? '📦 已收起' : '',
+                item.address && !item.address.startsWith('（') ? item.address : `${item.lat}, ${item.lng}`
+            ].filter(Boolean).join(' · ');
+            return `
+                <div class="slot-pick-item" data-pick-saved-id="${esc(item.id)}">
+                    <div class="slot-pick-info">
+                        <div class="slot-pick-name">${esc(st.icon)} ${esc(item.note)}</div>
+                        <div class="slot-pick-sub">${esc(meta)}</div>
+                    </div>
+                    <button type="button" class="btn-primary btn-xs">載入</button>
+                </div>
+            `;
         }).join('');
+    }
+
+    function assignSavedItemToSlot(slotIdx, itemId) {
+        const item = state.locations.find(x => x.id === itemId);
+        if (!item || slotIdx < 0 || slotIdx >= QUICK_NAV_SLOT_COUNT) return;
+        const customLabel = (document.getElementById('slotCustomLabelInput').value || '').trim().slice(0, 14);
+        state.quickNavSlots[slotIdx] = {
+            id: item.id,
+            label: customLabel || String(item.note || '快捷地點').slice(0, 14),
+            tag: item.tag || '行程',
+            address: item.address || '',
+            lat: hasValidCoords(item.lat, item.lng) ? item.lat : '',
+            lng: hasValidCoords(item.lat, item.lng) ? item.lng : ''
+        };
+        persistQuickNavSlots();
+        renderQuickNavSlots();
+        document.getElementById('quickNavSlotModal').classList.remove('show');
+        showToast(`✅ 按鈕 #${slotIdx + 1} 已載入「${state.quickNavSlots[slotIdx].label}」`);
     }
 
     function checkGeoFence(latNum, lngNum) {
@@ -1942,7 +2155,6 @@
             state.locations.forEach(item => {
                 if (!item.archived && item.tag === '停車') {
                     item.archived = true;
-                    item.pinned = false;
                     archivedOldParking++;
                 }
             });
@@ -2120,7 +2332,7 @@
             : `共 ${state.locations.length} 筆`;
         syncAllTagSelects();
         syncTripSelectors();
-        renderQuickShortcuts();
+        renderQuickNavSlots();
         updateBackupUI();
         updateSnapshotUI();
         if (exportStatusMsg && !state.lastExport) {
@@ -2298,7 +2510,6 @@
             <button class="sheet-item" type="button" data-sheet="show-on-map">🗺️ 在「③ 地圖」定位此點</button>
             <button class="sheet-item" type="button" data-sheet="done">${item.done ? '↩️ 取消完成標記' : '✅ 標記為已完成'}</button>
             <button class="sheet-item" type="button" data-sheet="edit">✏️ 編輯內容、日期、分類與團名</button>
-            <button class="sheet-item" type="button" data-sheet="pin">${item.pinned ? '📌 取消常用釘選' : '⭐ 設為常用捷徑'}</button>
             <button class="sheet-item" type="button" data-sheet="archive">${item.archived ? '📤 還原到一般列表' : '📦 收起此地點'}</button>
             <button class="sheet-item" type="button" data-sheet="relocate">🎯 重新定位目前位置</button>
             <button class="sheet-item" type="button" data-sheet="share">📤 分享地點</button>
@@ -2348,7 +2559,6 @@
         if (act === 'done') toggleDoneState(id);
         if (act === 'relocate') relocateRecordInPlace(id, false);
         if (act === 'share') shareSingleRecord(id);
-        if (act === 'pin') togglePin(id);
         if (act === 'edit') openEditModal(id);
         if (act === 'archive') toggleArchive(id);
         if (act === 'copy') copyRecord(id);
@@ -2382,6 +2592,14 @@
                 item.accuracy = acc;
                 if (geo.address && !geo.address.startsWith('（')) item.address = geo.address;
                 item.timestamp = nowTimeStr();
+                state.quickNavSlots.forEach(s => {
+                    if (s && s.id === item.id) {
+                        s.lat = lat;
+                        s.lng = lng;
+                        if (geo.address && !geo.address.startsWith('（')) s.address = geo.address;
+                    }
+                });
+                persistQuickNavSlots();
                 saveData({ trackChange: true });
                 refreshViews();
                 offerUndo(`🎯 已更新「${item.note}」位置（±${acc}m）`, snap);
@@ -2413,7 +2631,6 @@
         if (!item) return;
         const snap = snapshotForUndo();
         item.archived = !item.archived;
-        if (item.archived) item.pinned = false;
         saveData({ trackChange: true });
         refreshViews();
         offerUndo(item.archived ? `📦 已收起「${item.note}」` : `📤 已還原「${item.note}」`, snap);
@@ -2428,7 +2645,6 @@
         state.locations.forEach(x => {
             if (state.selectedIds.has(x.id)) {
                 x.archived = !unarchive;
-                if (x.archived) x.pinned = false;
             }
         });
         state.selectedIds.clear();
@@ -3448,10 +3664,17 @@
             primary.tripName = primary.tripName || group.map(x => x.tripName).find(Boolean) || '';
             primary.planDate = getRecordDateKey(primary);
             primary.done = group.every(x => x.done);
-            primary.pinned = group.some(x => x.pinned);
             group.forEach(x => { if (x.id !== primary.id) { removeIds.add(x.id); mergedCount++; } });
         });
 
+        state.pendingDupGroups.forEach(group => {
+            const primary = group.find(x => hasValidCoords(x.lat, x.lng)) || group[0];
+            const secIds = new Set(group.filter(x => x.id !== primary.id).map(x => x.id));
+            state.quickNavSlots.forEach(s => {
+                if (s && s.id && secIds.has(s.id)) s.id = primary.id;
+            });
+        });
+        persistQuickNavSlots();
         state.locations = state.locations.filter(x => !removeIds.has(x.id));
         state.selectedIds.clear();
         state.pendingDupGroups = [];
@@ -3674,14 +3897,7 @@
         setHelp(notes.length ? `（${notes.join('、')}，未標示）` : '');
     }
 
-    function togglePin(id) {
-        const item = state.locations.find(x => x.id === id);
-        if (!item) return;
-        item.pinned = !item.pinned;
-        if (item.pinned) item.archived = false;
-        saveData({ trackChange: false });
-        refreshViews();
-    }
+
 
     /* 清爽三層降噪卡片結構：日期放在時間前面 */
     function renderItemHTML(item, distText, allowMultiSelect, opts) {
@@ -3721,7 +3937,6 @@
         const subLineText = summaryParts.join(' · ') || '點此展開詳情';
 
         const extraPills = [];
-        if (item.pinned) extraPills.push('<span class="pill pin-pill">⭐常用</span>');
         if (item.archived) extraPills.push('<span class="pill arch-pill">📦已收起</span>');
         if (item.tripName) extraPills.push(`<span class="pill trip-pill">🧳 ${esc(item.tripName)}</span>`);
         extraPills.push(`<span class="pill date-pill pill-clickable" data-filter-date="${esc(dateKey)}">📅 行程日期 ${esc(dateKey)}</span>`);
@@ -3760,7 +3975,7 @@
     function renderRecentList() {
         const recentEl = document.getElementById('recentList');
         const activeItems = state.locations.filter(x => !x.archived);
-        const top2 = [...activeItems].sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0)).slice(0, 2);
+        const top2 = activeItems.slice(0, 2);
         state._recentIds = top2.map(x => x.id);
         recentEl.innerHTML = top2.length
             ? top2.map(item => renderItemHTML(item, '', false, { showTodo: false, hideDatePill: false, hideTripPill: false })).join('')
@@ -3839,8 +4054,6 @@
         });
 
         list.sort((a, b) => {
-            const pinDiff = (b.item.pinned ? 1 : 0) - (a.item.pinned ? 1 : 0);
-            if (pinDiff !== 0) return pinDiff;
             if (state.activeTag === '停車' && state.sortMode === 'new') {
                 const remA = getParkingRemainMins(a.item);
                 const remB = getParkingRemainMins(b.item);
@@ -3986,7 +4199,6 @@
         item.parkSlot = document.getElementById('editSlot').value.trim();
         item.parkMins = newMins;
         item.archived = newArchived;
-        if (newArchived) item.pinned = false;
         const latStr = document.getElementById('editLat').value.trim();
         const lngStr = document.getElementById('editLng').value.trim();
         if (!latStr && !lngStr) {
@@ -4002,6 +4214,17 @@
             if (!item.parkMins) item.parkMins = 60;
         }
 
+        state.quickNavSlots.forEach(s => {
+            if (s && s.id === item.id) {
+                s.tag = item.tag || s.tag;
+                s.address = item.address || s.address;
+                if (hasValidCoords(item.lat, item.lng)) {
+                    s.lat = item.lat;
+                    s.lng = item.lng;
+                }
+            }
+        });
+        persistQuickNavSlots();
         saveData({ trackChange: true });
         closeEditModal();
         refreshViews();
@@ -4223,10 +4446,11 @@
 
     function buildFullBackupPayload() {
         return {
-            version: '3.3.0',
+            version: '3.4.0',
             exportedAt: Date.now(),
             locations: state.locations,
             homeOffice: state.homeOffice,
+            quickNavSlots: state.quickNavSlots,
             customTags: state.customTags,
             tagStyles: state.tagStyles,
             trips: state.trips
@@ -4347,6 +4571,14 @@
                     else if (!merge) state.homeOffice.office = null;
                     persistHomeOfficeData();
                 }
+                if (Array.isArray(rawObj.quickNavSlots)) {
+                    for (let i = 0; i < QUICK_NAV_SLOT_COUNT; i++) {
+                        const s = rawObj.quickNavSlots[i];
+                        if (s && typeof s === 'object') state.quickNavSlots[i] = s;
+                        else if (!merge) state.quickNavSlots[i] = null;
+                    }
+                    persistQuickNavSlots();
+                }
                 if (Array.isArray(rawObj.customTags)) {
                     if (!merge) state.customTags = [];
                     rawObj.customTags.forEach(t => {
@@ -4405,6 +4637,66 @@
     }
 
     function bindAllEvents() {
+        const quickNavGridEl = document.getElementById('quickNavSlotsGrid');
+        const quickNavSlotModalEl = document.getElementById('quickNavSlotModal');
+        if (quickNavGridEl) {
+            quickNavGridEl.addEventListener('click', e => {
+                const editBtn = e.target.closest('[data-slot-edit]');
+                if (editBtn) {
+                    e.stopPropagation();
+                    openQuickNavSlotModal(parseInt(editBtn.getAttribute('data-slot-edit'), 10));
+                    return;
+                }
+                const openBtn = e.target.closest('[data-slot-open]');
+                if (openBtn) {
+                    openQuickNavSlotModal(parseInt(openBtn.getAttribute('data-slot-open'), 10));
+                    return;
+                }
+                const goBtn = e.target.closest('[data-slot-go]');
+                if (goBtn) {
+                    const idx = parseInt(goBtn.getAttribute('data-slot-go'), 10);
+                    const slot = resolveQuickNavSlotItem(state.quickNavSlots[idx]);
+                    if (!slot) { openQuickNavSlotModal(idx); return; }
+                    const navUrl = buildFixedSpotNavUrl({
+                        label: slot.label || slot.fallbackNote,
+                        address: slot.address,
+                        lat: slot.lat,
+                        lng: slot.lng
+                    });
+                    showToast(`🧭 一鍵導航：「${slot.label || slot.fallbackNote}」`);
+                    openExternalUrl(navUrl);
+                }
+            });
+        }
+        document.getElementById('closeQuickNavSlotModalBtn').addEventListener('click', () => quickNavSlotModalEl.classList.remove('show'));
+        quickNavSlotModalEl.addEventListener('click', e => { if (e.target === quickNavSlotModalEl) quickNavSlotModalEl.classList.remove('show'); });
+        document.getElementById('slotSearchSavedInput').addEventListener('input', renderQuickNavSlotSavedList);
+        document.getElementById('slotSavedListBox').addEventListener('click', e => {
+            const row = e.target.closest('[data-pick-saved-id]');
+            if (!row) return;
+            assignSavedItemToSlot(state.editingNavSlotIdx, row.getAttribute('data-pick-saved-id'));
+        });
+        document.getElementById('saveSlotLabelOnlyBtn').addEventListener('click', () => {
+            const idx = state.editingNavSlotIdx;
+            if (idx < 0 || !state.quickNavSlots[idx]) return;
+            const newLabel = (document.getElementById('slotCustomLabelInput').value || '').trim().slice(0, 14);
+            if (!newLabel) { showToast('請輸入按鈕顯示名稱'); return; }
+            state.quickNavSlots[idx].label = newLabel;
+            persistQuickNavSlots();
+            renderQuickNavSlots();
+            quickNavSlotModalEl.classList.remove('show');
+            showToast(`✅ 已更新按鈕 #${idx + 1} 名稱為「${newLabel}」`);
+        });
+        document.getElementById('clearQuickNavSlotBtn').addEventListener('click', () => {
+            const idx = state.editingNavSlotIdx;
+            if (idx < 0 || idx >= QUICK_NAV_SLOT_COUNT) return;
+            state.quickNavSlots[idx] = null;
+            persistQuickNavSlots();
+            renderQuickNavSlots();
+            quickNavSlotModalEl.classList.remove('show');
+            showToast(`🗑️ 已清空導航按鈕 #${idx + 1}`);
+        });
+
         recordBtn.addEventListener('click', () => {
             executeRecordLocation({ isOneTap: true, tag: '行程', prefixLabel: '' });
         });
@@ -4618,7 +4910,7 @@
 
             saveAutoSnapshot(`收起整團 ${trip} 前`);
             const snap = snapshotForUndo();
-            targets.forEach(x => { x.archived = true; x.pinned = false; });
+            targets.forEach(x => { x.archived = true; });
             if (state.trips.current === trip) {
                 state.trips.current = '';
                 persistTripsData();
@@ -4838,6 +5130,7 @@
             if (routeOrderModal.classList.contains('show')) { routeOrderModal.classList.remove('show'); return; }
             if (tagStyleModal.classList.contains('show')) { tagStyleModal.classList.remove('show'); return; }
             if (dupModal.classList.contains('show')) { dupModal.classList.remove('show'); return; }
+            if (document.getElementById('quickNavSlotModal').classList.contains('show')) { document.getElementById('quickNavSlotModal').classList.remove('show'); return; }
             if (homeOfficeModal.classList.contains('show')) { homeOfficeModal.classList.remove('show'); return; }
             if (toolsModal.classList.contains('show')) { toolsModal.classList.remove('show'); return; }
             if (state.selectMode) setSelectMode(false);
@@ -5421,6 +5714,7 @@
         state.tagStyles = loadTagStyles();
         state.trips = loadTripsData();
         state.homeOffice = loadHomeOfficeData();
+        state.quickNavSlots = loadQuickNavSlots();
         try {
             state.locations = normalizeRecords(JSON.parse(safeGetStorage(STORAGE_KEY, '[]')));
         } catch (e) {
