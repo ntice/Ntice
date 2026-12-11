@@ -1,10 +1,10 @@
-<!-- 位置紀錄工作台 v5.13｜更新日期：2026-12-11｜由 v5.12 升級：1. 實作首頁「目前位置」展開列補齊「🧭 複製座標」按鈕與文案一致性，並於地圖雙併發補查進度條即時顯示同時處理中的地點名稱；2. 徹底整併手動補登重複操作：移除重複唯讀預覽框與雙重儲存鈕（直接填入可編輯欄位並合併為單一「✅ 儲存補登紀錄」）、明確區分「解析」與「📋 貼入剪貼簿」分工；3. 清理其他重複入口：移除「備份與工具」過時補登跳轉卡、補登模式自動隱藏細項內重複的定位存檔鈕，並保留切回搜尋模式時細項面板原本收合狀態 -->
+<!-- 位置紀錄工作台 v5.15｜更新日期：2026-12-11｜由 v5.14 升級：1) 補登自動解析區取消預設顯示完整地址與緯／經度拆分欄位，改為單一座標格式並於狀態列新增「✏️ 編輯」切換鍵；2) 切回搜尋模式自動清掉未手動編輯的自動帶入名稱；3) 補登解析與「帶入現況」加入請求序號防重入與載入狀態防護 -->
 <!DOCTYPE html>
 <html lang="zh-TW">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>位置紀錄工作台 v5.13</title>
+  <title>位置紀錄工作台 v5.15</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
   <style>
   :root { --primary: #2563eb; --danger: #dc2626; --success: #16a34a; --warn: #d97706; --bg: #f4f6f9; --card: #ffffff; --text: #0f172a; --muted: #64748b; --border: #e2e8f0; }
@@ -208,9 +208,13 @@
     .record-meta-click:hover { color: var(--primary); }
     .record-meta-slot { color: #1d4ed8; font-weight: 700; }
     .record-title { font-weight: 700; font-size: 0.94rem; color: #0f172a; line-height: 1.38; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; word-break: break-word; cursor: pointer; flex: 1; min-width: 0; }
-    .manual-status-note { margin: 0 0 6px; padding: 6px 8px; border-radius: 7px; font-size: 0.76rem; line-height: 1.42; background: #f8fafc; border: 1px solid var(--border); color: #475569; }
+    .manual-status-note { margin: 0 0 6px; padding: 7px 9px; border-radius: 7px; font-size: 0.76rem; line-height: 1.42; background: #f8fafc; border: 1px solid var(--border); color: #475569; display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+    .manual-status-note .manual-status-text { flex: 1; min-width: 0; word-break: break-word; }
+    .manual-status-note button { flex-shrink: 0; }
     .manual-status-note.is-ok { background: #f0fdf4; border-color: #86efac; color: #166534; }
     .manual-status-note.is-warn { background: #fffbeb; border-color: #fde68a; color: #92400e; }
+    .manual-edit-fields { display: none; margin: 0 0 6px; padding: 8px; border-radius: 8px; background: #f8fafc; border: 1px dashed #cbd5e1; }
+    .manual-edit-fields.show { display: block; }
     .record-item.is-expanded .record-title { display: block; -webkit-line-clamp: unset; overflow: visible; }
     .pill { font-size: 0.68rem; padding: 1px 6px; border-radius: 5px; font-weight: 600; flex-shrink: 0; display: inline-flex; align-items: center; gap: 2px; }
     .pill-clickable { cursor: pointer; }
@@ -372,7 +376,7 @@
 <body>
 <div class="container">
   <div class="top-bar">
-    <h1>📍 位置工作台 <span id="appVersionBadge" class="ver-badge">v5.13</span> <span id="totalBadge" class="count-badge" style="cursor:pointer;" title="點擊查看全部列表">0 筆</span></h1>
+    <h1>📍 位置工作台 <span id="appVersionBadge" class="ver-badge">v5.15</span> <span id="totalBadge" class="count-badge" style="cursor:pointer;" title="點擊查看全部列表">0 筆</span></h1>
     <div class="top-actions">
       <button id="goHomeBtn" class="btn-outline btn-xs" type="button" style="display:none; background:#ecfdf5; border-color:#a7f3d0; color:#065f46;">🏠 家</button>
       <button id="goOfficeBtn" class="btn-outline btn-xs" type="button" style="display:none; background:#eff6ff; border-color:#bfdbfe; color:#1e40af;">🏢 公司</button>
@@ -507,23 +511,27 @@
         </div>
       </div>
       <div id="placeSearchAssistBox" class="search-fallback-assist" aria-live="polite"></div>
-      <!-- 整併後的手動補登展開面板（解析結果直接填入下方可編輯欄位，單一按鈕儲存） -->
+      <!-- v5.15 整併後的手動補登展開面板（預設收合地址與座標編輯欄，改以狀態摘要＋編輯鍵操作） -->
       <div id="manualExtraPanel" class="manual-extra-panel">
         <div class="sub-label">
-          <span>✏️ 手動補登欄位（貼上連結／地址／座標自動拆解）</span>
+          <span>✏️ 手動補登（貼上連結／地址／座標自動解析）</span>
           <div style="display:flex; gap:4px;">
             <button id="pasteManualClipBtn" class="btn-primary btn-xs" type="button">📋 貼入剪貼簿</button>
             <button id="fillCurrentLocBtn" class="btn-outline btn-xs" type="button">🎯 帶入現況</button>
             <button id="resetManualFormBtn" class="btn-outline btn-xs" type="button">清空</button>
           </div>
         </div>
-        <div id="manualStatus" class="manual-status-note">💡 貼上 Google 地圖分享內容、經緯度或地址，系統會直接填入下方欄位供確認或微調。</div>
-        <div class="input-row">
-          <input type="text" id="manualAddress" placeholder="完整地址（選填，或貼含地址的文字自動拆出）">
+        <div id="manualStatus" class="manual-status-note">
+          <span id="manualStatusText" class="manual-status-text">💡 貼上 Google 地圖分享內容、經緯度或地址即自動解析。</span>
+          <button id="toggleManualEditBtn" class="btn-outline btn-xs" type="button">✏️ 編輯</button>
         </div>
-        <div class="grid-2">
-          <input type="text" id="manualLat" placeholder="緯度（例：24.687000）">
-          <input type="text" id="manualLng" placeholder="經度（例：120.876000）">
+        <div id="manualEditFields" class="manual-edit-fields">
+          <div class="input-row">
+            <input type="text" id="manualAddress" placeholder="完整地址（選填）">
+          </div>
+          <div class="input-row mb-0">
+            <input type="text" id="manualCoords" placeholder="經緯度座標（選填，例：24.687000, 120.876000）">
+          </div>
         </div>
         <div class="input-row mb-4">
           <button id="addManualBtn" class="btn-success" style="width:100%; font-weight:700;" type="button">✅ 儲存補登紀錄</button>
@@ -1169,8 +1177,8 @@
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 <script>
 (function() {
-  // v5.13 版號常數：同步套用於畫面、標題與備份檔名
-  const APP_VERSION = 'v5.13';
+  // v5.15 版號常數：同步套用於畫面、標題與備份檔名
+  const APP_VERSION = 'v5.15';
   const STORAGE_KEY = 'saved_locations_v2';
   const SETTINGS_KEY = 'ntice_settings_v1';
   const SNAPSHOT_KEY = 'ntice_snapshot_v1';
@@ -1318,6 +1326,11 @@
     returnToSelectMode: false,
     manualMode: false,
     detailUserOpen: false, // v5.13 新增：記憶使用者於搜尋模式是否自行展開細項設定
+    manualAutoNote: false, // v5.14 新增：標記名稱是否為解析／現況自動填入（未手動修改前可被下次解析覆寫）
+    manualAutoAddress: false, // v5.14 新增：標記地址是否為解析／現況自動填入
+    manualAutoCoords: false, // v5.15 新增：標記座標是否為解析／現況自動填入
+    manualEditOpen: false, // v5.15 新增：控制補登編輯欄位是否展開
+    manualParseSeq: 0, // v5.15 新增：補登非同步解析請求序號，避免舊回應覆寫新操作
     actionSheetId: null,
     hotelPickerItems: [],
     currentFilteredIds: [],
@@ -5545,6 +5558,8 @@
           tagInput.value = chosenTag;
           syncRecordTagUI();
           noteInput.value = '';
+          state.manualAutoNote = false;
+          state.manualAutoCoords = false;
           customTagInput.value = '';
           $('parkSlotInput').value = '';
           $('parkMinsInput').value = '';
@@ -5566,14 +5581,44 @@
       12000
     );
   }
-  // v5.13 整併優化：統一設定手動補登狀態條樣式與訊息，取消重複的唯讀預覽卡片
+  // v5.15 整併優化：狀態列保留右側「✏️ 編輯」切換鍵，僅更新文字節點內容
   function setManualStatus(msg, tone) {
     const el = $('manualStatus');
+    const txtEl = $('manualStatusText');
+    if (txtEl) txtEl.textContent = msg;
+    else if (el) el.textContent = msg;
     if (!el) return;
-    el.textContent = msg;
     el.classList.remove('is-ok', 'is-warn');
     if (tone === 'ok') el.classList.add('is-ok');
     else if (tone === 'warn') el.classList.add('is-warn');
+  }
+  // v5.15 新增：切換補登地址／座標編輯欄位展開狀態
+  function setManualEditOpen(isOpen, focusPreferred) {
+    state.manualEditOpen = !!isOpen;
+    const panel = $('manualEditFields');
+    const btn = $('toggleManualEditBtn');
+    if (panel) panel.classList.toggle('show', state.manualEditOpen);
+    if (btn) {
+      btn.textContent = state.manualEditOpen ? '收合編輯' : '✏️ 編輯';
+      btn.classList.toggle('active-toggle', state.manualEditOpen);
+    }
+    if (state.manualEditOpen) {
+      const detailBody = $('detailSettingsBody');
+      const detailBtn = $('toggleDetailSettingsBtn');
+      if (detailBody && detailBody.style.display === 'none') {
+        detailBody.style.display = 'block';
+        if (detailBtn) {
+          detailBtn.textContent = '收合細項';
+          detailBtn.classList.add('active-toggle');
+        }
+      }
+      if (focusPreferred) {
+        const addrEl = $('manualAddress');
+        const coordsEl = $('manualCoords');
+        if (addrEl && (!addrEl.value.trim() || (coordsEl && coordsEl.value.trim()))) addrEl.focus();
+        else if (coordsEl) coordsEl.focus();
+      }
+    }
   }
   function setSearchOrManualMode(isManual) {
     state.manualMode = !!isManual;
@@ -5605,6 +5650,12 @@
         }
       }
     } else {
+      // v5.15 修正：切回搜尋模式時清掉手動補登自動帶入的名稱，避免誤帶入「紀錄目前位置」
+      if (state.manualAutoNote) {
+        noteInput.value = '';
+        state.manualAutoNote = false;
+      }
+      setManualEditOpen(false, false);
       placeQueryInput.placeholder = '搜尋店名、地址，或貼座標／地圖連結';
       placeSearchBtn.textContent = '搜尋';
       placeSearchStatus.style.display = placeSearchStatus.textContent.trim() ? 'block' : 'none';
@@ -5618,6 +5669,39 @@
     }
     renderSearchHistoryBar();
   }
+  // v5.15 優化：區分自動帶入與手動輸入之名稱／地址／座標，避免連續解析時殘留前筆自動內容
+  function setAutoManualField(inputEl, stateFlagKey, nextVal) {
+    if (!inputEl) return;
+    inputEl.value = nextVal;
+    state[stateFlagKey] = !!String(nextVal || '').trim();
+  }
+  function canOverwriteManualField(inputEl, stateFlagKey) {
+    if (!inputEl) return false;
+    return !inputEl.value.trim() || !!state[stateFlagKey];
+  }
+  function clearAutoManualFields() {
+    if (state.manualAutoNote) {
+      noteInput.value = '';
+      state.manualAutoNote = false;
+    }
+    const addrEl = $('manualAddress');
+    if (addrEl && state.manualAutoAddress) {
+      addrEl.value = '';
+      state.manualAutoAddress = false;
+    }
+    const coordsEl = $('manualCoords');
+    if (coordsEl && state.manualAutoCoords) {
+      coordsEl.value = '';
+      state.manualAutoCoords = false;
+    }
+  }
+  function formatManualSummaryParts(name, addr, lat, lng) {
+    const parts = [];
+    const cleanAddr = String(addr || '').trim();
+    if (cleanAddr && cleanAddr !== name && !cleanAddr.startsWith('（')) parts.push(cleanAddr);
+    if (lat && lng) parts.push(`座標 ${lat}, ${lng}`);
+    return parts.length ? `｜${parts.join(' · ')}` : '';
+  }
   async function parseCoordsOrUrl(overrideRaw) {
     const raw = (overrideRaw !== undefined ? String(overrideRaw) : placeQueryInput.value).trim();
     if (!raw) {
@@ -5625,33 +5709,40 @@
       placeQueryInput.focus();
       return;
     }
+    const mySeq = ++state.manualParseSeq;
     const parsed = parseSmartManualText(raw);
     const curTagVal = tagInput.value === '__CUSTOM__' ? '行程' : (tagInput.value || '行程');
+    const addrEl = $('manualAddress');
+    const coordsEl = $('manualCoords');
     // 情況 1：成功抓到經緯度座標（支援完整網址、度分秒、或文字內嵌座標）
     if (parsed.coords && Number.isFinite(parsed.coords.lat) && Number.isFinite(parsed.coords.lng) && Math.abs(parsed.coords.lat) <= 90 && Math.abs(parsed.coords.lng) <= 180) {
       const lat = parsed.coords.lat.toFixed(6);
       const lng = parsed.coords.lng.toFixed(6);
-      $('manualLat').value = lat;
-      $('manualLng').value = lng;
-      if (parsed.name) noteInput.value = parsed.name;
-      if (parsed.address) $('manualAddress').value = parsed.address;
+      clearAutoManualFields();
+      setAutoManualField(coordsEl, 'manualAutoCoords', `${lat}, ${lng}`);
+      if (parsed.name && canOverwriteManualField(noteInput, 'manualAutoNote')) setAutoManualField(noteInput, 'manualAutoNote', parsed.name);
+      if (parsed.address && canOverwriteManualField(addrEl, 'manualAutoAddress')) setAutoManualField(addrEl, 'manualAutoAddress', parsed.address);
       setManualStatus('🔍 已解析座標，正在補齊地址與名稱...');
       const geo = await reverseGeocode(lat, lng);
-      const finalName = noteInput.value.trim() || parsed.name || buildSmartDefaultName(geo, curTagVal);
-      const finalAddr = $('manualAddress').value.trim() || parsed.address || geo.address;
-      noteInput.value = finalName;
-      $('manualAddress').value = finalAddr;
-      setManualStatus(`✅ 已拆出「${finalName}」並鎖定座標（${lat}, ${lng}），可直接微調下方欄位後按「✅ 儲存補登紀錄」。`, 'ok');
+      if (mySeq !== state.manualParseSeq) return;
+      const canAutoName = canOverwriteManualField(noteInput, 'manualAutoNote');
+      const canAutoAddr = canOverwriteManualField(addrEl, 'manualAutoAddress');
+      const finalName = canAutoName ? (parsed.name || buildSmartDefaultName(geo, curTagVal)) : noteInput.value.trim();
+      const finalAddr = canAutoAddr ? (parsed.address || geo.address) : addrEl.value.trim();
+      if (canAutoName) setAutoManualField(noteInput, 'manualAutoNote', finalName);
+      if (canAutoAddr) setAutoManualField(addrEl, 'manualAutoAddress', finalAddr);
+      setManualStatus(`✅ 已解析「${finalName}」${formatManualSummaryParts(finalName, finalAddr, lat, lng)}（可直接儲存，或點「✏️ 編輯」修改）`, 'ok');
       return;
     }
-    // 情況 2：無座標，但從 Google 地圖分享文字／短網址旁抓出了「店名或地址」（例如 maps.app.goo.gl 短網址分享）
+    // 情況 2：無座標，但從 Google 地圖分享文字／地址中抓出了「店名或地址」（例如完整地址或 maps.app.goo.gl 分享文字）
     if (parsed.name || parsed.address) {
-      if (parsed.name) noteInput.value = parsed.name;
-      if (parsed.address) $('manualAddress').value = parsed.address;
+      clearAutoManualFields();
+      if (parsed.name && canOverwriteManualField(noteInput, 'manualAutoNote')) setAutoManualField(noteInput, 'manualAutoNote', parsed.name);
+      if (parsed.address && canOverwriteManualField(addrEl, 'manualAutoAddress')) setAutoManualField(addrEl, 'manualAutoAddress', parsed.address);
       const lookupQuery = parsed.address || parsed.name;
       const isOffline = typeof navigator !== 'undefined' && navigator.onLine === false;
       if (!isOffline) {
-        setManualStatus(`🔍 偵測到${parsed.hasShortLink ? '短網址分享文字' : '文字內容'}，正在自動定位「${lookupQuery}」座標...`);
+        setManualStatus(`🔍 偵測到${parsed.hasShortLink ? '短網址分享文字' : '地址／地點'}，正在自動定位「${lookupQuery}」座標...`);
         try {
           const manualHints = extractQueryPlaceHints(lookupQuery);
           const variants = buildPoiQueryVariants(lookupQuery, manualHints);
@@ -5665,6 +5756,7 @@
             hints: manualHints,
             shouldStop: probe => !probe.topIsAuxFacility && probe.topScore >= 175
           });
+          if (mySeq !== state.manualParseSeq) return;
           const rankedManual = (manualRes.lastProbe && manualRes.lastProbe.items.length)
             ? manualRes.lastProbe
             : filterAndRankPlaceCandidates(manualRes.rawItems, manualHints.explicitCity || '', state.currentRefCoords, lookupQuery, manualHints);
@@ -5674,24 +5766,37 @@
             const lat = topCand.lat;
             const lng = topCand.lng;
             const resolvedAddr = topCand.parsedAddr || formatTwAddress(top.address, top.display_name);
-            $('manualLat').value = lat;
-            $('manualLng').value = lng;
-            if (!parsed.address && resolvedAddr) $('manualAddress').value = resolvedAddr;
-            if (!noteInput.value.trim()) noteInput.value = parsed.name || top.name || resolvedAddr;
+            setAutoManualField(coordsEl, 'manualAutoCoords', `${lat}, ${lng}`);
+            if (!parsed.address && resolvedAddr && canOverwriteManualField(addrEl, 'manualAutoAddress')) {
+              setAutoManualField(addrEl, 'manualAutoAddress', resolvedAddr);
+            }
+            if (canOverwriteManualField(noteInput, 'manualAutoNote')) {
+              setAutoManualField(noteInput, 'manualAutoNote', parsed.name || top.name || resolvedAddr);
+            }
             const finalName = noteInput.value.trim();
-            setManualStatus(`✅ 已定位「${finalName}」（${lat}, ${lng}）並填入下方欄位，確認無誤或微調後按「✅ 儲存補登紀錄」。`, 'ok');
+            const finalAddr = addrEl ? addrEl.value.trim() : '';
+            setManualStatus(`✅ 已定位「${finalName}」${formatManualSummaryParts(finalName, finalAddr, lat, lng)}（可直接儲存，或點「✏️ 編輯」修改）`, 'ok');
             return;
           }
-        } catch (e) {}
+        } catch (e) {
+          if (mySeq !== state.manualParseSeq) return;
+        }
       }
+      if (mySeq !== state.manualParseSeq) return;
       // 即使離線、線上無高信心匹配或短網址受限，仍已填好名稱與地址，允許直接存檔！
-      const finalName = noteInput.value.trim() || parsed.address || '手動補登地點';
-      noteInput.value = finalName;
+      const finalName = canOverwriteManualField(noteInput, 'manualAutoNote')
+        ? (parsed.name || parsed.address || '手動補登地點')
+        : noteInput.value.trim();
+      if (canOverwriteManualField(noteInput, 'manualAutoNote')) {
+        setAutoManualField(noteInput, 'manualAutoNote', finalName);
+      }
+      const finalAddr = addrEl ? addrEl.value.trim() : '';
+      const addrSummary = formatManualSummaryParts(finalName, finalAddr, '', '');
       setManualStatus(isOffline
-        ? `⚠️ 離線模式已填入「${finalName}」與地址（無座標），可直接按「✅ 儲存補登紀錄」或補填經緯度。`
+        ? `⚠️ 離線模式已帶入「${finalName}」${addrSummary}（無座標，可直接儲存或點「✏️ 編輯」補填）`
         : (parsed.hasShortLink
-          ? `⚠️ maps.app.goo.gl 短網址受瀏覽器限制無法展開；已填入「${finalName}」與地址供存檔，若需座標請長按插針複製經緯度貼回。`
-          : `⚠️ 線上候選相似度不足，未強制代入座標；已填入「${finalName}」與地址供微調，可直接儲存或補貼經緯度座標。`), 'warn');
+          ? `⚠️ maps.app.goo.gl 短網址受瀏覽器限制無法展開；已帶入「${finalName}」${addrSummary}供存檔，若需座標請長按插針複製貼回或點「✏️ 編輯」`
+          : `⚠️ 線上候選相似度不足，未強制代入座標；已帶入「${finalName}」${addrSummary}，可直接儲存或點「✏️ 編輯」補貼座標`), 'warn');
       return;
     }
     // 情況 3：純粹只有一串短網址（如 https://maps.app.goo.gl/xxx）沒有附帶店名或地址
@@ -5702,14 +5807,23 @@
     setManualStatus('❌ 無法辨識座標或地址，請貼上含經緯度、地址或 Google 地圖分享文字。', 'warn');
   }
   function addManualRecord() {
+    ++state.manualParseSeq;
     const addrEl = $('manualAddress');
-    const latEl = $('manualLat');
-    const lngEl = $('manualLng');
-    const rawLat = parseFloat(latEl.value.trim());
-    const rawLng = parseFloat(lngEl.value.trim());
-    const coordOk = Number.isFinite(rawLat) && Number.isFinite(rawLng) && Math.abs(rawLat) <= 90 && Math.abs(rawLng) <= 180 && !(rawLat === 0 && rawLng === 0);
-    const addrText = addrEl.value.trim();
-    if (!coordOk && !addrText) { setManualStatus('❌ 請至少輸入有效「座標」或「地址」其中一項。', 'warn'); return; }
+    const coordsEl = $('manualCoords');
+    const coordsRaw = coordsEl ? coordsEl.value.trim() : '';
+    const parsedCoord = coordsRaw ? extractCoordsFromText(coordsRaw) : null;
+    const coordOk = !!(parsedCoord && Number.isFinite(parsedCoord.lat) && Number.isFinite(parsedCoord.lng) && Math.abs(parsedCoord.lat) <= 90 && Math.abs(parsedCoord.lng) <= 180 && !(parsedCoord.lat === 0 && parsedCoord.lng === 0));
+    if (coordsRaw && !coordOk) {
+      setManualStatus('❌ 座標格式不正確，請輸入如「24.687000, 120.876000」或清空座標僅存地址。', 'warn');
+      setManualEditOpen(true, false);
+      if (coordsEl) coordsEl.focus();
+      return;
+    }
+    const addrText = addrEl ? addrEl.value.trim() : '';
+    if (!coordOk && !addrText) {
+      setManualStatus('❌ 請先貼上連結／地址／座標自動解析，或點「✏️ 編輯」手動填寫。', 'warn');
+      return;
+    }
     let tag = tagInput.value;
     if (tag === '__CUSTOM__') {
       tag = addNewCustomTag(customTagInput.value, tagInput);
@@ -5733,24 +5847,28 @@
       parkStartMs: tag === '停車' ? Date.now() : 0,
       parkMins,
       address: addrText || '（手動補登）',
-      lat: coordOk ? rawLat.toFixed(6) : '0.000000',
-      lng: coordOk ? rawLng.toFixed(6) : '0.000000',
+      lat: coordOk ? parsedCoord.lat.toFixed(6) : '0.000000',
+      lng: coordOk ? parsedCoord.lng.toFixed(6) : '0.000000',
       accuracy: 0,
       timestamp: nowTimeStr()
     }, { trackChange: true, keepOldParking: keepOldParkingChk.checked });
     refreshViews();
-    ['manualAddress', 'manualLat', 'manualLng'].forEach(id => {
+    ['manualAddress', 'manualCoords'].forEach(id => {
       const el = $(id);
       if (el) el.value = '';
     });
     placeQueryInput.value = '';
     clearPlaceQueryBtn.classList.remove('show');
     noteInput.value = '';
+    state.manualAutoNote = false;
+    state.manualAutoAddress = false;
+    state.manualAutoCoords = false;
     customTagInput.value = '';
     $('parkSlotInput').value = '';
     $('parkMinsInput').value = '';
     tagInput.value = tag;
     syncRecordTagUI();
+    setManualEditOpen(false, false);
     setManualStatus(`✅ 已新增補登「${finalTitle}」（分類「${tag}」，日期 ${pDate}）。`, 'ok');
     showToast(`✅ 已補登「${finalTitle}」`);
   }
@@ -8081,6 +8199,9 @@
     }, { trackChange: true, keepOldParking: keepOldParkingChk.checked });
     refreshViews();
     noteInput.value = '';
+    state.manualAutoNote = false;
+    state.manualAutoAddress = false;
+    state.manualAutoCoords = false;
     customTagInput.value = '';
     $('parkSlotInput').value = '';
     $('parkMinsInput').value = '';
@@ -8152,20 +8273,63 @@
   });
   bindFloorChips('parkFloorChips', 'data-floor', $('parkSlotInput'));
   // 工具視窗內功能
-  $('fillCurrentLocBtn').addEventListener('click', () => {
-    ensureCurrentCoords(async coords => {
-      const lat = coords.lat.toFixed(6);
-      const lng = coords.lng.toFixed(6);
-      $('manualLat').value = lat;
-      $('manualLng').value = lng;
-      const geo = await reverseGeocode(lat, lng);
-      if (!noteInput.value.trim()) {
-        const mTag = tagInput.value === '__CUSTOM__' ? '行程' : (tagInput.value || '行程');
-        noteInput.value = buildSmartDefaultName(geo, mTag);
-      }
-      if (!$('manualAddress').value.trim()) $('manualAddress').value = geo.address;
-      setManualStatus('✅ 已帶入目前位置座標與地址，可直接按「✅ 儲存補登紀錄」。', 'ok');
+  noteInput.addEventListener('input', () => { state.manualAutoNote = false; });
+  if ($('manualAddress')) {
+    $('manualAddress').addEventListener('input', () => { state.manualAutoAddress = false; });
+  }
+  if ($('manualCoords')) {
+    $('manualCoords').addEventListener('input', () => { state.manualAutoCoords = false; });
+  }
+  if ($('toggleManualEditBtn')) {
+    $('toggleManualEditBtn').addEventListener('click', () => {
+      setManualEditOpen(!state.manualEditOpen, true);
     });
+  }
+  function restoreFillCurrentBtn() {
+    const btn = $('fillCurrentLocBtn');
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = '🎯 帶入現況';
+    }
+  }
+  $('fillCurrentLocBtn').addEventListener('click', () => {
+    const btn = $('fillCurrentLocBtn');
+    const mySeq = ++state.manualParseSeq;
+    if (btn) {
+      btn.disabled = true;
+      btn.textContent = '⏳ 定位中...';
+    }
+    setManualStatus('⏳ 正在取得目前位置與地址...');
+    ensureCurrentCoords(
+      async coords => {
+        if (mySeq !== state.manualParseSeq) {
+          restoreFillCurrentBtn();
+          return;
+        }
+        const lat = coords.lat.toFixed(6);
+        const lng = coords.lng.toFixed(6);
+        clearAutoManualFields();
+        setAutoManualField($('manualCoords'), 'manualAutoCoords', `${lat}, ${lng}`);
+        const geo = await reverseGeocode(lat, lng);
+        restoreFillCurrentBtn();
+        if (mySeq !== state.manualParseSeq) return;
+        const mTag = tagInput.value === '__CUSTOM__' ? '行程' : (tagInput.value || '行程');
+        if (canOverwriteManualField(noteInput, 'manualAutoNote')) {
+          setAutoManualField(noteInput, 'manualAutoNote', buildSmartDefaultName(geo, mTag));
+        }
+        if (canOverwriteManualField($('manualAddress'), 'manualAutoAddress')) {
+          setAutoManualField($('manualAddress'), 'manualAutoAddress', geo.address);
+        }
+        const finalName = noteInput.value.trim() || buildSmartDefaultName(geo, mTag);
+        const finalAddr = $('manualAddress') ? $('manualAddress').value.trim() : geo.address;
+        setManualStatus(`✅ 已帶入現況「${finalName}」${formatManualSummaryParts(finalName, finalAddr, lat, lng)}（可直接儲存，或點「✏️ 編輯」修改）`, 'ok');
+      },
+      () => {
+        restoreFillCurrentBtn();
+        if (mySeq !== state.manualParseSeq) return;
+        setManualStatus('❌ 無法取得目前位置，請確認定位權限後再試，或點「✏️ 編輯」手動填寫。', 'warn');
+      }
+    );
   });
   placeQueryInput.addEventListener('paste', e => {
     if (!state.manualMode) return;
@@ -8193,13 +8357,18 @@
     setManualStatus('請長按上方輸入框選擇「貼上」，貼上後會自動解析填入。', 'warn');
   });
   $('resetManualFormBtn').addEventListener('click', () => {
-    ['manualAddress', 'manualLat', 'manualLng'].forEach(id => {
+    ++state.manualParseSeq;
+    restoreFillCurrentBtn();
+    ['manualAddress', 'manualCoords'].forEach(id => {
       const el = $(id);
       if (el) el.value = '';
     });
     placeQueryInput.value = '';
     clearPlaceQueryBtn.classList.remove('show');
     noteInput.value = '';
+    state.manualAutoNote = false;
+    state.manualAutoAddress = false;
+    state.manualAutoCoords = false;
     customTagInput.value = '';
     tagInput.value = '行程';
     syncRecordTagUI();
@@ -8209,6 +8378,7 @@
     placeResultsBox.innerHTML = '';
     placeResultsBox.classList.remove('show');
     hidePickedCandidatePanel(false);
+    setManualEditOpen(false, false);
     setManualStatus('已清空補登與名稱／分類／車格欄位（保留當前團名與日期）。');
   });
   $('addManualBtn').addEventListener('click', addManualRecord);
