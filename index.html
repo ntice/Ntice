@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <title>位置紀錄工作台 v4.2</title>
+    <title>位置紀錄工作台 v4.3</title>
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
     <style>
         :root {
@@ -40,7 +40,6 @@
         .section-head { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 8px; flex-wrap: wrap; }
         .section-title { font-size: 0.88rem; font-weight: 800; margin: 0; color: #0f172a; }
         .active-context-tag { font-size: 0.72rem; color: #1d4ed8; background: #eff6ff; border: 1px solid #bfdbfe; padding: 2px 8px; border-radius: 999px; font-weight: 700; max-width: 58%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-
 
         .mode-switch-pills { display: inline-flex; background: #e2e8f0; padding: 2px; border-radius: 7px; gap: 2px; }
         .mode-pill-btn { padding: 3px 8px; font-size: 0.73rem; border-radius: 5px; background: transparent; color: #475569; font-weight: 700; }
@@ -81,7 +80,6 @@
         .trip-row-main { display: flex; gap: 6px; align-items: center; }
         .trip-row-main select { flex: 1.3; }
         .trip-row-main input[type="date"] { flex: 0.9; max-width: 152px; }
-        .trip-row-sub { display: flex; gap: 6px; align-items: center; margin-top: 6px; }
         .trip-row-sub input[type="text"] { flex: 1; padding: 6px 8px; font-size: 0.82rem; }
 
         .input-row { display: flex; gap: 6px; margin-bottom: 6px; align-items: center; }
@@ -590,6 +588,16 @@
 
             <div id="detailSettingsBody" class="detail-sub-box">
                 <div class="sub-label">
+                    <span>🧳 團名／行程與日期（全域套用）</span>
+                    <button type="button" id="quickTripModalBtn" class="btn-outline btn-xs">＋新增／管理團名</button>
+                </div>
+                <div class="trip-row-main" style="margin-bottom:8px; padding-bottom:8px; border-bottom:1px dashed var(--border);">
+                    <select id="activeTripSelect" aria-label="當前團名或行程"></select>
+                    <input type="date" id="planDateInput" aria-label="行程日期">
+                    <button type="button" id="setPlanTodayBtn" class="btn-outline btn-xs">今天</button>
+                </div>
+
+                <div class="sub-label">
                     <span>📌 名稱、分類與車格（套用於搜尋存入、手動補登及下方定位）</span>
                 </div>
                 <div class="input-row">
@@ -618,22 +626,8 @@
                     </label>
                 </div>
 
-                <div class="input-row" style="margin-top:6px;">
-                    <button id="detailRecordBtn" class="btn-outline" style="width:100%; font-weight:700; border-color:#93c5fd; color:#1d4ed8; background:#eff6ff;" type="button">📍 依上方詳細設定紀錄目前位置</button>
-                </div>
-
-                <div class="sub-label" style="margin-top:8px; padding-top:8px; border-top:1px dashed var(--border);">
-                    <span>🧳 團名／行程與日期（全域套用）</span>
-                    <button type="button" id="quickTripModalBtn" class="btn-outline btn-xs">團名管理</button>
-                </div>
-                <div class="trip-row-main">
-                    <select id="activeTripSelect" aria-label="當前團名或行程"></select>
-                    <input type="date" id="planDateInput" aria-label="行程日期">
-                    <button type="button" id="setPlanTodayBtn" class="btn-outline btn-xs">今天</button>
-                </div>
-                <div class="trip-row-sub">
-                    <input type="text" id="inlineNewTripInput" placeholder="輸入新團名並設為目前使用..." maxlength="30">
-                    <button type="button" id="inlineCreateTripBtn" class="btn-outline btn-xs">＋設為目前</button>
+                <div class="input-row" style="margin-top:8px;">
+                    <button id="detailRecordBtn" class="btn-outline" style="width:100%; font-weight:700; border-color:#93c5fd; color:#1d4ed8; background:#eff6ff;" type="button">📍 依上方設定紀錄目前位置</button>
                 </div>
             </div>
         </form>
@@ -1365,7 +1359,6 @@
     const $ = id => document.getElementById(id);
     const activeContextBadge = $('activeContextBadge');
     const activeTripSelect = $('activeTripSelect');
-    const inlineNewTripInput = $('inlineNewTripInput');
     const filterTripSelect = $('filterTripSelect');
     const archiveTripBtn = $('archiveTripBtn');
     const tripManageModal = $('tripManageModal');
@@ -2529,8 +2522,6 @@
         if (val === '__CUSTOM__') customTagInput.focus();
     }
 
-    function syncManualTagUI() {}
-
     function syncEditTagUI() {
         const isCustom = editTagSelect.value === '__CUSTOM__';
         editCustomTagBox.style.display = isCustom ? 'flex' : 'none';
@@ -2556,8 +2547,6 @@
         tagInput.innerHTML = buildTagOptionsHtml(allTags, true);
         if (allTags.includes(prevRecordVal) || prevRecordVal === '__CUSTOM__') tagInput.value = prevRecordVal;
         else tagInput.value = '行程';
-
-
 
         const prevEditVal = preferredTag || editTagSelect.value;
         editTagSelect.innerHTML = buildTagOptionsHtml(allTags, true);
@@ -4656,8 +4645,11 @@
         if (Number.isFinite(dist)) mainSubParts.push(`距 ${formatDist(dist)}`);
         const subText = mainSubParts.join(' · ') || '點擊查看詳情';
 
+        const tripPillHtml = item.tripName
+            ? `<span class="pill trip-pill pill-clickable" data-filter-trip="${esc(item.tripName)}" title="點擊篩選此團：${esc(item.tripName)}">🧳 ${esc(item.tripName)}</span>`
+            : '';
+
         const extraPills = [];
-        if (item.tripName) extraPills.push(`<span class="pill trip-pill pill-clickable" data-filter-trip="${esc(item.tripName)}">🧳 ${esc(item.tripName)}</span>`);
         if (!state.groupByDate) extraPills.push(`<span class="pill date-pill pill-clickable" data-filter-date="${esc(dateKey)}">📅 ${esc(dateKey.slice(5))}${clockStr ? ' ' + esc(clockStr) : ''}</span>`);
         if (item.archived) extraPills.push('<span class="pill arch-pill">已收起</span>');
 
@@ -4688,6 +4680,7 @@
                     <div class="record-left-cluster">
                         ${leftControlHtml}
                         <span class="pill" style="background:${st.bg}; color:${st.fg};">${esc(st.icon)} ${esc(item.tag || '行程')}</span>
+                        ${tripPillHtml}
                         ${slotPillHtml}
                         <span class="record-title" ${isSelecting ? '' : 'data-act="toggle-expand"'} title="點擊展開或收合完整資訊">${esc(item.note)}</span>
                     </div>
@@ -5244,7 +5237,7 @@
     });
 
     $('jumpBackToSelectListBtn').addEventListener('click', () => {
-        switchMainPage('page-list', { keepSelectMode: true });
+        switchMainPage('page-list', { keepSelectMode: state.selectedIds.size > 0 });
     });
 
     $('mapLaunchSelectedRouteBtn').addEventListener('click', async () => {
@@ -5497,17 +5490,6 @@
         persistTripsData();
         syncActiveContextBadge();
         showToast(state.trips.current ? `🧳 切換團名：「${state.trips.current}」` : '切換為一般紀錄（無團名）');
-    });
-
-    $('inlineCreateTripBtn').addEventListener('click', () => {
-        if (activateTripName(inlineNewTripInput.value)) inlineNewTripInput.value = '';
-    });
-
-    inlineNewTripInput.addEventListener('keydown', e => {
-        if (e.key === 'Enter') {
-            e.preventDefault();
-            if (activateTripName(inlineNewTripInput.value)) inlineNewTripInput.value = '';
-        }
     });
 
     planDateInput.addEventListener('change', () => {
@@ -5833,8 +5815,6 @@
         }
     });
 
-
-
     editTagSelect.addEventListener('change', syncEditTagUI);
     $('confirmEditCustomTagBtn').addEventListener('click', () => {
         const added = addNewCustomTag(editCustomTagInput.value, editTagSelect);
@@ -6032,12 +6012,17 @@
         if (filterTripEl) {
             e.stopPropagation();
             const tName = filterTripEl.getAttribute('data-filter-trip');
-            state.filterTrip = (state.filterTrip === tName) ? 'ALL' : tName;
+            const onRecordPage = $('page-record').classList.contains('active');
+            state.filterTrip = (!onRecordPage && state.filterTrip === tName) ? 'ALL' : tName;
             state.pageLimit = PAGE_SIZE;
-            syncTripSelectors();
-            renderMiniCalendar();
-            renderMainList();
-            updateSelectionButtons();
+            if (onRecordPage) {
+                switchMainPage('page-list');
+            } else {
+                syncTripSelectors();
+                renderMiniCalendar();
+                renderMainList();
+                updateSelectionButtons();
+            }
             return;
         }
 
@@ -6577,7 +6562,6 @@
     loadData();
     initPlaceRegionControls();
     syncRecordTagUI();
-    syncManualTagUI();
     refreshViews();
 
     if (typeof MutationObserver !== 'undefined') {
@@ -6604,3 +6588,4 @@
 </script>
 </body>
 </html>
+
