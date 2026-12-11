@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <title>位置紀錄工作台 v4.5</title>
+    <title>位置紀錄工作台 v4.6</title>
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
     <style>
         :root {
@@ -392,11 +392,19 @@
             z-index: 900; flex-direction: column; gap: 6px;
         }
         .select-bar.show { display: flex; }
-        .select-bar-row { display: grid; grid-template-columns: auto 1fr 1fr 1fr auto auto; gap: 5px; align-items: center; }
-        .select-bar-row-sub { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
-        .select-bar .sel-all { font-size: 0.76rem; color: #e2e8f0; display: inline-flex; align-items: center; gap: 4px; cursor: pointer; white-space: nowrap; font-weight: 700; }
-        .select-bar button { padding: 7px 5px; font-size: 0.73rem; }
+        .select-bar-row { display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) auto auto; gap: 5px; align-items: center; }
+        .select-bar-row-sub { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; }
+        .select-bar .sel-all { font-size: 0.76rem; color: #e2e8f0; display: inline-flex; align-items: center; justify-content: center; gap: 4px; cursor: pointer; white-space: nowrap; font-weight: 700; min-width: 0; }
+        .select-bar button { padding: 7px 5px; font-size: 0.73rem; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
         body.selecting { padding-bottom: calc(118px + env(safe-area-inset-bottom, 0px)); }
+        @media (max-width: 460px) {
+            /* 窄螢幕下讓上層 6 顆操作鈕改為 3 欄兩列排版，避免按鈕超出右邊界被裁切 */
+            .select-bar-row { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+            .select-bar button { padding: 6px 3px; font-size: 0.71rem; }
+            .select-bar .sel-all { font-size: 0.73rem; }
+            body.selecting { padding-bottom: calc(154px + env(safe-area-inset-bottom, 0px)); }
+            body.selecting #toast { bottom: calc(148px + env(safe-area-inset-bottom, 0px)); }
+        }
         body.modal-open, body:has(.modal-backdrop.show) { overflow: hidden; }
 
         .sheet-backdrop { align-items: flex-end; padding: 0; }
@@ -1581,16 +1589,12 @@
         safeSetStorage(TRIPS_KEY, JSON.stringify(state.trips));
     }
 
-    function pruneUnusedTrips(options) {
-        const dropEmptyCurrent = !!(options && options.dropEmptyCurrent);
+    function pruneUnusedTrips() {
+        // 清理已無任何紀錄的舊團名，但保留使用者剛建立／目前選用中的團名（避免空團尚未存檔前被誤清）
         const recordTripNames = new Set(
             state.locations.map(x => String(x.tripName || '').trim()).filter(Boolean)
         );
         let changed = false;
-        if (dropEmptyCurrent && state.trips.current && !recordTripNames.has(state.trips.current)) {
-            state.trips.current = '';
-            changed = true;
-        }
         const allowedNames = new Set(recordTripNames);
         if (state.trips.current) allowedNames.add(state.trips.current);
         const filteredList = state.trips.list.filter(t => allowedNames.has(t));
@@ -1918,18 +1922,29 @@
         try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) { window.scrollTo(0, 0); }
     }
 
+    function sanitizeCssColor(val, fallback) {
+        const s = String(val == null ? '' : val).trim();
+        if (/^#[0-9a-f]{3,8}$/i.test(s)) return s;
+        if (/^rgba?\(\s*\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3}(?:\s*,\s*(?:0|1|0?\.\d+))?\s*\)$/i.test(s)) return s;
+        return fallback;
+    }
+
+    function sanitizeTagStyleEntry(rawEntry) {
+        if (!rawEntry || typeof rawEntry !== 'object') return null;
+        return {
+            icon: String(rawEntry.icon || '📌').trim().slice(0, 8) || '📌',
+            bg: sanitizeCssColor(rawEntry.bg, '#eff6ff'),
+            fg: sanitizeCssColor(rawEntry.fg, '#1d4ed8')
+        };
+    }
+
     function loadTagStyles() {
         const merged = JSON.parse(JSON.stringify(DEFAULT_TAG_STYLES));
         try {
             const raw = JSON.parse(safeGetStorage(TAG_STYLES_KEY, '{}')) || {};
             Object.keys(raw).forEach(k => {
-                if (raw[k] && typeof raw[k] === 'object') {
-                    merged[k] = {
-                        icon: raw[k].icon || '📌',
-                        bg: raw[k].bg || '#eff6ff',
-                        fg: raw[k].fg || '#1d4ed8'
-                    };
-                }
+                const safeEntry = sanitizeTagStyleEntry(raw[k]);
+                if (safeEntry) merged[k] = safeEntry;
             });
         } catch (e) {}
         return merged;
@@ -2767,6 +2782,9 @@
             seen.add(id);
             const ts = String(x.timestamp == null ? nowTimeStr() : x.timestamp);
             const pDate = normalizeDateKey(x.planDate) || normalizeDateKey(ts) || getTodayDateKey();
+            const rawLatStr = String(x.lat == null ? '' : x.lat).trim();
+            const rawLngStr = String(x.lng == null ? '' : x.lng).trim();
+            const coordValid = hasValidCoords(rawLatStr, rawLngStr);
             out.push({
                 id,
                 note: String(x.note == null ? '' : x.note).trim() || '未命名地點',
@@ -2780,8 +2798,8 @@
                 parkStartMs: Number(x.parkStartMs) || 0,
                 parkMins: Number(x.parkMins) || 0,
                 address: String(x.address == null ? '' : x.address),
-                lat: String(x.lat == null ? '0.000000' : x.lat),
-                lng: String(x.lng == null ? '0.000000' : x.lng),
+                lat: coordValid ? Number(rawLatStr).toFixed(6) : '0.000000',
+                lng: coordValid ? Number(rawLngStr).toFixed(6) : '0.000000',
                 accuracy: Number(x.accuracy) || 0,
                 timestamp: ts
             });
@@ -2809,8 +2827,8 @@
         if (addedTrip) persistTripsData();
     }
 
-    function refreshViews(opts) {
-        pruneUnusedTrips(opts);
+    function refreshViews() {
+        pruneUnusedTrips();
         cleanInvalidQuickNavSlots();
         const validLocIds = new Set(state.locations.map(x => x.id));
         Array.from(state.selectedIds).forEach(id => { if (!validLocIds.has(id)) state.selectedIds.delete(id); });
@@ -2826,7 +2844,8 @@
         renderQuickNavSlots();
         updateBackupUI();
         updateSnapshotUI();
-        if (exportStatusMsg && !state.lastExport) {
+        // 當尚未匯出、或紀錄筆數已與上次匯出時不同時，更新工具視窗內的備份狀態提示
+        if (exportStatusMsg && (!state.lastExport || state.lastExport.count !== state.locations.length)) {
             exportStatusMsg.textContent = state.locations.length
                 ? `目前共有 ${state.locations.length} 筆紀錄可備份（預設檔名：NticeLoc_${exportStampStr()}_${state.locations.length}items）。`
                 : '⚠️ 目前此瀏覽器共有 0 筆紀錄。';
@@ -4529,8 +4548,11 @@
     }
 
     function hasValidCoords(latStr, lngStr) {
-        const lat = parseFloat(latStr);
-        const lng = parseFloat(lngStr);
+        const sLat = String(latStr == null ? '' : latStr).trim();
+        const sLng = String(lngStr == null ? '' : lngStr).trim();
+        if (!sLat || !sLng) return false;
+        const lat = Number(sLat);
+        const lng = Number(sLng);
         return Number.isFinite(lat) && Number.isFinite(lng) &&
             lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180 &&
             !(lat === 0 && lng === 0);
@@ -5071,13 +5093,17 @@
                 if (hasValidCoords(item.lat, item.lng)) {
                     s.lat = item.lat;
                     s.lng = item.lng;
+                } else {
+                    // 若編輯後清空座標，一併清除快捷槽位中的舊座標避免繼續導航到過期座標
+                    s.lat = '';
+                    s.lng = '';
                 }
             }
         });
         persistQuickNavSlots();
         editModal.classList.remove('show');
         saveData({ trackChange: true });
-        refreshViews({ dropEmptyCurrent: true });
+        refreshViews();
         offerUndo('✏️ 已更新紀錄', snap);
     }
 
@@ -5120,7 +5146,7 @@
         state.quickNavSlots = state.quickNavSlots.map(s => (s && s.id === id ? null : s));
         persistQuickNavSlots();
         saveData({ trackChange: true });
-        refreshViews({ dropEmptyCurrent: !!removed.tripName });
+        refreshViews();
         offerUndo(`🗑️ 已刪除「${removed.note}」`, snap);
     }
 
@@ -5129,7 +5155,6 @@
         if (!count) return;
         saveAutoSnapshot(`批次刪除 ${count} 筆前`);
         const snap = snapshotForUndo();
-        const deletedHadTrip = state.locations.some(x => state.selectedIds.has(x.id) && x.tripName);
         state.quickNavSlots = state.quickNavSlots.map(s => (s && s.id && state.selectedIds.has(s.id) ? null : s));
         persistQuickNavSlots();
         state.locations = state.locations.filter(x => !state.selectedIds.has(x.id));
@@ -5138,7 +5163,7 @@
             setSelectMode(false, false);
         }
         saveData({ trackChange: true });
-        refreshViews({ dropEmptyCurrent: deletedHadTrip });
+        refreshViews();
         offerUndo(`🗑️ 已刪除 ${count} 筆`, snap);
     }
 
@@ -5164,7 +5189,7 @@
         const blob = new Blob([content], { type: mime });
         const url = URL.createObjectURL(blob);
         state.lastBlobUrl = url;
-        state.lastExport = { content, filename, mime };
+        state.lastExport = { content, filename, mime, count: state.locations.length };
 
         fbLink.href = url;
         fbLink.download = filename;
@@ -5260,21 +5285,36 @@
     function importCsvText(rawText) {
         const rows = parseCsvRows(rawText);
         if (rows.length < 2) { showToast('❌ CSV 內容為空或缺少資料列'); return; }
-        const header = rows[0].map(h => h.trim());
-        const findCol = candidates => header.findIndex(h => candidates.some(c => h.includes(c)));
+        const headerLower = rows[0].map(h => h.trim().toLowerCase());
+        const usedCols = new Set();
+        const findCol = candidates => {
+            const normCands = candidates.map(c => c.toLowerCase());
+            // 第一輪：優先比對完全相等的表頭，避免「行程日期」搶先配對「行程」
+            for (const c of normCands) {
+                const idx = headerLower.findIndex((h, i) => !usedCols.has(i) && h === c);
+                if (idx !== -1) { usedCols.add(idx); return idx; }
+            }
+            // 第二輪：若無完全相等才做不分大小寫的子字串比對，並排除已配對欄位
+            for (const c of normCands) {
+                const idx = headerLower.findIndex((h, i) => !usedCols.has(i) && h.includes(c));
+                if (idx !== -1) { usedCols.add(idx); return idx; }
+            }
+            return -1;
+        };
 
+        // 先匹配較具體的多字元複合欄位（如「行程日期」「已完成」「已收起」），再匹配通用欄位
+        const iPlanDate = findCol(['行程日期', 'planDate', '日期', 'date']);
+        const iDone = findCol(['已完成', 'done', '完成']);
+        const iArch = findCol(['已收起', 'archived', '收起', '封存']);
         const iNote = findCol(['名稱', '備註', 'note', 'name', 'title']);
         const iTag = findCol(['分類', '標籤', 'tag', 'category']);
         const iTrip = findCol(['團名', '行程', 'trip']);
-        const iPlanDate = findCol(['行程日期', '日期', 'planDate', 'date']);
-        const iDone = findCol(['已完成', '完成', 'done']);
         const iSlot = findCol(['車格', '樓層', 'slot']);
         const iAddr = findCol(['地址', 'address', 'addr']);
         const iLat = findCol(['緯度', 'lat', 'latitude']);
         const iLng = findCol(['經度', 'lng', 'lon', 'longitude']);
         const iAcc = findCol(['精準度', 'accuracy']);
-        const iTime = findCol(['時間', 'timestamp', 'time']);
-        const iArch = findCol(['收起', '封存', 'archived']);
+        const iTime = findCol(['建立時間', 'timestamp', '時間', 'time']);
 
         const parsed = [];
         for (let r = 1; r < rows.length; r++) {
@@ -5334,7 +5374,10 @@
         }
         adoptImportedTags(incoming);
         if (parsed && parsed.tagStyles && typeof parsed.tagStyles === 'object') {
-            Object.assign(state.tagStyles, parsed.tagStyles);
+            Object.keys(parsed.tagStyles).forEach(k => {
+                const safeEntry = sanitizeTagStyleEntry(parsed.tagStyles[k]);
+                if (safeEntry) state.tagStyles[k] = safeEntry;
+            });
             persistTagStyles();
         }
         if (parsed && parsed.trips && typeof parsed.trips === 'object') {
@@ -5358,7 +5401,28 @@
             persistHomeOfficeData();
         }
         if (parsed && Array.isArray(parsed.quickNavSlots)) {
-            state.quickNavSlots = normalizeQuickNavSlotsArray(parsed.quickNavSlots);
+            // 合併快捷導航槽位：保留既有已設定槽位，優先在原位補上空白槽，剩餘匯入項目依序填入其他空槽
+            const incomingSlots = normalizeQuickNavSlotsArray(parsed.quickNavSlots);
+            const existingIds = new Set(state.quickNavSlots.filter(s => s && s.id).map(s => s.id));
+            const leftovers = [];
+            incomingSlots.forEach((s, idx) => {
+                if (!s) return;
+                if (s.id && existingIds.has(s.id)) return;
+                if (!state.quickNavSlots[idx]) {
+                    state.quickNavSlots[idx] = s;
+                    if (s.id) existingIds.add(s.id);
+                } else {
+                    leftovers.push(s);
+                }
+            });
+            leftovers.forEach(s => {
+                if (s.id && existingIds.has(s.id)) return;
+                const emptyIdx = state.quickNavSlots.findIndex(x => !x);
+                if (emptyIdx !== -1) {
+                    state.quickNavSlots[emptyIdx] = s;
+                    if (s.id) existingIds.add(s.id);
+                }
+            });
             persistQuickNavSlots();
         }
         if (parsed && parsed.preferences && typeof parsed.preferences === 'object') {
@@ -5904,6 +5968,15 @@
         if (state.manualMode) parseCoordsOrUrl();
         else searchPlaceCandidates();
     });
+    // 避免在手動地址／經緯度／備註／車格等次要欄位按 Enter 時誤觸發搜尋或解析
+    $('searchAndDetailForm').addEventListener('keydown', e => {
+        if (e.key !== 'Enter') return;
+        const tgt = e.target;
+        if (!tgt || tgt.tagName !== 'INPUT') return;
+        if (tgt.id !== 'placeQueryInput' && tgt.id !== 'customTagInput') {
+            e.preventDefault();
+        }
+    });
     placeQueryInput.addEventListener('compositionstart', () => { isComposingPlaceQuery = true; });
     placeQueryInput.addEventListener('compositionend', () => {
         isComposingPlaceQuery = false;
@@ -6131,7 +6204,13 @@
         state.locations = snap.items;
         if (snap.customTags) { state.customTags = snap.customTags; persistCustomTags(); }
         adoptImportedTags(state.locations);
-        if (snap.tagStyles) { Object.assign(state.tagStyles, snap.tagStyles); persistTagStyles(); }
+        if (snap.tagStyles) {
+            Object.keys(snap.tagStyles).forEach(k => {
+                const safeEntry = sanitizeTagStyleEntry(snap.tagStyles[k]);
+                if (safeEntry) state.tagStyles[k] = safeEntry;
+            });
+            persistTagStyles();
+        }
         if (snap.trips) {
             state.trips = {
                 current: String(snap.trips.current || ''),
@@ -6259,11 +6338,21 @@
         if (filterDateEl) {
             e.stopPropagation();
             const dKey = filterDateEl.getAttribute('data-filter-date');
-            state.filterDate = (state.filterDate === dKey) ? '' : dKey;
+            const onRecordPage = $('page-record').classList.contains('active');
+            state.filterDate = (!onRecordPage && state.filterDate === dKey) ? '' : dKey;
+            if (state.filterDate) {
+                const parts = state.filterDate.split('-');
+                state.calYear = parseInt(parts[0], 10);
+                state.calMonth = parseInt(parts[1], 10) - 1;
+            }
             state.pageLimit = PAGE_SIZE;
-            renderMiniCalendar();
-            renderMainList();
-            updateSelectionButtons();
+            if (onRecordPage) {
+                switchMainPage('page-list');
+            } else {
+                renderMiniCalendar();
+                renderMainList();
+                updateSelectionButtons();
+            }
             return;
         }
 
@@ -6364,7 +6453,7 @@
         });
         batchTripModal.classList.remove('show');
         saveData({ trackChange: true });
-        refreshViews({ dropEmptyCurrent: true });
+        refreshViews();
         offerUndo(targetTrip ? `🧳 已將 ${count} 筆歸入「${targetTrip}」` : `🚫 已將 ${count} 筆移出團名`, snap);
     });
 
@@ -6423,6 +6512,10 @@
     });
 
     function syncSelectionOrderFromRouteStops() {
+        // 僅在「② 列表」的多選模式開啟路線調整時，才同步回寫勾選順序；
+        // 由「6 格快捷導航槽位」或「單日行程」開啟的路線增減與排序僅供本次導航使用，不應覆寫原槽位或多選清單。
+        if (state.routeSourceMode !== 'select') return;
+
         const orderedRecIds = [];
         state.routeStops.forEach(st => {
             if (st && st.refId && state.locations.some(x => x.id === st.refId) && !orderedRecIds.includes(st.refId)) {
@@ -6430,51 +6523,13 @@
             }
         });
 
-        // 若由「多選列表」開啟路線調整，或目前已有勾選項目，則強制同步回寫勾選順序並保持多選狀態可見
-        if (state.routeSourceMode === 'select' || state.selectMode || state.selectedIds.size > 0) {
-            state.selectedIds = new Set(orderedRecIds);
-            if (orderedRecIds.length > 0 && $('page-list').classList.contains('active') && !state.selectMode) {
-                setSelectMode(true, true);
-                return;
-            }
-            renderMainList();
-            updateSelectionButtons();
+        state.selectedIds = new Set(orderedRecIds);
+        if (orderedRecIds.length > 0 && $('page-list').classList.contains('active') && !state.selectMode) {
+            setSelectMode(true, true);
+            return;
         }
-
-        // 若由「6 格快捷導航槽位」開啟路線調整，同步更新槽位排列順序
-        if (state.routeSourceMode === 'slots') {
-            const nextSlots = Array(QUICK_NAV_SLOT_COUNT).fill(null);
-            let slotCursor = 0;
-            state.routeStops.forEach(st => {
-                if (!st || st.kind === 'cur' || slotCursor >= QUICK_NAV_SLOT_COUNT) return;
-                if (st.kind === 'slot' && st.slotIdx >= 0 && state.quickNavSlots[st.slotIdx]) {
-                    nextSlots[slotCursor++] = { ...state.quickNavSlots[st.slotIdx] };
-                } else if (st.refId) {
-                    const rec = state.locations.find(x => x.id === st.refId);
-                    if (rec) {
-                        nextSlots[slotCursor++] = {
-                            id: rec.id,
-                            label: String(rec.note || '快捷地點').slice(0, 14),
-                            tag: rec.tag || '行程',
-                            address: rec.address || '',
-                            lat: hasValidCoords(rec.lat, rec.lng) ? rec.lat : '',
-                            lng: hasValidCoords(rec.lat, rec.lng) ? rec.lng : ''
-                        };
-                    }
-                }
-            });
-            state.quickNavSlots = nextSlots;
-            // 更新各 stop 的新 slotIdx 以利後續繼續移動
-            let idxMap = 0;
-            state.routeStops.forEach(st => {
-                if (st && st.kind !== 'cur' && idxMap < QUICK_NAV_SLOT_COUNT) {
-                    st.kind = 'slot';
-                    st.slotIdx = idxMap++;
-                }
-            });
-            persistQuickNavSlots();
-            renderQuickNavSlots();
-        }
+        renderMainList();
+        updateSelectionButtons();
     }
 
     // 路線順序與站點增減視窗事件
@@ -6764,7 +6819,7 @@
         state.quickNavSlots = Array(QUICK_NAV_SLOT_COUNT).fill(null);
         persistQuickNavSlots();
         saveData({ trackChange: true });
-        refreshViews({ dropEmptyCurrent: true });
+        refreshViews();
         offerUndo('已全部清空（8 秒內可按復原）', snap);
     });
 
