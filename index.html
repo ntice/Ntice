@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <title>位置紀錄工作台 v4.4</title>
+    <title>位置紀錄工作台 v4.5</title>
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
     <style>
         :root {
@@ -337,9 +337,7 @@
         .record-item.is-selectable .record-subline { padding-left: 28px; }
         .record-sub-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; min-width: 0; cursor: pointer; }
         .record-item.is-expanded .record-sub-text { white-space: normal; word-break: break-word; line-height: 1.35; }
-        .record-extra-pills { display: none; padding-left: 6px; gap: 4px; flex-wrap: wrap; align-items: center; }
-        .record-item.is-selectable .record-extra-pills { padding-left: 28px; }
-        .record-item.is-expanded .record-extra-pills { display: flex; }
+        .time-pill { background: #f1f5f9; color: #334155; border: 1px solid #e2e8f0; font-variant-numeric: tabular-nums; }
 
         .record-actions { display: flex; gap: 4px; align-items: center; flex-shrink: 0; flex-wrap: wrap; justify-content: flex-end; }
         a.nav-link { text-decoration: none; padding: 4px 8px; border-radius: 6px; font-size: 0.73rem; font-weight: 700; white-space: nowrap; background: #dcfce7; color: #15803d; }
@@ -1492,9 +1490,10 @@
     }
 
     setInterval(() => {
+        if (document.visibilityState !== 'visible') return;
         if (state.locations.some(x => !x.archived && x.tag === '停車' && x.parkStartMs && x.parkMins > 0)) {
             renderRecentList();
-            renderMainList();
+            if ($('page-list').classList.contains('active')) renderMainList();
         }
     }, 60000);
 
@@ -4219,8 +4218,9 @@
 
                 const archNote = archivedOldParking > 0 ? `，自動收起先前 ${archivedOldParking} 筆停車` : '';
                 const tripNote = tripName ? ` [🧳 ${tripName}]` : '';
-                statusMsg.textContent = `✅ 已紀錄「${finalNote}」${tripNote}（±${acc}m）${archNote}`;
-                showToast(`✅ 已紀錄「${finalNote}」`);
+                const shortNow = extractClockTime(record.timestamp).slice(0, 5);
+                statusMsg.textContent = `✅ 已紀錄「${finalNote}」${tripNote}（${shortNow} · ±${acc}m）${archNote}`;
+                showToast(`✅ 已紀錄「${finalNote}」（${shortNow}）`);
             },
             err => {
                 isRecordingLocation = false;
@@ -4788,9 +4788,6 @@
         });
 
         list.sort((a, b) => {
-            if (!wantArchived && !state.groupByDate) {
-                if (a.item.pinned !== b.item.pinned) return a.item.pinned ? -1 : 1;
-            }
             if (state.sortMode === 'old') return b.idx - a.idx;
             if (state.sortMode === 'name') return a.item.note.localeCompare(b.item.note, 'zh-Hant');
             if (state.sortMode === 'dist') return (a.dist - b.dist) || (a.idx - b.idx);
@@ -4829,22 +4826,22 @@
         if (Number.isFinite(dist)) mainSubParts.push(`距 ${formatDist(dist)}`);
         const subText = mainSubParts.join(' · ') || '點擊查看詳情';
 
+        const shortClock = clockStr ? clockStr.slice(0, 5) : '';
+        const timePillHtml = state.groupByDate
+            ? (shortClock ? `<span class="pill time-pill" title="紀錄時間：${esc(item.timestamp)}">🕒 ${esc(shortClock)}</span>` : '')
+            : `<span class="pill time-pill pill-clickable" data-filter-date="${esc(dateKey)}" title="紀錄時間：${esc(item.timestamp)}（點此篩選同日）">📅 ${esc(dateKey.slice(5))}${shortClock ? ' ' + esc(shortClock) : ''}</span>`;
+
         const tripPillHtml = item.tripName
             ? `<span class="pill trip-pill pill-clickable" data-filter-trip="${esc(item.tripName)}" title="點擊篩選此團：${esc(item.tripName)}">🧳 ${esc(item.tripName)}</span>`
             : '';
-
-        const extraPills = [];
-        if (!state.groupByDate) extraPills.push(`<span class="pill date-pill pill-clickable" data-filter-date="${esc(dateKey)}">📅 ${esc(dateKey.slice(5))}${clockStr ? ' ' + esc(clockStr) : ''}</span>`);
-        if (item.archived) extraPills.push('<span class="pill arch-pill">已收起</span>');
+        const archPillHtml = item.archived ? '<span class="pill arch-pill">已收起</span>' : '';
 
         const leftControlHtml = isSelecting
             ? `<span class="multi-box-badge ${isSelected ? 'checked' : ''}">${isSelected ? selOrder : ''}</span>`
             : '';
-
         const doneToggleBtnHtml = (!compact && !isSelecting)
             ? `<button type="button" class="done-status-btn ${item.done ? 'checked' : ''}" data-act="done" title="${item.done ? '取消完成' : '標記完成'}">${item.done ? '✓ 已完成' : '○ 完成'}</button>`
             : '';
-
         const editInlineBtnHtml = (!compact && !isSelecting)
             ? `<button type="button" class="edit-inline-btn" data-act="edit" title="編輯名稱、分類與日期">編輯</button>`
             : '';
@@ -4865,8 +4862,10 @@
                         <div class="record-badges-row">
                             ${leftControlHtml}
                             <span class="pill" style="background:${st.bg}; color:${st.fg};">${esc(st.icon)} ${esc(item.tag || '行程')}</span>
+                            ${timePillHtml}
                             ${tripPillHtml}
                             ${slotPillHtml}
+                            ${archPillHtml}
                         </div>
                         <span class="record-title" ${isSelecting ? '' : 'data-act="toggle-expand"'} title="點擊展開或收合完整資訊">${esc(item.note)}</span>
                     </div>
@@ -4880,7 +4879,6 @@
                 <div class="record-subline">
                     <span class="record-sub-text" ${isSelecting ? '' : 'data-act="toggle-expand"'}>${esc(subText)}</span>
                 </div>
-                ${extraPills.length ? `<div class="record-extra-pills">${extraPills.join('')}</div>` : ''}
             </div>
         `;
     }
@@ -5028,7 +5026,15 @@
         }
         item.planDate = normalizeDateKey($('editPlanDate').value) || getRecordDateKey(item);
         const editedTs = $('editTimestamp').value.trim();
-        if (editedTs) item.timestamp = editedTs;
+        if (editedTs) {
+            const mTs = editedTs.match(/^(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})\s+(\d{1,2}):(\d{1,2})(?::(\d{1,2}))?$/);
+            if (!mTs) {
+                showToast('⚠️ 時間格式請輸入 年/月/日 時:分:秒（例：2026/12/11 08:30:00）');
+                return;
+            }
+            const pad2 = s => String(parseInt(s, 10)).padStart(2, '0');
+            item.timestamp = `${mTs[1]}/${pad2(mTs[2])}/${pad2(mTs[3])} ${pad2(mTs[4])}:${pad2(mTs[5])}:${pad2(mTs[6] || '0')}`;
+        }
         item.address = $('editAddress').value.trim();
         item.parkSlot = $('editSlot').value.trim();
 
@@ -6538,18 +6544,31 @@
     $('sortRouteByDistBtn').addEventListener('click', () => {
         ensureCurrentCoords(coords => {
             const hasCur = state.routeStops.some(s => s.kind === 'cur');
-            const others = state.routeStops.filter(s => s.kind !== 'cur');
-            others.sort((a, b) => {
-                const dA = hasValidCoords(a.lat, a.lng) ? calcDistanceMeters(coords.lat, coords.lng, parseFloat(a.lat), parseFloat(a.lng)) : Infinity;
-                const dB = hasValidCoords(b.lat, b.lng) ? calcDistanceMeters(coords.lat, coords.lng, parseFloat(b.lat), parseFloat(b.lng)) : Infinity;
-                return dA - dB;
-            });
+            const pool = state.routeStops.filter(s => s.kind !== 'cur');
+            const ordered = [];
+            let curLat = coords.lat, curLng = coords.lng;
+            while (pool.length > 0) {
+                let bestIdx = 0, bestDist = Infinity;
+                for (let i = 0; i < pool.length; i++) {
+                    const p = pool[i];
+                    const d = hasValidCoords(p.lat, p.lng)
+                        ? calcDistanceMeters(curLat, curLng, parseFloat(p.lat), parseFloat(p.lng))
+                        : Infinity;
+                    if (d < bestDist) { bestDist = d; bestIdx = i; }
+                }
+                const picked = pool.splice(bestIdx, 1)[0];
+                ordered.push(picked);
+                if (hasValidCoords(picked.lat, picked.lng)) {
+                    curLat = parseFloat(picked.lat);
+                    curLng = parseFloat(picked.lng);
+                }
+            }
             state.routeStops = hasCur
-                ? [{ uid: 'cur_loc', kind: 'cur', refId: '', slotIdx: -1, note: '目前位置（起點）', address: '', lat: '', lng: '' }, ...others]
-                : others;
+                ? [{ uid: 'cur_loc', kind: 'cur', refId: '', slotIdx: -1, note: '目前位置（起點）', address: '', lat: '', lng: '' }, ...ordered]
+                : ordered;
             renderRouteOrderList();
             syncSelectionOrderFromRouteStops();
-            showToast('📏 已依離你由近到遠排序');
+            showToast('📏 已依最近鄰順路最佳化排序');
         });
     });
 
