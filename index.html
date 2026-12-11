@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <title>位置紀錄工作台 v4.3</title>
+    <title>位置紀錄工作台 v4.4</title>
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
     <style>
         :root {
@@ -310,15 +310,19 @@
         .record-item.is-selectable { cursor: pointer; padding: 8px; border-radius: 8px; margin-bottom: 5px; border: 1px solid var(--border); }
         .record-item.is-selected { background: #eff6ff !important; border-color: #93c5fd !important; opacity: 1 !important; }
 
-        .record-row-main { display: flex; align-items: flex-start; justify-content: space-between; gap: 6px; }
-        .record-left-cluster { display: flex; align-items: flex-start; gap: 6px; min-width: 0; flex: 1; }
-        .record-left-cluster .pill,
-        .record-left-cluster .multi-box-badge { margin-top: 1px; }
+        .record-row-main { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+        .record-left-cluster { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-width: 0; flex: 1; }
+        .record-badges-row { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; width: 100%; }
         .record-title {
-            font-weight: 700; font-size: 0.92rem; color: #0f172a; line-height: 1.35;
+            font-weight: 700; font-size: 0.94rem; color: #0f172a; line-height: 1.38;
             display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
-            overflow: hidden; word-break: break-word; cursor: pointer;
+            overflow: hidden; word-break: break-word; cursor: pointer; width: 100%;
         }
+        .parse-preview-box {
+            display: none; background: #f0fdf4; border: 1px solid #86efac; border-radius: 8px;
+            padding: 7px 9px; margin-bottom: 6px; font-size: 0.78rem; color: #14532d; line-height: 1.45;
+        }
+        .parse-preview-box.show { display: block; }
         .record-item.is-expanded .record-title { display: block; -webkit-line-clamp: unset; overflow: visible; }
         .pill { font-size: 0.68rem; padding: 1px 6px; border-radius: 5px; font-weight: 600; flex-shrink: 0; display: inline-flex; align-items: center; gap: 2px; }
         .pill-clickable { cursor: pointer; }
@@ -567,14 +571,22 @@
             <!-- 整併後的手動補登展開面板（共用下方名稱、分類、車格、團名、日期） -->
             <div id="manualExtraPanel" class="manual-extra-panel">
                 <div class="sub-label">
-                    <span>✏️ 手動補登座標或地址（共用下方名稱、分類、團名與日期）</span>
+                    <span>✏️ 手動補登（支援貼上 Google 地圖連結、地址或座標自動拆解）</span>
                     <div style="display:flex; gap:4px;">
+                        <button id="pasteManualClipBtn" class="btn-primary btn-xs" type="button">📋 貼上並解析</button>
                         <button id="fillCurrentLocBtn" class="btn-outline btn-xs" type="button">🎯 帶入現況</button>
                         <button id="resetManualFormBtn" class="btn-outline btn-xs" type="button">清空</button>
                     </div>
                 </div>
+                <div id="parsePreviewBox" class="parse-preview-box">
+                    <div id="parsePreviewText" style="margin-bottom:5px;"></div>
+                    <div style="display:flex; gap:6px;">
+                        <button id="quickSaveParsedBtn" class="btn-success btn-xs" type="button" style="flex:1;">⚡ 確認並直接儲存</button>
+                        <button id="closeParsePreviewBtn" class="btn-outline btn-xs" type="button">微調欄位</button>
+                    </div>
+                </div>
                 <div class="input-row">
-                    <input type="text" id="manualAddress" placeholder="完整地址（選填，可只填地址或只填座標）">
+                    <input type="text" id="manualAddress" placeholder="完整地址（選填，或貼含地址的文字自動拆出）">
                 </div>
                 <div class="grid-2">
                     <input type="text" id="manualLat" placeholder="緯度（例：24.687000）">
@@ -583,7 +595,7 @@
                 <div class="input-row" style="margin-bottom:4px;">
                     <button id="addManualBtn" class="btn-success" style="width:100%; font-weight:700;" type="button">➕ 直接儲存補登紀錄</button>
                 </div>
-                <div id="manualStatus" class="help-text">可填座標或地址任一項；上方輸入框貼連結點「解析」可自動帶入。</div>
+                <div id="manualStatus" class="help-text">💡 貼上 Google 地圖分享內容、經緯度或地址，系統會自動分離「名稱、地址與座標」。</div>
             </div>
 
             <div id="detailSettingsBody" class="detail-sub-box">
@@ -3667,16 +3679,101 @@
         return [city, district, road, house].filter(Boolean).join('') || fallbackDisplay || '無法解析詳細地址';
     }
 
+    function dmsToDecimal(deg, min, sec, dir) {
+        const d = Math.abs(parseFloat(deg) || 0) + (parseFloat(min) || 0) / 60 + (parseFloat(sec) || 0) / 3600;
+        const sign = /[SW南西]/i.test(String(dir || '')) || parseFloat(deg) < 0 ? -1 : 1;
+        return d * sign;
+    }
+
     function extractCoordsFromText(raw) {
         let s = String(raw || '');
         try { s = decodeURIComponent(s); } catch (e) {}
+        // 1. Google Maps URL !3d / !4d 精準座標
         const m2 = s.match(/!3d(-?\d{1,2}(?:\.\d+)?)!4d(-?\d{1,3}(?:\.\d+)?)/);
         if (m2) return { lat: parseFloat(m2[1]), lng: parseFloat(m2[2]) };
+        // 2. URL 參數 (@lat,lng / q=lat,lng / ll=lat,lng / destination=lat,lng)
         const m1 = s.match(/(?:@|q=|query=|ll=|sll=|center=|destination=|origin=)(?:loc:)?\s*(-?\d{1,2}(?:\.\d+)?)\s*[,，]\s*(-?\d{1,3}(?:\.\d+)?)/i);
         if (m1) return { lat: parseFloat(m1[1]), lng: parseFloat(m1[2]) };
+        // 3. 度分秒格式 (例：24°41'13.2"N 120°52'33.6"E)
+        const mDms = s.match(/(\d{1,2})\s*[°度]\s*(\d{1,2})\s*['′分]\s*(\d{1,2}(?:\.\d+)?)\s*["″秒]?\s*([NS南北])?\s*[,，\s]+(\d{1,3})\s*[°度]\s*(\d{1,2})\s*['′分]\s*(\d{1,2}(?:\.\d+)?)\s*["″秒]?\s*([EW東西])?/i);
+        if (mDms) {
+            const lat = dmsToDecimal(mDms[1], mDms[2], mDms[3], mDms[4] || 'N');
+            const lng = dmsToDecimal(mDms[5], mDms[6], mDms[7], mDms[8] || 'E');
+            if (Math.abs(lat) <= 90 && Math.abs(lng) <= 180) return { lat, lng };
+        }
+        // 4. 純數字經緯度（支援整段文字中嵌入的兩組小數座標，如「24.687000, 120.876000」或「緯度:24.687 經度:120.876」）
+        const mInline = s.match(/(?:緯度|lat)?\s*[:：]?\s*(-?\d{1,2}\.\d{3,})\s*[,，/\s]+(?:經度|lng|lon)?\s*[:：]?\s*(-?\d{1,3}\.\d{3,})/i);
+        if (mInline) {
+            const lat = parseFloat(mInline[1]);
+            const lng = parseFloat(mInline[2]);
+            if (Math.abs(lat) <= 90 && Math.abs(lng) <= 180) return { lat, lng };
+        }
+        // 5. 整串為座標（允許短小數）
         const m3 = s.match(/^\s*(-?\d{1,2}(?:\.\d+)?)\s*[,，\s]\s*(-?\d{1,3}(?:\.\d+)?)\s*$/);
         if (m3) return { lat: parseFloat(m3[1]), lng: parseFloat(m3[2]) };
         return null;
+    }
+
+    function parseSmartManualText(rawText) {
+        const original = String(rawText || '').trim();
+        let decoded = original;
+        try { decoded = decodeURIComponent(original); } catch (e) {}
+
+        const coords = extractCoordsFromText(original);
+        const hasShortLink = /https?:\/\/(?:maps\.app\.goo\.gl|goo\.gl\/maps)\/\S+/i.test(original);
+        const hasAnyUrl = /https?:\/\/\S+/i.test(original);
+
+        // 嘗試從 Google Maps 網址 /maps/place/店名/ 擷取名稱
+        let urlPlaceName = '';
+        const placeMatch = decoded.match(/\/maps\/place\/([^\/@?]+)/i);
+        if (placeMatch && placeMatch[1]) {
+            urlPlaceName = placeMatch[1].replace(/\+/g, ' ').trim();
+        }
+        // 嘗試從 ?q=店名或地址 擷取
+        let urlQueryText = '';
+        if (!coords) {
+            const qMatch = decoded.match(/[?&](?:q|query)=([^&]+)/i);
+            if (qMatch && qMatch[1]) {
+                urlQueryText = qMatch[1].replace(/\+/g, ' ').trim();
+            }
+        }
+
+        // 移除網址與純座標後分析剩餘文字行（常見 Google Maps 分享複製：「店名\n地址\nhttps://maps.app.goo.gl/...」）
+        const cleanedText = original
+            .replace(/https?:\/\/\S+/gi, ' ')
+            .replace(/(-?\d{1,2}\.\d{3,})\s*[,，/\s]+(-?\d{1,3}\.\d{3,})/g, ' ')
+            .trim();
+        const lines = cleanedText.split(/[\r\n]+/).map(l => l.trim()).filter(Boolean);
+
+        let extractedName = urlPlaceName || '';
+        let extractedAddress = '';
+
+        const twAddrRegex = /(?:\d{3,6}\s*)?(?:台灣|臺灣)?[一-龥]{2,3}[縣市][一-龥]{1,4}[鄉鎮市區].*/;
+        lines.forEach(line => {
+            const mAddr = line.match(twAddrRegex);
+            if (mAddr && !extractedAddress) {
+                extractedAddress = mAddr[0].trim();
+                const prefixName = line.slice(0, mAddr.index).replace(/[-－—|｜:：,，]+$/, '').trim();
+                if (prefixName && !extractedName) extractedName = prefixName;
+            } else if (!extractedName && line.length <= 40) {
+                extractedName = line;
+            } else if (!extractedAddress) {
+                extractedAddress = line;
+            }
+        });
+
+        if (!extractedAddress && urlQueryText) {
+            if (twAddrRegex.test(urlQueryText)) extractedAddress = urlQueryText;
+            else if (!extractedName) extractedName = urlQueryText;
+        }
+
+        return {
+            coords,
+            hasShortLink,
+            hasAnyUrl,
+            name: extractedName,
+            address: extractedAddress
+        };
     }
 
     function buildSlimQueryVariants(rawQuery) {
@@ -4137,6 +4234,19 @@
         );
     }
 
+    function showParsePreview(summaryHtml) {
+        const box = $('parsePreviewBox');
+        const txt = $('parsePreviewText');
+        if (!box || !txt) return;
+        txt.innerHTML = summaryHtml;
+        box.classList.add('show');
+    }
+
+    function hideParsePreview() {
+        const box = $('parsePreviewBox');
+        if (box) box.classList.remove('show');
+    }
+
     function setSearchOrManualMode(isManual) {
         state.manualMode = !!isManual;
         const modeSearchBtn = $('modeSearchBtn');
@@ -4147,8 +4257,9 @@
         if (modeManualBtn) modeManualBtn.classList.toggle('active', state.manualMode);
         if (manualExtraPanel) manualExtraPanel.classList.toggle('show', state.manualMode);
         if (searchScopeBar) searchScopeBar.style.display = state.manualMode ? 'none' : 'flex';
+        hideParsePreview();
         if (state.manualMode) {
-            placeQueryInput.placeholder = '貼上座標（24.687, 120.876）或 Google 地圖連結解析';
+            placeQueryInput.placeholder = '貼上 Google 地圖分享內容、地址或座標（貼上自動解析）';
             placeSearchBtn.textContent = '解析';
             placeSearchStatus.style.display = 'none';
             placeResultsBox.classList.remove('show');
@@ -4165,30 +4276,102 @@
         }
     }
 
-    async function parseCoordsOrUrl() {
-        const raw = placeQueryInput.value.trim();
+    async function parseCoordsOrUrl(overrideRaw) {
+        const raw = (overrideRaw !== undefined ? String(overrideRaw) : placeQueryInput.value).trim();
         const msgEl = $('manualStatus');
-        if (!raw) { msgEl.textContent = '請先在上方輸入框貼上座標或 Google 地圖連結'; placeQueryInput.focus(); return; }
-        const coords = extractCoordsFromText(raw);
-        if (!coords || !Number.isFinite(coords.lat) || !Number.isFinite(coords.lng) || Math.abs(coords.lat) > 90 || Math.abs(coords.lng) > 180) {
-            msgEl.textContent = '❌ 無法抓出有效經緯度，請確認格式如：24.687, 120.876';
+        hideParsePreview();
+        if (!raw) {
+            msgEl.textContent = '請先貼上 Google 地圖連結、地址或經緯度座標';
+            placeQueryInput.focus();
             return;
         }
-        const lat = coords.lat.toFixed(6);
-        const lng = coords.lng.toFixed(6);
-        $('manualLat').value = lat;
-        $('manualLng').value = lng;
-        msgEl.textContent = '🔍 已解析座標，正在查詢地址...';
 
-        const geo = await reverseGeocode(lat, lng);
+        const parsed = parseSmartManualText(raw);
         const curTagVal = tagInput.value === '__CUSTOM__' ? '行程' : (tagInput.value || '行程');
-        if (!noteInput.value.trim()) {
-            noteInput.value = buildSmartDefaultName(geo, curTagVal);
+
+        // 情況 1：成功抓到經緯度座標（支援完整網址、度分秒、或文字內嵌座標）
+        if (parsed.coords && Number.isFinite(parsed.coords.lat) && Number.isFinite(parsed.coords.lng) && Math.abs(parsed.coords.lat) <= 90 && Math.abs(parsed.coords.lng) <= 180) {
+            const lat = parsed.coords.lat.toFixed(6);
+            const lng = parsed.coords.lng.toFixed(6);
+            $('manualLat').value = lat;
+            $('manualLng').value = lng;
+            if (parsed.name) noteInput.value = parsed.name;
+            if (parsed.address) $('manualAddress').value = parsed.address;
+
+            msgEl.textContent = '🔍 已解析座標，正在補齊地址與名稱...';
+            const geo = await reverseGeocode(lat, lng);
+            const finalName = noteInput.value.trim() || parsed.name || buildSmartDefaultName(geo, curTagVal);
+            const finalAddr = $('manualAddress').value.trim() || parsed.address || geo.address;
+            noteInput.value = finalName;
+            $('manualAddress').value = finalAddr;
+
+            msgEl.textContent = '✅ 解析完成！可直接點上方「確認並直接儲存」或微調欄位。';
+            showParsePreview(
+                `<b>✅ 已自動解析完成</b><br>` +
+                `📌 名稱：<b>${esc(finalName)}</b><br>` +
+                `🏠 地址：${esc(finalAddr)}<br>` +
+                `🧭 座標：<code>${lat}, ${lng}</code>`
+            );
+            return;
         }
-        if (!$('manualAddress').value.trim()) {
-            $('manualAddress').value = geo.address;
+
+        // 情況 2：無座標，但從 Google 地圖分享文字／短網址旁抓出了「店名或地址」（例如 maps.app.goo.gl 短網址分享）
+        if (parsed.name || parsed.address) {
+            if (parsed.name) noteInput.value = parsed.name;
+            if (parsed.address) $('manualAddress').value = parsed.address;
+            const lookupQuery = parsed.address || parsed.name;
+            msgEl.textContent = `🔍 偵測到${parsed.hasShortLink ? '短網址分享文字' : '文字內容'}，正在自動定位「${lookupQuery}」座標...`;
+
+            try {
+                const variants = buildSlimQueryVariants(lookupQuery);
+                let found = [];
+                for (let i = 0; i < variants.length; i++) {
+                    found = await fetchNominatimSearch(variants[i], true, undefined, state.currentRefCoords);
+                    if (found.length > 0) break;
+                }
+                if (found.length > 0) {
+                    const top = found[0];
+                    const lat = parseFloat(top.lat).toFixed(6);
+                    const lng = parseFloat(top.lon).toFixed(6);
+                    const resolvedAddr = formatTwAddress(top.address, top.display_name);
+                    $('manualLat').value = lat;
+                    $('manualLng').value = lng;
+                    if (!parsed.address && resolvedAddr) $('manualAddress').value = resolvedAddr;
+                    if (!noteInput.value.trim()) noteInput.value = parsed.name || top.name || resolvedAddr;
+
+                    const finalName = noteInput.value.trim();
+                    const finalAddr = $('manualAddress').value.trim() || resolvedAddr;
+                    msgEl.textContent = '✅ 已自動從文字拆出名稱、地址並補齊座標！';
+                    showParsePreview(
+                        `<b>✅ 已自動解析並定位座標</b><br>` +
+                        `📌 名稱：<b>${esc(finalName)}</b><br>` +
+                        `🏠 地址：${esc(finalAddr)}<br>` +
+                        `🧭 座標：<code>${lat}, ${lng}</code>`
+                    );
+                    return;
+                }
+            } catch (e) {}
+
+            // 即使線上查不到座標，仍已填好名稱與地址，允許直接存檔！
+            const finalName = noteInput.value.trim() || parsed.address || '手動補登地點';
+            const finalAddr = $('manualAddress').value.trim() || '（手動補登）';
+            noteInput.value = finalName;
+            msgEl.textContent = '⚠️ 短網址無法直接展開座標，但已自動填入名稱與地址，可直接儲存！';
+            showParsePreview(
+                `<b>⚠️ 已擷取文字資訊（無精確座標，仍可直接存檔）</b><br>` +
+                `📌 名稱：<b>${esc(finalName)}</b><br>` +
+                `🏠 地址：${esc(finalAddr)}`
+            );
+            return;
         }
-        msgEl.textContent = '✅ 已帶入座標與地址，確認下方名稱／分類後按「直接儲存補登紀錄」。';
+
+        // 情況 3：純粹只有一串短網址（如 https://maps.app.goo.gl/xxx）沒有附帶店名或地址
+        if (parsed.hasShortLink) {
+            msgEl.textContent = '⚠️ 短網址（maps.app.goo.gl）受瀏覽器安全限制無法直接讀取，請連同 Google 地圖分享的「店名／地址文字」整段複製貼上，或先在瀏覽器打開短網址再複製完整網址。';
+            return;
+        }
+
+        msgEl.textContent = '❌ 無法辨識座標或地址，請貼上含經緯度、地址或 Google 地圖分享文字。';
     }
 
     function addManualRecord() {
@@ -4247,6 +4430,7 @@
         $('parkMinsInput').value = '';
         tagInput.value = tag;
         syncRecordTagUI();
+        hideParsePreview();
         msgEl.textContent = `✅ 已新增補登「${finalTitle}」（分類「${tag}」，日期 ${pDate}）。`;
         showToast(`✅ 已補登「${finalTitle}」`);
     }
@@ -4678,10 +4862,12 @@
             <div class="${itemClasses}" data-id="${esc(item.id)}">
                 <div class="record-row-main">
                     <div class="record-left-cluster">
-                        ${leftControlHtml}
-                        <span class="pill" style="background:${st.bg}; color:${st.fg};">${esc(st.icon)} ${esc(item.tag || '行程')}</span>
-                        ${tripPillHtml}
-                        ${slotPillHtml}
+                        <div class="record-badges-row">
+                            ${leftControlHtml}
+                            <span class="pill" style="background:${st.bg}; color:${st.fg};">${esc(st.icon)} ${esc(item.tag || '行程')}</span>
+                            ${tripPillHtml}
+                            ${slotPillHtml}
+                        </div>
                         <span class="record-title" ${isSelecting ? '' : 'data-act="toggle-expand"'} title="點擊展開或收合完整資訊">${esc(item.note)}</span>
                     </div>
                     <div class="record-actions">
@@ -5880,6 +6066,42 @@
         });
     });
 
+    placeQueryInput.addEventListener('paste', e => {
+        if (!state.manualMode) return;
+        const pasted = (e.clipboardData && e.clipboardData.getData('text')) || '';
+        if (pasted.trim()) {
+            setTimeout(() => {
+                clearPlaceQueryBtn.classList.toggle('show', placeQueryInput.value.length > 0);
+                parseCoordsOrUrl(placeQueryInput.value);
+            }, 30);
+        }
+    });
+
+    $('pasteManualClipBtn').addEventListener('click', async () => {
+        try {
+            if (navigator.clipboard && navigator.clipboard.readText) {
+                const text = await navigator.clipboard.readText();
+                if (text && text.trim()) {
+                    placeQueryInput.value = text.trim();
+                    clearPlaceQueryBtn.classList.add('show');
+                    parseCoordsOrUrl(text.trim());
+                    return;
+                }
+            }
+        } catch (err) {}
+        placeQueryInput.focus();
+        $('manualStatus').textContent = '請長按上方輸入框選擇「貼上」，貼上後會自動解析。';
+    });
+
+    $('quickSaveParsedBtn').addEventListener('click', () => {
+        hideParsePreview();
+        addManualRecord();
+    });
+
+    $('closeParsePreviewBtn').addEventListener('click', () => {
+        hideParsePreview();
+    });
+
     $('resetManualFormBtn').addEventListener('click', () => {
         ['manualAddress', 'manualLat', 'manualLng'].forEach(id => {
             const el = $(id);
@@ -5890,6 +6112,7 @@
         noteInput.value = '';
         $('parkSlotInput').value = '';
         $('parkMinsInput').value = '';
+        hideParsePreview();
         $('manualStatus').textContent = '已清空補登欄位。';
     });
     $('addManualBtn').addEventListener('click', addManualRecord);
