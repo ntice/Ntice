@@ -1,56 +1,54 @@
-<!-- 位置紀錄工作台 v5.0.1｜更新日期：2026-12-11｜由 v5.0 升級：手動解析短網址文字時支援離線立即略過反查，並於頁面離開時釋放暫存匯出 Blob URL -->
+<!-- 位置紀錄工作台 v5.1.1｜更新日期：2026-12-11｜由 v5.1 升級：頂部據點設定併入工具視窗、列表移除外層重複編輯鈕、首頁最近紀錄預設收合為單行摘要 -->
 <!DOCTYPE html>
 <html lang="zh-TW">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>位置紀錄工作台 v5.0.1</title>
+  <title>位置紀錄工作台 v5.1.1</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
   <style>
-  :root { --primary: #2563eb; --danger: #dc2626; --success: #16a34a; --warn: #d97706; --bg: #f1f5f9; --card: #ffffff; --text: #1e293b; --muted: #64748b; --border: #e2e8f0; }
+  :root { --primary: #2563eb; --danger: #dc2626; --success: #16a34a; --warn: #d97706; --bg: #f4f6f9; --card: #ffffff; --text: #0f172a; --muted: #64748b; --border: #e2e8f0; }
   * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", sans-serif; -webkit-tap-highlight-color: transparent; }
-  body { background: var(--bg); color: var(--text); margin: 0; padding: 8px 8px calc(24px + env(safe-area-inset-bottom, 0px)); display: flex; justify-content: center; min-height: 100vh; min-height: 100dvh; }
-  .container { width: 100%; max-width: 700px; }
-  .top-bar { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 8px; flex-wrap: wrap; }
-  h1 { font-size: 1.04rem; margin: 0; white-space: nowrap; display: inline-flex; align-items: center; gap: 5px; }
-  /* v4.6 新增：標題旁輕量版號徽章 */
-  .ver-badge { font-size: 0.68rem; font-weight: 700; color: #1d4ed8; background: #eff6ff; border: 1px solid #bfdbfe; padding: 1px 6px; border-radius: 999px; line-height: 1.3; }
+  body { background: var(--bg); color: var(--text); margin: 0; padding: 10px 10px calc(28px + env(safe-area-inset-bottom, 0px)); display: flex; justify-content: center; min-height: 100vh; min-height: 100dvh; }
+  .container { width: 100%; max-width: 720px; }
+  .top-bar { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
+  h1 { font-size: 1.04rem; font-weight: 800; margin: 0; white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; letter-spacing: -0.01em; }
+  /* v5.1 簡化：版號與總筆數改為輕量化文字顯示，減少頂部膠囊壓迫感 */
+  .ver-badge { font-size: 0.7rem; font-weight: 600; color: var(--muted); background: transparent; border: none; padding: 0; line-height: 1.3; }
   .top-actions { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
-  .count-badge { font-size: 0.72rem; color: var(--muted); background: #e2e8f0; padding: 3px 8px; border-radius: 999px; white-space: nowrap; font-weight: 600; }
-  .btn-hotel { background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; }
-  .nav-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; background: #e2e8f0; padding: 3px; border-radius: 10px; margin-bottom: 8px; }
-  .tab-btn { border: none; background: transparent; color: var(--text); padding: 8px 6px; border-radius: 7px; font-size: 0.84rem; font-weight: 700; cursor: pointer; white-space: nowrap; position: relative; }
-  .tab-btn.active { background: var(--card); color: var(--primary); box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
-  .tab-badge { display: inline-block; background: var(--primary); color: #fff; font-size: 0.66rem; padding: 1px 5px; border-radius: 999px; margin-left: 3px; vertical-align: middle; }
+  .count-badge { font-size: 0.72rem; color: var(--muted); background: transparent; padding: 0; border-radius: 0; white-space: nowrap; font-weight: 600; }
+  .btn-hotel { background: #fffbeb; color: #92400e; border: 1px solid #fde68a; }
+  .nav-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; background: #e2e8f0; padding: 3px; border-radius: 11px; margin-bottom: 10px; }
+  .tab-btn { border: none; background: transparent; color: #475569; padding: 8px 6px; border-radius: 8px; font-size: 0.85rem; font-weight: 700; cursor: pointer; white-space: nowrap; position: relative; transition: background 0.15s ease, color 0.15s ease; }
+  .tab-btn.active { background: var(--card); color: var(--primary); box-shadow: 0 1px 3px rgba(15,23,42,0.08); }
+  .tab-badge { display: inline-block; background: var(--primary); color: #fff; font-size: 0.66rem; padding: 1px 5px; border-radius: 999px; margin-left: 4px; vertical-align: middle; }
   .page { display: none; }
   .page.active { display: block; }
-  .card { background: var(--card); border-radius: 11px; padding: 11px 12px; margin-bottom: 8px; border: 1px solid var(--border); box-shadow: 0 1px 2px rgba(15,23,42,0.03); }
+  .card { background: var(--card); border-radius: 13px; padding: 13px 14px; margin-bottom: 10px; border: 1px solid var(--border); box-shadow: 0 1px 2px rgba(15,23,42,0.03); }
   .danger-card { background: #fffafa; border-color: #fecaca; }
-  .section-head { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 8px; flex-wrap: wrap; }
-  .section-title { font-size: 0.88rem; font-weight: 800; margin: 0; color: #0f172a; }
-  .active-context-tag { font-size: 0.72rem; color: #1d4ed8; background: #eff6ff; border: 1px solid #bfdbfe; padding: 2px 8px; border-radius: 999px; font-weight: 700; max-width: 58%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .mode-switch-pills { display: inline-flex; background: #e2e8f0; padding: 2px; border-radius: 7px; gap: 2px; }
-  .mode-pill-btn { padding: 3px 8px; font-size: 0.73rem; border-radius: 5px; background: transparent; color: #475569; font-weight: 700; }
-  .mode-pill-btn.active { background: #fff; color: var(--primary); box-shadow: 0 1px 2px rgba(0,0,0,0.08); }
-  .manual-extra-panel { display: none; margin-top: 6px; padding-top: 6px; border-top: 1px dashed #cbd5e1; }
+  .section-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 9px; flex-wrap: wrap; }
+  .section-title { font-size: 0.9rem; font-weight: 800; margin: 0; color: #0f172a; }
+  .active-context-tag { font-size: 0.74rem; color: #475569; background: transparent; border: none; padding: 0; font-weight: 600; max-width: 58%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .mode-switch-pills { display: inline-flex; background: #f1f5f9; padding: 2px; border-radius: 8px; gap: 2px; border: 1px solid var(--border); }
+  .mode-pill-btn { padding: 3px 9px; font-size: 0.74rem; border-radius: 6px; background: transparent; color: #475569; font-weight: 700; }
+  .mode-pill-btn.active { background: #fff; color: var(--primary); box-shadow: 0 1px 2px rgba(0,0,0,0.07); }
+  .manual-extra-panel { display: none; margin-top: 8px; padding-top: 8px; border-top: 1px dashed #cbd5e1; }
   .manual-extra-panel.show { display: block; }
   .btn-back-select { background: #dbeafe; color: #1d4ed8; border: 1px solid #93c5fd; }
-  /* 表單一：一鍵快速紀錄 */
-  .quick-record-hero { width: 100%; min-height: 50px; padding: 11px 14px; border-radius: 10px; font-size: 0.96rem; font-weight: 800; letter-spacing: 0.01em; background: var(--primary); color: #fff; box-shadow: 0 3px 8px rgba(37, 99, 235, 0.24); margin-bottom: 7px; transition: transform 0.08s ease; }
+  /* 表單一：一鍵快速紀錄（焦點統一，減少搶色） */
+  .quick-record-hero { width: 100%; min-height: 48px; padding: 11px 14px; border-radius: 11px; font-size: 0.96rem; font-weight: 800; letter-spacing: 0.01em; background: var(--primary); color: #fff; box-shadow: 0 2px 8px rgba(37, 99, 235, 0.22); margin-bottom: 8px; transition: transform 0.08s ease; }
   .quick-record-hero:active:not(:disabled) { transform: scale(0.985); }
   .quick-action-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
   @media (max-width: 390px) { .quick-action-grid { grid-template-columns: repeat(2, 1fr); } }
-    .quick-cat-btn { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-height: 56px; padding: 8px 6px; border-radius: 10px; font-size: 0.82rem; font-weight: 800; border: 1px solid transparent; transition: transform 0.08s ease; }
+    .quick-cat-btn { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-height: 52px; padding: 7px 6px; border-radius: 10px; font-size: 0.8rem; font-weight: 700; border: 1px solid #e2e8f0; background: #f8fafc; color: #1e293b; transition: transform 0.08s ease, background 0.12s ease, border-color 0.12s ease; }
+    .quick-cat-btn:hover:not(:disabled) { background: #eff6ff; border-color: #bfdbfe; color: #1d4ed8; }
     .quick-cat-btn:active:not(:disabled) { transform: scale(0.97); }
-    .quick-cat-btn .q-icon { font-size: 1.2rem; line-height: 1; }
-    .q-park { background: #ecfdf5; color: #065f46; border-color: #a7f3d0; }
-    .q-hotel { background: #fffbeb; color: #92400e; border-color: #fde68a; }
-    .q-meet { background: #eff6ff; color: #1e40af; border-color: #bfdbfe; }
-    .q-food { background: #fff7ed; color: #9a3412; border-color: #fed7aa; }
+    .quick-cat-btn .q-icon { font-size: 1.15rem; line-height: 1; }
+    .q-park, .q-hotel, .q-meet, .q-food { background: #f8fafc; color: #1e293b; border-color: #e2e8f0; }
     /* v4.8 新增：一鍵顯示與複製目前地址按鈕及展示面板 */
-    .current-addr-btn { width: 100%; margin-top: 7px; padding: 9px 12px; border-radius: 9px; background: #f8fafc; border: 1px solid #cbd5e1; color: #1e293b; font-size: 0.84rem; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 6px; transition: background 0.12s ease, border-color 0.12s ease; }
-    .current-addr-btn:hover:not(:disabled) { background: #eff6ff; border-color: #93c5fd; color: #1d4ed8; }
-    .current-addr-box { display: none; margin-top: 7px; background: #f0f9ff; border: 1px solid #bae6fd; border-radius: 9px; padding: 8px 10px; }
+    .current-addr-btn { width: 100%; margin-top: 8px; padding: 8px 12px; border-radius: 9px; background: #ffffff; border: 1px solid #cbd5e1; color: #334155; font-size: 0.82rem; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 6px; transition: background 0.12s ease, border-color 0.12s ease; }
+    .current-addr-btn:hover:not(:disabled) { background: #f8fafc; border-color: #93c5fd; color: #1d4ed8; }
+    .current-addr-box { display: none; margin-top: 8px; background: #f8fafc; border: 1px solid #bae6fd; border-radius: 10px; padding: 9px 10px; }
     .current-addr-box.show { display: block; }
     .current-addr-head { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 5px; flex-wrap: wrap; }
     .current-addr-title { font-size: 0.76rem; font-weight: 800; color: #0369a1; }
@@ -59,7 +57,9 @@
     .current-addr-actions { display: flex; gap: 6px; margin-top: 6px; flex-wrap: wrap; }
     .quick-park-followup { display: none; margin-top: 8px; background: #ecfdf5; border: 1px solid #6ee7b7; border-radius: 9px; padding: 8px 9px; }
     .quick-park-followup.show { display: block; }
-    .detail-sub-box { background: #f8fafc; border: 1px solid var(--border); border-radius: 9px; padding: 8px 9px; margin-top: 8px; }
+    /* v5.1 簡化：移除框中框，改用潔淨細分隔線呈現展開後的進階設定 */
+    .detail-sub-box { background: transparent; border: none; border-top: 1px solid var(--border); border-radius: 0; padding: 10px 0 0; margin-top: 10px; }
+    .quick-nav-collapsed-hint { font-size: 0.76rem; color: var(--muted); padding: 2px 0; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
     .sub-label { font-size: 0.75rem; font-weight: 700; color: #475569; margin-bottom: 5px; display: flex; justify-content: space-between; align-items: center; }
     .trip-row-main { display: flex; gap: 6px; align-items: center; }
     .trip-row-main select { flex: 1.3; }
@@ -90,7 +90,7 @@
   .preset-chip { flex-shrink: 0; white-space: nowrap; background: #f1f5f9; border: 1px solid #cbd5e1; color: #334155; padding: 4px 9px; font-size: 0.74rem; border-radius: 999px; font-weight: 600; }
   .preset-chip:active { background: #dbeafe; border-color: var(--primary); color: var(--primary); }
   /* 6格預留一鍵導航快捷區 */
-  .quick-nav-card { background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%); border: 1px solid #cbd5e1; }
+  .quick-nav-card { background: var(--card); border: 1px solid var(--border); }
   .quick-nav-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
   @media (max-width: 540px) { .quick-nav-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
   @media (max-width: 320px) { .quick-nav-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
@@ -111,7 +111,6 @@
     .inline-clear-wrap { position: relative; display: flex; align-items: center; width: 100%; }
     .inline-clear-wrap input { padding-right: 32px; width: 100%; }
     .inline-clear-x { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); width: 22px; height: 22px; padding: 0; border-radius: 50%; background: #e2e8f0; color: #475569; font-size: 0.72rem; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; line-height: 1; }
-    .edit-inline-btn { padding: 4px 7px; font-size: 0.73rem; line-height: 1.1; background: #eff6ff; border: 1px solid #bfdbfe; color: #1d4ed8; font-weight: 700; }
     .slot-badge-pill { background: #dbeafe; color: #1e40af; border: 1px solid #93c5fd; font-weight: 800; }
     .nav-slot-wrap { position: relative; display: flex; flex-direction: column; min-width: 0; }
     .nav-slot-btn { width: 100%; height: 68px; padding: 18px 6px 5px; border-radius: 10px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; text-align: center; overflow: hidden; min-width: 0; transition: transform 0.08s ease, box-shadow 0.12s ease, border-color 0.12s ease; border: 1.5px solid #93c5fd; background: #eff6ff; color: #1e3a8a; box-shadow: 0 2px 5px rgba(37, 99, 235, 0.12); }
@@ -148,7 +147,7 @@
     .place-sub { font-size: 0.73rem; color: var(--muted); line-height: 1.3; }
     .place-btns { display: flex; gap: 4px; flex-shrink: 0; align-items: center; flex-wrap: wrap; }
     .place-tag-select { padding: 4px 6px !important; font-size: 0.75rem !important; border-radius: 6px !important; width: auto !important; max-width: 118px; }
-    .status { margin-top: 7px; font-size: 0.78rem; color: #334155; background: #f8fafc; border-radius: 7px; padding: 5px 8px; text-align: center; font-weight: 600; }
+    .status { margin-top: 8px; font-size: 0.76rem; color: #64748b; background: transparent; border-radius: 6px; padding: 2px 2px 0; text-align: center; font-weight: 600; }
     .help-text { font-size: 0.74rem; color: var(--muted); line-height: 1.42; margin-top: 4px; }
     .export-msg { font-size: 0.77rem; color: #0f172a; background: #f8fafc; border: 1px solid var(--border); border-radius: 8px; padding: 7px 9px; margin-top: 6px; line-height: 1.4; }
     .export-fallback { display: none; margin-top: 6px; background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 8px; padding: 7px 8px; }
@@ -173,30 +172,37 @@
     .cal-day-btn.is-selected .cal-dot { background: #fff; }
     .cal-cnt { font-size: 0.62rem; line-height: 1; font-weight: 700; opacity: 0.85; }
     .active-filter-chip { display: inline-flex; align-items: center; gap: 4px; background: #dbeafe; color: #1e40af; border: 1px solid #93c5fd; border-radius: 999px; padding: 2px 8px; font-size: 0.71rem; font-weight: 700; cursor: pointer; }
-    .day-group-block { border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px; margin-bottom: 10px; background: #fff; }
+    .day-group-block { border: 1px solid var(--border); border-radius: 11px; padding: 9px 11px; margin-bottom: 10px; background: #fff; }
     .day-group-block:last-child { margin-bottom: 0; }
     .day-group-head { display: flex; justify-content: space-between; align-items: center; gap: 6px; padding-bottom: 6px; margin-bottom: 4px; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
     .day-group-title { font-size: 0.86rem; font-weight: 800; color: #0f172a; }
     .day-group-sub { font-size: 0.72rem; color: var(--muted); font-weight: 600; }
-    .done-status-btn { display: inline-flex; align-items: center; gap: 3px; padding: 3px 7px; border-radius: 6px; font-size: 0.71rem; font-weight: 700; border: 1px solid #cbd5e1; background: #f8fafc; color: #475569; flex-shrink: 0; line-height: 1.1; transition: all 0.12s ease; }
+    .done-status-btn { display: inline-flex; align-items: center; gap: 3px; padding: 4px 7px; border-radius: 6px; font-size: 0.72rem; font-weight: 700; border: 1px solid #e2e8f0; background: #f8fafc; color: #475569; flex-shrink: 0; line-height: 1.1; transition: all 0.12s ease; }
     .done-status-btn:active { transform: scale(0.95); }
     .done-status-btn.checked { background: #dcfce7; border-color: #86efac; color: #15803d; }
-    .multi-box-badge { width: 22px; height: 22px; border-radius: 6px; border: 2px solid #94a3b8; background: #fff; color: transparent; font-size: 0.78rem; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .multi-box-badge { width: 22px; height: 22px; border-radius: 6px; border: 2px solid #94a3b8; background: #fff; color: transparent; font-size: 0.78rem; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 1px; }
     .multi-box-badge.checked { background: var(--primary); border-color: var(--primary); color: #fff; }
     .select-mode-hint { display: none; background: #eff6ff; border: 1px solid #bfdbfe; color: #1e40af; border-radius: 8px; padding: 6px 9px; font-size: 0.76rem; font-weight: 700; margin-bottom: 6px; }
     .select-mode-hint.show { display: block; }
-    .record-item { border-bottom: 1px solid var(--border); padding: 8px 0; display: flex; flex-direction: column; gap: 4px; }
+    .record-item { border-bottom: 1px solid #f1f5f9; padding: 10px 0; display: flex; flex-direction: column; gap: 4px; }
     .record-item:first-child { padding-top: 2px; }
     .record-item:last-child { border-bottom: none; padding-bottom: 2px; }
     .record-item.is-done .record-title { text-decoration: line-through; color: #94a3b8; }
-    .record-item.is-done { opacity: 0.76; }
-    .record-item.is-archived { opacity: 0.82; background: #f8fafc; padding: 8px; border-radius: 8px; margin-bottom: 4px; }
-    .record-item.is-selectable { cursor: pointer; padding: 8px; border-radius: 8px; margin-bottom: 5px; border: 1px solid var(--border); }
+    .record-item.is-done { opacity: 0.72; }
+    .record-item.is-archived { opacity: 0.82; background: #f8fafc; padding: 9px 10px; border-radius: 9px; margin-bottom: 6px; border-bottom: none; }
+    .record-item.is-selectable { cursor: pointer; padding: 9px 10px; border-radius: 9px; margin-bottom: 6px; border: 1px solid var(--border); }
     .record-item.is-selected { background: #eff6ff !important; border-color: #93c5fd !important; opacity: 1 !important; }
     .record-row-main { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
-    .record-left-cluster { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-width: 0; flex: 1; }
-    .record-badges-row { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; width: 100%; }
-    .record-title { font-weight: 700; font-size: 0.94rem; color: #0f172a; line-height: 1.38; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; word-break: break-word; cursor: pointer; width: 100%; }
+    .record-left-cluster { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; min-width: 0; flex: 1; }
+    .record-title-row { display: flex; align-items: flex-start; gap: 7px; width: 100%; min-width: 0; }
+    /* v5.1 簡化：標題直接置頂呈現，並以單行清爽中繼文字替代多顆圓角膠囊堆疊 */
+    .record-meta-line { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; width: 100%; font-size: 0.74rem; color: var(--muted); line-height: 1.35; font-variant-numeric: tabular-nums; }
+    .record-meta-tag { font-weight: 700; display: inline-flex; align-items: center; gap: 2px; }
+    .record-meta-sep { color: #cbd5e1; user-select: none; }
+    .record-meta-click { cursor: pointer; text-decoration: underline dotted #cbd5e1; text-underline-offset: 2px; color: #475569; }
+    .record-meta-click:hover { color: var(--primary); }
+    .record-meta-slot { color: #1d4ed8; font-weight: 700; }
+    .record-title { font-weight: 700; font-size: 0.94rem; color: #0f172a; line-height: 1.38; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; word-break: break-word; cursor: pointer; flex: 1; min-width: 0; }
     .parse-preview-box { display: none; background: #f0fdf4; border: 1px solid #86efac; border-radius: 8px; padding: 7px 9px; margin-bottom: 6px; font-size: 0.78rem; color: #14532d; line-height: 1.45; }
     .parse-preview-box.show { display: block; }
     .record-item.is-expanded .record-title { display: block; -webkit-line-clamp: unset; overflow: visible; }
@@ -204,14 +210,14 @@
     .pill-clickable { cursor: pointer; }
     .trip-pill { background: #ede9fe; color: #5b21b6; }
     .arch-pill { background: #e2e8f0; color: #475569; }
-    .record-subline { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding-left: 6px; font-size: 0.76rem; color: #475569; }
-    .record-item.is-selectable .record-subline { padding-left: 28px; }
+    .record-subline { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding-left: 0; font-size: 0.75rem; color: #64748b; }
+    .record-item.is-selectable .record-subline { padding-left: 29px; }
     .record-sub-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; min-width: 0; cursor: pointer; }
-    .record-item.is-expanded .record-sub-text { white-space: normal; word-break: break-word; line-height: 1.35; }
+    .record-item.is-expanded .record-sub-text { white-space: normal; word-break: break-word; line-height: 1.38; }
     .time-pill { background: #f1f5f9; color: #334155; border: 1px solid #e2e8f0; font-variant-numeric: tabular-nums; }
-    .record-actions { display: flex; gap: 4px; align-items: center; flex-shrink: 0; flex-wrap: wrap; justify-content: flex-end; }
+    .record-actions { display: flex; gap: 4px; align-items: center; flex-shrink: 0; flex-wrap: nowrap; justify-content: flex-end; }
     a.nav-link { text-decoration: none; padding: 4px 8px; border-radius: 6px; font-size: 0.73rem; font-weight: 700; white-space: nowrap; background: #dcfce7; color: #15803d; }
-    .more-btn { padding: 3px 8px; font-size: 0.86rem; line-height: 1.1; background: #f1f5f9; border: 1px solid var(--border); color: var(--text); }
+    .more-btn { padding: 4px 8px; font-size: 0.84rem; line-height: 1.1; background: #f8fafc; border: 1px solid var(--border); color: var(--text); }
     .empty-state { text-align: center; color: #94a3b8; padding: 16px 0; font-size: 0.82rem; }
     .collapsible-panel { display: none; margin-top: 6px; padding-top: 6px; border-top: 1px dashed var(--border); }
     .collapsible-panel.show { display: block; }
@@ -311,14 +317,12 @@
 <body>
 <div class="container">
   <div class="top-bar">
-    <h1>📍 位置紀錄工作台 <span id="appVersionBadge" class="ver-badge">v5.0.1</span></h1>
+    <h1>📍 位置工作台 <span id="appVersionBadge" class="ver-badge">v5.1.1</span> <span id="totalBadge" class="count-badge" style="cursor:pointer;" title="點擊查看全部列表">0 筆</span></h1>
     <div class="top-actions">
-      <button id="goHomeBtn" class="btn-outline btn-xs" type="button" style="display:none; background:#ecfdf5; border-color:#a7f3d0; color:#065f46;">🏠 家裡</button>
+      <button id="goHomeBtn" class="btn-outline btn-xs" type="button" style="display:none; background:#ecfdf5; border-color:#a7f3d0; color:#065f46;">🏠 家</button>
       <button id="goOfficeBtn" class="btn-outline btn-xs" type="button" style="display:none; background:#eff6ff; border-color:#bfdbfe; color:#1e40af;">🏢 公司</button>
-      <button id="openHomeOfficeModalBtn" class="btn-outline btn-xs" type="button">⚙️ 家/公司</button>
-      <button id="goHotelBtn" class="btn-hotel btn-xs" type="button">🏨 回住宿</button>
-      <button id="openToolsBtn" class="btn-outline btn-xs" type="button">🛠️ 備份與工具</button>
-      <span id="totalBadge" class="count-badge">共 0 筆</span>
+      <button id="goHotelBtn" class="btn-hotel btn-xs" type="button">🏨 住宿</button>
+      <button id="openToolsBtn" class="btn-outline btn-xs" type="button">🛠️ 工具</button>
     </div>
   </div>
 
@@ -336,32 +340,13 @@
   </div>
 
   <div class="nav-tabs" role="tablist">
-    <button class="tab-btn active" type="button" data-page="page-record">① 紀錄</button>
-    <button class="tab-btn" type="button" data-page="page-list">② 列表</button>
-    <button class="tab-btn" type="button" data-page="page-map" id="mapTabBtn">③ 地圖</button>
+    <button class="tab-btn active" type="button" data-page="page-record">📍 紀錄</button>
+    <button class="tab-btn" type="button" data-page="page-list">📋 列表</button>
+    <button class="tab-btn" type="button" data-page="page-map" id="mapTabBtn">🗺️ 地圖</button>
   </div>
 
-  <!-- 分頁 1：紀錄 -->
+  <!-- 分頁 1：紀錄（v5.1 重排：一鍵紀錄優先置頂，次要細項與空白槽位預設收合） -->
   <section id="page-record" class="page active">
-    <div class="card quick-nav-card">
-      <div class="section-head" style="margin-bottom:6px;">
-        <div class="section-title">🧭 一鍵快速導航（6 格自訂槽位）</div>
-        <div style="display:flex; gap:4px; align-items:center; flex-wrap:wrap;">
-          <button type="button" id="launchSlotsRouteBtn" class="btn-success btn-xs" style="display:none;" title="確認或調整站點增減與順序後開啟多點導航">🗺️ 依序路線</button>
-          <button type="button" id="toggleSlotBatchModeBtn" class="btn-outline btn-xs">🗑️ 批次刪除</button>
-        </div>
-      </div>
-      <div id="quickNavSlotsGrid" class="quick-nav-grid"></div>
-      <div id="slotBatchManageBar" class="slot-manage-bar" style="display:none;">
-        <span id="slotBatchCountText" style="font-size:0.74rem; font-weight:700; color:#334155;">點選上方槽位勾選要清空的按鈕</span>
-        <div style="display:flex; gap:4px; flex-wrap:wrap;">
-          <button type="button" id="selectAllFilledSlotsBtn" class="btn-outline btn-xs">全選已設</button>
-          <button type="button" id="deleteSelectedSlotsBtn" class="btn-danger-solid btn-xs" disabled>刪除所選(0)</button>
-          <button type="button" id="exitSlotBatchModeBtn" class="btn-outline btn-xs">完成</button>
-        </div>
-      </div>
-    </div>
-
     <div class="card">
       <div class="section-head">
         <div class="section-title">⚡ 一鍵快速紀錄</div>
@@ -373,7 +358,7 @@
       <div class="quick-action-grid" id="quickOneTapGrid">
         <button type="button" class="quick-cat-btn q-park" data-quick-tag="停車" data-quick-label="停車">
           <span class="q-icon">🅿️</span>
-          <span>停車位置</span>
+          <span>停車</span>
         </button>
         <button type="button" class="quick-cat-btn q-hotel" data-quick-tag="住宿" data-quick-label="飯店">
           <span class="q-icon">🏨</span>
@@ -389,8 +374,8 @@
         </button>
       </div>
 
-      <!-- v4.8 新增：一鍵取得並顯示目前地址（支援手動選取與一鍵複製） -->
-      <button id="showCurrentAddrBtn" class="current-addr-btn" type="button">🧭 一鍵顯示目前地址</button>
+      <!-- 一鍵取得並顯示目前地址（支援手動選取、複製與分享） -->
+      <button id="showCurrentAddrBtn" class="current-addr-btn" type="button">🧭 查看／複製目前地址</button>
       <div id="currentAddrBox" class="current-addr-box" aria-live="polite">
         <div class="current-addr-head">
           <span class="current-addr-title">📍 目前所在地址（可直接選取或點擊複製）</span>
@@ -426,41 +411,41 @@
         </div>
       </div>
 
-      <div id="statusMsg" class="status">準備就緒｜點上方任一按鈕立即定位存檔</div>
+      <div id="statusMsg" class="status">點上方任一按鈕立即定位存檔</div>
     </div>
 
     <form id="searchAndDetailForm" class="card" autocomplete="off">
       <div class="section-head">
-        <div class="section-title">🔍 搜尋／手動補登與設定</div>
+        <div class="section-title">🔍 搜尋／手動補登</div>
         <div style="display:flex; gap:4px; align-items:center;">
           <div class="mode-switch-pills" role="group" aria-label="輸入模式">
-            <button type="button" id="modeSearchBtn" class="mode-pill-btn active">線上搜尋</button>
-            <button type="button" id="modeManualBtn" class="mode-pill-btn">✏️ 手動補登</button>
+            <button type="button" id="modeSearchBtn" class="mode-pill-btn active">搜尋</button>
+            <button type="button" id="modeManualBtn" class="mode-pill-btn">✏️ 補登</button>
           </div>
-          <button type="button" id="toggleDetailSettingsBtn" class="btn-outline btn-xs active-toggle">收合細項</button>
+          <button type="button" id="toggleDetailSettingsBtn" class="btn-outline btn-xs">⚙️ 細項設定</button>
         </div>
       </div>
 
       <div class="input-row">
         <div class="search-box">
-          <input type="text" id="placeQueryInput" placeholder="搜尋店名、地址，或貼上座標／Google 地圖連結">
+          <input type="text" id="placeQueryInput" placeholder="搜尋店名、地址，或貼座標／地圖連結">
           <button type="button" id="clearPlaceQueryBtn" class="clear-search-btn" aria-label="清除輸入">清除</button>
         </div>
         <button id="placeSearchBtn" class="btn-primary" type="submit">搜尋</button>
       </div>
-      <div id="searchScopeBar" class="search-scope-row">
+      <div id="searchScopeBar" class="search-scope-row" style="margin-bottom:0;">
         <select id="placeRegionSelect" aria-label="搜尋地區範圍"></select>
         <button type="button" id="useDetectedCityBtn" class="detected-city-chip" style="display:none;" title="點此鎖定或切回目前所在縣市"></button>
       </div>
-      <div id="placeSearchStatus" class="help-text">支援店名、地址、經緯度或 Google 地圖分享網址。</div>
+      <div id="placeSearchStatus" class="help-text" style="display:none; margin-top:6px;"></div>
       <div id="placeResultsBox" class="search-results"></div>
 
       <!-- 整併後的手動補登展開面板（共用下方名稱、分類、車格、團名、日期） -->
       <div id="manualExtraPanel" class="manual-extra-panel">
         <div class="sub-label">
-          <span>✏️ 手動補登（支援貼上 Google 地圖連結、地址或座標自動拆解）</span>
+          <span>✏️ 手動補登（貼上地圖連結、地址或座標自動拆解）</span>
           <div style="display:flex; gap:4px;">
-            <button id="pasteManualClipBtn" class="btn-primary btn-xs" type="button">📋 貼上並解析</button>
+            <button id="pasteManualClipBtn" class="btn-primary btn-xs" type="button">📋 貼上解析</button>
             <button id="fillCurrentLocBtn" class="btn-outline btn-xs" type="button">🎯 帶入現況</button>
             <button id="resetManualFormBtn" class="btn-outline btn-xs" type="button">清空</button>
           </div>
@@ -485,10 +470,10 @@
         <div id="manualStatus" class="help-text">💡 貼上 Google 地圖分享內容、經緯度或地址，系統會自動分離「名稱、地址與座標」。</div>
       </div>
 
-      <div id="detailSettingsBody" class="detail-sub-box">
+      <div id="detailSettingsBody" class="detail-sub-box" style="display:none;">
         <div class="sub-label">
           <span>🧳 團名／行程與日期（全域套用）</span>
-          <button type="button" id="quickTripModalBtn" class="btn-outline btn-xs">＋新增／管理團名</button>
+          <button type="button" id="quickTripModalBtn" class="btn-outline btn-xs">＋管理團名</button>
         </div>
         <div class="trip-row-main" style="margin-bottom:8px; padding-bottom:8px; border-bottom:1px dashed var(--border);">
           <select id="activeTripSelect" aria-label="當前團名或行程"></select>
@@ -497,7 +482,7 @@
         </div>
 
         <div class="sub-label">
-          <span>📌 名稱、分類與車格（套用於搜尋存入、手動補登及下方定位）</span>
+          <span>📌 名稱、分類與車格（套用於搜尋、補登與下方定位）</span>
         </div>
         <div class="input-row">
           <input type="text" id="noteInput" placeholder="自訂名稱或備註（不填自動帶路名／地標）">
@@ -531,12 +516,41 @@
       </div>
     </form>
 
-    <div class="card">
-      <div class="section-head">
-        <div class="section-title">🕒 最近紀錄（最新 2 筆）</div>
-        <button id="jumpToAllListBtn" class="btn-outline btn-xs" type="button">看全部 →</button>
+    <div class="card quick-nav-card">
+      <div class="section-head" style="margin-bottom:6px;">
+        <div class="section-title">🧭 快速導航（6 格捷徑）</div>
+        <div style="display:flex; gap:4px; align-items:center; flex-wrap:wrap;">
+          <button type="button" id="launchSlotsRouteBtn" class="btn-success btn-xs" style="display:none;" title="確認或調整站點增減與順序後開啟多點導航">🗺️ 依序路線</button>
+          <button type="button" id="toggleSlotBatchModeBtn" class="btn-outline btn-xs">🗑️ 批次刪除</button>
+          <button type="button" id="toggleQuickNavBtn" class="btn-outline btn-xs">展開</button>
+        </div>
       </div>
-      <div id="recentList"></div>
+      <div id="quickNavCollapsedSummary" class="quick-nav-collapsed-hint" style="display:none;"></div>
+      <div id="quickNavPanelBody">
+        <div id="quickNavSlotsGrid" class="quick-nav-grid"></div>
+        <div id="slotBatchManageBar" class="slot-manage-bar" style="display:none;">
+          <span id="slotBatchCountText" style="font-size:0.74rem; font-weight:700; color:#334155;">點選上方槽位勾選要清空的按鈕</span>
+          <div style="display:flex; gap:4px; flex-wrap:wrap;">
+            <button type="button" id="selectAllFilledSlotsBtn" class="btn-outline btn-xs">全選已設</button>
+            <button type="button" id="deleteSelectedSlotsBtn" class="btn-danger-solid btn-xs" disabled>刪除所選(0)</button>
+            <button type="button" id="exitSlotBatchModeBtn" class="btn-outline btn-xs">完成</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="section-head" style="margin-bottom:6px;">
+        <div class="section-title">🕒 最近紀錄</div>
+        <div style="display:flex; gap:4px; align-items:center;">
+          <button id="toggleRecentListBtn" class="btn-outline btn-xs" type="button">展開</button>
+          <button id="jumpToAllListBtn" class="btn-outline btn-xs" type="button">看全部 →</button>
+        </div>
+      </div>
+      <div id="recentCollapsedSummary" class="quick-nav-collapsed-hint"></div>
+      <div id="recentListBody" style="display:none;">
+        <div id="recentList"></div>
+      </div>
     </div>
   </section>
 
@@ -739,6 +753,15 @@
       <button id="closeToolsModalBtn" class="btn-outline btn-xs" type="button">✕ 關閉</button>
     </div>
     <div class="help-text" style="margin:4px 0 8px; color:#334155;">💡 資料存在這台裝置的瀏覽器內，換手機或清瀏覽資料前記得先下載備份檔。</div>
+
+    <!-- v5.1.1 調整：家裡與公司據點入口移入工具視窗頂端，精簡首頁頂部列 -->
+    <div class="card" style="margin-bottom:8px; padding:9px 10px;">
+      <div class="section-head" style="margin-bottom:4px;">
+        <div class="section-title">🏠 家裡與公司據點設定</div>
+        <button id="openHomeOfficeModalBtn" class="btn-primary btn-xs" type="button">⚙️ 設定據點</button>
+      </div>
+      <div id="toolsHomeOfficeSummary" class="help-text" style="margin-top:0;">設定後，頂部列會顯示一鍵回「家」與「公司」導航按鈕。</div>
+    </div>
 
     <div class="card" style="margin-bottom:8px; padding:9px 10px;">
       <div class="section-title" style="margin-bottom:4px;">💾 備份與還原</div>
@@ -1118,8 +1141,8 @@
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 <script>
 (function() {
-  // v5.0.1 版號常數：同步套用於畫面、標題與備份檔名
-  const APP_VERSION = 'v5.0.1';
+  // v5.1.1 版號常數：同步套用於畫面、標題與備份檔名
+  const APP_VERSION = 'v5.1.1';
   const STORAGE_KEY = 'saved_locations_v2';
   const SETTINGS_KEY = 'ntice_settings_v1';
   const SNAPSHOT_KEY = 'ntice_snapshot_v1';
@@ -1128,6 +1151,8 @@
   const CUSTOM_TAGS_KEY = 'ntice_custom_tags_v1';
   const HOME_OFFICE_KEY = 'ntice_home_office_v1';
   const QUICK_NAV_SLOTS_KEY = 'ntice_quick_nav_slots_v1';
+  const QUICK_NAV_OPEN_KEY = 'ntice_quick_nav_open_v1';
+  const RECENT_OPEN_KEY = 'ntice_recent_open_v1';
   const QUICK_NAV_SLOT_COUNT = 6;
 
   const memoryStore = Object.create(null);
@@ -1218,6 +1243,8 @@
     trips: { current: '', list: [] },
     homeOffice: { home: null, office: null },
     quickNavSlots: [null, null, null, null, null, null],
+    quickNavOpen: false,
+    recentOpen: false,
     slotBatchMode: false,
     selectedSlotIndices: new Set(),
     assigningRecordId: null,
@@ -2203,14 +2230,54 @@
 
     state.selectedSlotIndices.clear();
     persistQuickNavSlots();
+    if (importedCount > 0) setQuickNavOpen(true, false);
     renderQuickNavSlots();
     renderMainList();
     $('dayImportSlotsModal').classList.remove('show');
-    showToast(`🧭 已將${labelPrefix}共 ${importedCount} 站匯入「① 紀錄」一鍵導航槽位`);
+    showToast(`🧭 已將${labelPrefix}共 ${importedCount} 站匯入「紀錄」一鍵導航槽位`);
   }
 
   function persistQuickNavSlots() {
     safeSetStorage(QUICK_NAV_SLOTS_KEY, JSON.stringify(state.quickNavSlots));
+  }
+
+  // v5.1 新增：一鍵快速導航收合／展開切換，無槽位設定時預設收合減輕首頁視覺負擔
+  function initQuickNavOpenPref() {
+    const saved = safeGetStorage(QUICK_NAV_OPEN_KEY, '');
+    if (saved === '1' || saved === '0') {
+      state.quickNavOpen = saved === '1';
+      return;
+    }
+    state.quickNavOpen = state.quickNavSlots.some(s => !!resolveQuickNavSlotItem(s));
+  }
+
+  function setQuickNavOpen(isOpen, persistPref) {
+    state.quickNavOpen = !!isOpen;
+    if (persistPref) safeSetStorage(QUICK_NAV_OPEN_KEY, state.quickNavOpen ? '1' : '0');
+    syncQuickNavCollapseUI();
+  }
+
+  function syncQuickNavCollapseUI() {
+    const body = $('quickNavPanelBody');
+    const summary = $('quickNavCollapsedSummary');
+    const toggleBtn = $('toggleQuickNavBtn');
+    const filledCnt = state.quickNavSlots.filter(s => !!resolveQuickNavSlotItem(s)).length;
+    const shouldOpen = !!state.quickNavOpen || !!state.slotBatchMode;
+    if (body) body.style.display = shouldOpen ? 'block' : 'none';
+    if (toggleBtn) {
+      toggleBtn.textContent = shouldOpen ? '收合' : '展開';
+      toggleBtn.classList.toggle('active-toggle', shouldOpen);
+    }
+    if (summary) {
+      if (shouldOpen) {
+        summary.style.display = 'none';
+      } else {
+        summary.style.display = 'flex';
+        summary.innerHTML = filledCnt > 0
+          ? `<span>已設定 <b>${filledCnt}/6</b> 個快捷導航地點</span><span style="color:var(--primary); font-weight:700;">點此展開使用 →</span>`
+          : `<span>尚未設定快捷按鈕（可設 6 個常用地點）</span><span style="color:var(--primary); font-weight:700;">展開設定 →</span>`;
+      }
+    }
   }
 
   function resolveQuickNavSlotItem(slot) {
@@ -2253,7 +2320,7 @@
       routeBtn.style.display = (!state.slotBatchMode && filledIndices.length >= 2) ? 'inline-block' : 'none';
       routeBtn.textContent = `🗺️ 依序路線(${filledIndices.length})`;
     }
-    toggleBtn.style.display = filledIndices.length > 0 ? 'inline-block' : 'none';
+    toggleBtn.style.display = (filledIndices.length > 0 && (state.quickNavOpen || state.slotBatchMode)) ? 'inline-block' : 'none';
     toggleBtn.classList.toggle('active-toggle', state.slotBatchMode);
     toggleBtn.textContent = state.slotBatchMode ? '✕ 取消多選' : '🗑️ 批次刪除';
 
@@ -2315,6 +2382,7 @@
         </div>
       `;
     }).join('');
+    syncQuickNavCollapseUI();
     syncSlotBatchUI();
   }
 
@@ -2390,6 +2458,7 @@
     const customLabel = ($('slotCustomLabelInput').value || '').trim().slice(0, 14);
     state.quickNavSlots[slotIdx] = makeQuickNavSlotObj(item, customLabel);
     persistQuickNavSlots();
+    setQuickNavOpen(true, false);
     renderQuickNavSlots();
     $('quickNavSlotModal').classList.remove('show');
     showToast(`✅ 按鈕 #${slotIdx + 1} 已載入「${state.quickNavSlots[slotIdx].label}」`);
@@ -2770,8 +2839,8 @@
     const activeCount = state.locations.filter(x => !x.archived).length;
     const archCount = state.locations.length - activeCount;
     $('totalBadge').textContent = archCount > 0
-      ? `活躍 ${activeCount} / 已收起 ${archCount}`
-      : `共 ${state.locations.length} 筆`;
+      ? `${activeCount} 筆 · 已收起 ${archCount}`
+      : `${state.locations.length} 筆`;
     syncAllTagSelects();
     syncTripSelectors();
     renderQuickNavSlots();
@@ -2799,7 +2868,7 @@
     const cnt = state.selectedIds.size;
     const mapTabBtn = $('mapTabBtn');
     if (mapTabBtn) {
-      mapTabBtn.innerHTML = cnt > 0 ? `③ 地圖<span class="tab-badge">${cnt}</span>` : '③ 地圖';
+      mapTabBtn.innerHTML = cnt > 0 ? `🗺️ 地圖<span class="tab-badge">${cnt}</span>` : '🗺️ 地圖';
     }
     if (batchAddSlotsBtn) {
       batchAddSlotsBtn.textContent = `🧭 加導航(${cnt})`;
@@ -3373,11 +3442,20 @@
     const o = state.homeOffice.office;
     if (goHomeBtn) {
       goHomeBtn.style.display = h ? 'inline-block' : 'none';
-      if (h) goHomeBtn.textContent = `🏠 ${h.label || '家裡'}`;
+      if (h) goHomeBtn.textContent = `🏠 ${h.label || '家'}`;
     }
     if (goOfficeBtn) {
       goOfficeBtn.style.display = o ? 'inline-block' : 'none';
       if (o) goOfficeBtn.textContent = `🏢 ${o.label || '公司'}`;
+    }
+    const hoSummary = $('toolsHomeOfficeSummary');
+    if (hoSummary) {
+      const parts = [];
+      if (h) parts.push(`🏠 ${h.label || '家'}`);
+      if (o) parts.push(`🏢 ${o.label || '公司'}`);
+      hoSummary.textContent = parts.length
+        ? `目前已設定：${parts.join('、')}（頂部列可直接一鍵導航）。`
+        : '尚未設定家裡／公司，設定後頂部列會顯示一鍵導航按鈕。';
     }
   }
 
@@ -3854,6 +3932,7 @@
 
   async function searchPlaceCandidates() {
     const rawQ = placeQueryInput.value.trim();
+    placeSearchStatus.style.display = 'block';
     if (!rawQ) { placeSearchStatus.textContent = '請先輸入地點名稱、地址，或貼上座標／Google 地圖連結。'; return; }
     if (activeSearchController) activeSearchController.abort();
     const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
@@ -4343,9 +4422,9 @@
         $('toggleDetailSettingsBtn').classList.add('active-toggle');
       }
     } else {
-      placeQueryInput.placeholder = '搜尋店名、地址，或貼上座標／Google 地圖連結';
+      placeQueryInput.placeholder = '搜尋店名、地址，或貼座標／地圖連結';
       placeSearchBtn.textContent = '搜尋';
-      placeSearchStatus.style.display = 'block';
+      placeSearchStatus.style.display = placeSearchStatus.textContent.trim() ? 'block' : 'none';
     }
   }
 
@@ -5120,9 +5199,6 @@
     state.quickNavSlots.forEach((s, idx) => {
       if (s && s.id === item.id) assignedSlotIndices.push(idx + 1);
     });
-    const slotPillHtml = assignedSlotIndices.length
-      ? `<span class="pill slot-badge-pill">🧭 槽位${assignedSlotIndices.join(',')}</span>`
-      : '';
 
     const mainSubParts = [];
     if (parkShort) mainSubParts.push(`🅿️ ${parkShort}`);
@@ -5133,23 +5209,31 @@
     const subText = mainSubParts.join(' · ') || '點擊查看詳情';
 
     const shortClock = clockStr ? clockStr.slice(0, 5) : '';
-    const timePillHtml = state.groupByDate
-      ? (shortClock ? `<span class="pill time-pill" title="紀錄時間：${esc(item.timestamp)}">🕒 ${esc(shortClock)}</span>` : '')
-      : `<span class="pill time-pill pill-clickable" data-filter-date="${esc(dateKey)}" title="紀錄時間：${esc(item.timestamp)}（點此篩選同日）">📅 ${esc(dateKey.slice(5))}${shortClock ? ' ' + esc(shortClock) : ''}</span>`;
-
-    const tripPillHtml = item.tripName
-      ? `<span class="pill trip-pill pill-clickable" data-filter-trip="${esc(item.tripName)}" title="點擊篩選此團：${esc(item.tripName)}">🧳 ${esc(item.tripName)}</span>`
+    const dateLabel = state.groupByDate
+      ? (shortClock ? `🕒 ${esc(shortClock)}` : '')
+      : `<span class="record-meta-click" data-filter-date="${esc(dateKey)}" title="點此篩選同日：${esc(item.timestamp)}">📅 ${esc(dateKey.slice(5))}${shortClock ? ' ' + esc(shortClock) : ''}</span>`;
+    const tripLabel = item.tripName
+      ? `<span class="record-meta-click" data-filter-trip="${esc(item.tripName)}" title="點此篩選此團：${esc(item.tripName)}">🧳 ${esc(item.tripName)}</span>`
       : '';
-    const archPillHtml = item.archived ? '<span class="pill arch-pill">已收起</span>' : '';
+    const slotLabel = assignedSlotIndices.length
+      ? `<span class="record-meta-slot">🧭 槽位${assignedSlotIndices.join(',')}</span>`
+      : '';
+    const archLabel = item.archived ? '<span>已收起</span>' : '';
+
+    // v5.1 簡化：中繼欄位以輕量文字與「·」串接，移除多顆膠囊堆疊
+    const metaParts = [
+      `<span class="record-meta-tag" style="color:${st.fg};">${esc(st.icon)} ${esc(item.tag || '行程')}</span>`,
+      dateLabel,
+      tripLabel,
+      slotLabel,
+      archLabel
+    ].filter(Boolean).join('<span class="record-meta-sep">·</span>');
 
     const leftControlHtml = isSelecting
       ? `<span class="multi-box-badge ${isSelected ? 'checked' : ''}">${isSelected ? selOrder : ''}</span>`
       : '';
     const doneToggleBtnHtml = (!compact && !isSelecting)
-      ? `<button type="button" class="done-status-btn ${item.done ? 'checked' : ''}" data-act="done" title="${item.done ? '取消完成' : '標記完成'}">${item.done ? '✓ 已完成' : '○ 完成'}</button>`
-      : '';
-    const editInlineBtnHtml = (!compact && !isSelecting)
-      ? `<button type="button" class="edit-inline-btn" data-act="edit" title="編輯名稱、分類與日期">編輯</button>`
+      ? `<button type="button" class="done-status-btn ${item.done ? 'checked' : ''}" data-act="done" title="${item.done ? '取消完成' : '標記完成'}">${item.done ? '✓' : '○'}</button>`
       : '';
 
     const itemClasses = [
@@ -5165,20 +5249,15 @@
       <div class="${itemClasses}" data-id="${esc(item.id)}">
         <div class="record-row-main">
           <div class="record-left-cluster">
-            <div class="record-badges-row">
+            <div class="record-title-row">
               ${leftControlHtml}
-              <span class="pill" style="background:${st.bg}; color:${st.fg};">${esc(st.icon)} ${esc(item.tag || '行程')}</span>
-              ${timePillHtml}
-              ${tripPillHtml}
-              ${slotPillHtml}
-              ${archPillHtml}
+              <span class="record-title" ${isSelecting ? '' : 'data-act="toggle-expand"'} title="點擊展開或收合完整資訊">${esc(item.note)}</span>
             </div>
-            <span class="record-title" ${isSelecting ? '' : 'data-act="toggle-expand"'} title="點擊展開或收合完整資訊">${esc(item.note)}</span>
+            <div class="record-meta-line">${metaParts}</div>
           </div>
           <div class="record-actions">
             ${doneToggleBtnHtml}
             <a class="nav-link" href="${navHref}" target="_blank" rel="noopener noreferrer">導航</a>
-            ${editInlineBtnHtml}
             <button class="more-btn" type="button" data-act="more" aria-label="更多操作">⋯</button>
           </div>
         </div>
@@ -5189,16 +5268,55 @@
     `;
   }
 
+  // v5.1.1 新增：首頁最近紀錄收合／展開切換，預設收合為單行最新摘要
+  function initRecentOpenPref() {
+    state.recentOpen = safeGetStorage(RECENT_OPEN_KEY, '0') === '1';
+  }
+
+  function setRecentOpen(isOpen, persistPref) {
+    state.recentOpen = !!isOpen;
+    if (persistPref) safeSetStorage(RECENT_OPEN_KEY, state.recentOpen ? '1' : '0');
+    syncRecentCollapseUI();
+  }
+
+  function syncRecentCollapseUI() {
+    const body = $('recentListBody');
+    const summary = $('recentCollapsedSummary');
+    const toggleBtn = $('toggleRecentListBtn');
+    const activeItems = state.locations.filter(x => !x.archived);
+    if (body) body.style.display = state.recentOpen ? 'block' : 'none';
+    if (toggleBtn) {
+      toggleBtn.textContent = state.recentOpen ? '收合' : '展開';
+      toggleBtn.classList.toggle('active-toggle', state.recentOpen);
+    }
+    if (summary) {
+      if (state.recentOpen) {
+        summary.style.display = 'none';
+      } else {
+        summary.style.display = 'flex';
+        if (!activeItems.length) {
+          summary.innerHTML = `<span>${state.locations.length ? '目前紀錄皆在「已收起」分頁中' : '尚無位置紀錄，點上方按鈕開始紀錄'}</span><span style="color:var(--primary); font-weight:700;">看全部 →</span>`;
+        } else {
+          const latest = activeItems[0];
+          const shortT = extractClockTime(latest.timestamp).slice(0, 5);
+          summary.innerHTML = `<span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">最新：<b>${esc(latest.note)}</b>${shortT ? ' · ' + esc(shortT) : ''}</span><span style="color:var(--primary); font-weight:700; flex-shrink:0;">展開最新 ${Math.min(2, activeItems.length)} 筆 →</span>`;
+        }
+      }
+    }
+  }
+
   function renderRecentList() {
     const container = $('recentList');
     const activeItems = state.locations.filter(x => !x.archived);
     if (!activeItems.length) {
       container.innerHTML = `<div class="empty-state">${state.locations.length ? '目前都在「已收起」分頁中' : '尚無位置紀錄，點上方按鈕開始紀錄'}</div>`;
+      syncRecentCollapseUI();
       return;
     }
     const ref = state.currentRefCoords;
     const top2 = activeItems.slice(0, 2);
     container.innerHTML = top2.map(item => renderRecordItemHtml(item, getRefDistance(item, ref), { compact: true })).join('');
+    syncRecentCollapseUI();
   }
 
   function renderMainList() {
@@ -5857,6 +5975,16 @@
   });
 
   $('jumpToAllListBtn').addEventListener('click', () => switchMainPage('page-list'));
+  if ($('totalBadge')) $('totalBadge').addEventListener('click', () => switchMainPage('page-list'));
+  if ($('toggleRecentListBtn')) {
+    $('toggleRecentListBtn').addEventListener('click', () => setRecentOpen(!state.recentOpen, true));
+  }
+  if ($('recentCollapsedSummary')) {
+    $('recentCollapsedSummary').addEventListener('click', () => {
+      if (state.locations.some(x => !x.archived)) setRecentOpen(true, true);
+      else switchMainPage('page-list');
+    });
+  }
   $('jumpBackToListFromMapBtn').addEventListener('click', () => { state.returnToSelectMode = false; switchMainPage('page-list'); });
   // v4.7 新增：離線備援面板點擊「重新嘗試載入互動地圖」
   if ($('mapOfflinePanel')) {
@@ -6023,9 +6151,23 @@
     const body = $('detailSettingsBody');
     const isHidden = body.style.display === 'none';
     body.style.display = isHidden ? 'block' : 'none';
-    e.currentTarget.textContent = isHidden ? '收合細項' : '展開細項';
+    e.currentTarget.textContent = isHidden ? '收合細項' : '⚙️ 細項設定';
     e.currentTarget.classList.toggle('active-toggle', isHidden);
   });
+
+  if ($('toggleQuickNavBtn')) {
+    $('toggleQuickNavBtn').addEventListener('click', () => {
+      if (state.slotBatchMode) setSlotBatchMode(false);
+      setQuickNavOpen(!state.quickNavOpen, true);
+      syncSlotBatchUI();
+    });
+  }
+  if ($('quickNavCollapsedSummary')) {
+    $('quickNavCollapsedSummary').addEventListener('click', () => {
+      setQuickNavOpen(true, true);
+      syncSlotBatchUI();
+    });
+  }
 
   detailRecordBtn.addEventListener('click', () => {
     executeRecordLocation({ isOneTap: false });
@@ -6168,6 +6310,7 @@
     const customLabel = ($('directSlotLabelInput').value || '').trim().slice(0, 14);
     state.quickNavSlots[slotIdx] = makeQuickNavSlotObj(item, customLabel);
     persistQuickNavSlots();
+    setQuickNavOpen(true, false);
     renderQuickNavSlots();
     renderMainList();
     $('directSlotAssignModal').classList.remove('show');
@@ -6315,8 +6458,11 @@
     updateSelectionButtons();
   });
 
-  // 家裡 / 公司設定與導航
-  $('openHomeOfficeModalBtn').addEventListener('click', openHomeOfficeModal);
+  // 家裡 / 公司設定與導航（從工具視窗開啟時先關閉工具視窗避免雙層彈窗）
+  $('openHomeOfficeModalBtn').addEventListener('click', () => {
+    toolsModal.classList.remove('show');
+    openHomeOfficeModal();
+  });
   bindModalDismiss(homeOfficeModal, 'closeHomeOfficeModalBtn');
   $('saveHomeOfficeBtn').addEventListener('click', saveHomeOfficeModal);
   ['home', 'office'].forEach(kind => {
@@ -6401,7 +6547,8 @@
     clearPlaceQueryBtn.classList.remove('show');
     placeResultsBox.innerHTML = '';
     placeResultsBox.classList.remove('show');
-    placeSearchStatus.textContent = '支援店名、地址、經緯度或 Google 地圖分享網址。';
+    placeSearchStatus.textContent = '';
+    placeSearchStatus.style.display = 'none';
     if (focusInput) placeQueryInput.focus();
   }
   clearPlaceQueryBtn.addEventListener('click', () => resetPlaceSearchBox(true));
@@ -7191,6 +7338,8 @@
   state.trips = loadTripsData();
   state.homeOffice = loadHomeOfficeData();
   state.quickNavSlots = loadQuickNavSlots();
+  initQuickNavOpenPref();
+  initRecentOpenPref();
   settings = loadSettings();
   const todayStr = getTodayDateKey();
   planDateInput.value = todayStr;
