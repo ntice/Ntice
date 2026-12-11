@@ -1,10 +1,10 @@
-<!-- 位置紀錄工作台 v5.11｜更新日期：2026-12-11｜由 v5.10 升級：1. 抽離共用多變體多來源查詢管線（runMultiVariantGeoSearch）與外部地圖輔助列渲染（renderGeoFallbackAssist），整合主搜尋、家／公司設定、地圖反查與編輯查座標重複邏輯；2. 精簡台灣鄉鎮區對照表（TW_CITY_LOCALITIES）、品牌別名詞典（QUERY_BRAND_ALIAS_GROUPS）與共用 localStorage JSON 讀取工具（safeJsonStorageGet）；3. 抽離共用 CSS 樣式類取代重複內聯樣式，並清理早期過渡註解與多餘空行 -->
+<!-- 位置紀錄工作台 v5.13｜更新日期：2026-12-11｜由 v5.12 升級：1. 實作首頁「目前位置」展開列補齊「🧭 複製座標」按鈕與文案一致性，並於地圖雙併發補查進度條即時顯示同時處理中的地點名稱；2. 徹底整併手動補登重複操作：移除重複唯讀預覽框與雙重儲存鈕（直接填入可編輯欄位並合併為單一「✅ 儲存補登紀錄」）、明確區分「解析」與「📋 貼入剪貼簿」分工；3. 清理其他重複入口：移除「備份與工具」過時補登跳轉卡、補登模式自動隱藏細項內重複的定位存檔鈕，並保留切回搜尋模式時細項面板原本收合狀態 -->
 <!DOCTYPE html>
 <html lang="zh-TW">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>位置紀錄工作台 v5.11</title>
+  <title>位置紀錄工作台 v5.13</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
   <style>
   :root { --primary: #2563eb; --danger: #dc2626; --success: #16a34a; --warn: #d97706; --bg: #f4f6f9; --card: #ffffff; --text: #0f172a; --muted: #64748b; --border: #e2e8f0; }
@@ -208,8 +208,9 @@
     .record-meta-click:hover { color: var(--primary); }
     .record-meta-slot { color: #1d4ed8; font-weight: 700; }
     .record-title { font-weight: 700; font-size: 0.94rem; color: #0f172a; line-height: 1.38; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; word-break: break-word; cursor: pointer; flex: 1; min-width: 0; }
-    .parse-preview-box { display: none; background: #f0fdf4; border: 1px solid #86efac; border-radius: 8px; padding: 7px 9px; margin-bottom: 6px; font-size: 0.78rem; color: #14532d; line-height: 1.45; }
-    .parse-preview-box.show { display: block; }
+    .manual-status-note { margin: 0 0 6px; padding: 6px 8px; border-radius: 7px; font-size: 0.76rem; line-height: 1.42; background: #f8fafc; border: 1px solid var(--border); color: #475569; }
+    .manual-status-note.is-ok { background: #f0fdf4; border-color: #86efac; color: #166534; }
+    .manual-status-note.is-warn { background: #fffbeb; border-color: #fde68a; color: #92400e; }
     .record-item.is-expanded .record-title { display: block; -webkit-line-clamp: unset; overflow: visible; }
     .pill { font-size: 0.68rem; padding: 1px 6px; border-radius: 5px; font-weight: 600; flex-shrink: 0; display: inline-flex; align-items: center; gap: 2px; }
     .pill-clickable { cursor: pointer; }
@@ -371,7 +372,7 @@
 <body>
 <div class="container">
   <div class="top-bar">
-    <h1>📍 位置工作台 <span id="appVersionBadge" class="ver-badge">v5.11</span> <span id="totalBadge" class="count-badge" style="cursor:pointer;" title="點擊查看全部列表">0 筆</span></h1>
+    <h1>📍 位置工作台 <span id="appVersionBadge" class="ver-badge">v5.13</span> <span id="totalBadge" class="count-badge" style="cursor:pointer;" title="點擊查看全部列表">0 筆</span></h1>
     <div class="top-actions">
       <button id="goHomeBtn" class="btn-outline btn-xs" type="button" style="display:none; background:#ecfdf5; border-color:#a7f3d0; color:#065f46;">🏠 家</button>
       <button id="goOfficeBtn" class="btn-outline btn-xs" type="button" style="display:none; background:#eff6ff; border-color:#bfdbfe; color:#1e40af;">🏢 公司</button>
@@ -431,6 +432,7 @@
         <div id="currentAddrText" class="current-addr-text"></div>
         <div class="current-addr-actions">
           <button type="button" id="copyCurrentAddrBtn" class="btn-primary btn-xs" disabled>📋 複製地址</button>
+          <button type="button" id="copyCurrentCoordsBtn" class="btn-outline btn-xs" disabled>🧭 複製座標</button>
           <button type="button" id="shareCurrentAddrBtn" class="btn-outline btn-xs" disabled>📤 分享位置</button>
           <a id="openCurrentGoogleMapLink" class="nav-link" href="#" target="_blank" rel="noopener noreferrer" style="display:none;">🌐 Google 地圖</a>
           <a id="openCurrentAppleMapLink" class="nav-link" href="#" target="_blank" rel="noopener noreferrer" style="display:none; background:#eff6ff; color:#1d4ed8;">🍎 Apple 地圖</a>
@@ -505,23 +507,17 @@
         </div>
       </div>
       <div id="placeSearchAssistBox" class="search-fallback-assist" aria-live="polite"></div>
-      <!-- 整併後的手動補登展開面板（共用下方名稱、分類、車格、團名、日期） -->
+      <!-- 整併後的手動補登展開面板（解析結果直接填入下方可編輯欄位，單一按鈕儲存） -->
       <div id="manualExtraPanel" class="manual-extra-panel">
         <div class="sub-label">
-          <span>✏️ 手動補登（貼上地圖連結、地址或座標自動拆解）</span>
+          <span>✏️ 手動補登欄位（貼上連結／地址／座標自動拆解）</span>
           <div style="display:flex; gap:4px;">
-            <button id="pasteManualClipBtn" class="btn-primary btn-xs" type="button">📋 貼上解析</button>
+            <button id="pasteManualClipBtn" class="btn-primary btn-xs" type="button">📋 貼入剪貼簿</button>
             <button id="fillCurrentLocBtn" class="btn-outline btn-xs" type="button">🎯 帶入現況</button>
             <button id="resetManualFormBtn" class="btn-outline btn-xs" type="button">清空</button>
           </div>
         </div>
-        <div id="parsePreviewBox" class="parse-preview-box">
-          <div id="parsePreviewText" style="margin-bottom:5px;"></div>
-          <div style="display:flex; gap:6px;">
-            <button id="quickSaveParsedBtn" class="btn-success btn-xs flex-1" type="button" >⚡ 確認並直接儲存</button>
-            <button id="closeParsePreviewBtn" class="btn-outline btn-xs" type="button">微調欄位</button>
-          </div>
-        </div>
+        <div id="manualStatus" class="manual-status-note">💡 貼上 Google 地圖分享內容、經緯度或地址，系統會直接填入下方欄位供確認或微調。</div>
         <div class="input-row">
           <input type="text" id="manualAddress" placeholder="完整地址（選填，或貼含地址的文字自動拆出）">
         </div>
@@ -530,9 +526,8 @@
           <input type="text" id="manualLng" placeholder="經度（例：120.876000）">
         </div>
         <div class="input-row mb-4">
-          <button id="addManualBtn" class="btn-success" style="width:100%; font-weight:700;" type="button">➕ 直接儲存補登紀錄</button>
+          <button id="addManualBtn" class="btn-success" style="width:100%; font-weight:700;" type="button">✅ 儲存補登紀錄</button>
         </div>
-        <div id="manualStatus" class="help-text">💡 貼上 Google 地圖分享內容、經緯度或地址，系統會自動分離「名稱、地址與座標」。</div>
       </div>
       <div id="detailSettingsBody" class="detail-sub-box" style="display:none;">
         <div class="sub-label">
@@ -571,7 +566,7 @@
             <input type="checkbox" id="keepOldParkingChk"> 保留先前車位（不自動收起舊車位）
           </label>
         </div>
-        <div class="input-row" style="margin-top:8px;">
+        <div id="detailRecordBtnRow" class="input-row" style="margin-top:8px;">
           <button id="detailRecordBtn" class="btn-outline" style="width:100%; font-weight:700; border-color:#93c5fd; color:#1d4ed8; background:#eff6ff;" type="button">📍 依上方設定紀錄目前位置</button>
         </div>
       </div>
@@ -861,14 +856,6 @@
       </div>
     </div>
     <div class="card sub-card">
-      <div class="section-head mb-4">
-        <div class="section-title">✏️ 手動補登地點</div>
-        <button id="jumpToManualModeBtn" class="btn-primary btn-xs" type="button">前往補登 →</button>
-      </div>
-      <div class="help-text mt-0">已與「① 紀錄」頁的搜尋框整併，可直接輸入地址、座標或貼地圖連結補登。</div>
-      <datalist id="tripSuggestions"></datalist>
-    </div>
-    <div class="card sub-card">
       <div class="section-title">🧹 整理重複與自動還原點</div>
       <div class="help-text" style="margin:4px 0 8px;">合併 30 公尺內或 300 公尺內同名／同地址紀錄（相距 ≥ 300 公尺不同分店不誤併）；重大操作前會自動建立還原點。</div>
       <div class="grid-2 mb-0">
@@ -925,6 +912,7 @@
       <div class="field-box mb-0">
         <label class="field-label" for="editTrip">團名／行程（選填）</label>
         <input type="text" id="editTrip" list="tripSuggestions" maxlength="30">
+        <datalist id="tripSuggestions"></datalist>
       </div>
       <div class="field-box mb-0">
         <label class="field-label" for="editPlanDate">行程日期</label>
@@ -1181,8 +1169,8 @@
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 <script>
 (function() {
-  // v5.11 版號常數：同步套用於畫面、標題與備份檔名
-  const APP_VERSION = 'v5.11';
+  // v5.13 版號常數：同步套用於畫面、標題與備份檔名
+  const APP_VERSION = 'v5.13';
   const STORAGE_KEY = 'saved_locations_v2';
   const SETTINGS_KEY = 'ntice_settings_v1';
   const SNAPSHOT_KEY = 'ntice_snapshot_v1';
@@ -1194,6 +1182,7 @@
   const QUICK_NAV_OPEN_KEY = 'ntice_quick_nav_open_v1';
   const RECENT_OPEN_KEY = 'ntice_recent_open_v1';
   const SEARCH_HISTORY_KEY = 'ntice_search_history_v1';
+  const GEO_CACHE_STORAGE_KEY = 'ntice_geo_cache_v1'; // v5.12 新增：座標快取輕量持久化鍵
   const SEARCH_HISTORY_MAX = 6;
   const QUICK_NAV_SLOT_COUNT = 6;
   const memoryStore = Object.create(null);
@@ -1205,7 +1194,6 @@
       return Object.prototype.hasOwnProperty.call(memoryStore, key) ? memoryStore[key] : fallback;
     }
   }
-  // v5.11 瘦身重構：共用 JSON 讀取解析工具，減少重複 try/catch 樣板碼
   function safeJsonStorageGet(key, fallbackVal) {
     try {
       const raw = safeGetStorage(key, '');
@@ -1223,11 +1211,13 @@
     try {
       window.localStorage.setItem(key, strVal);
     } catch (e) {
-      if (key === SNAPSHOT_KEY) {
-        try { window.localStorage.removeItem(SNAPSHOT_KEY); } catch (e2) {}
+      // v5.12 新增：快照與座標快取屬可重建資料，空間不足時靜默捨棄不觸發誤報
+      if (key === SNAPSHOT_KEY || key === GEO_CACHE_STORAGE_KEY) {
+        try { window.localStorage.removeItem(key); } catch (e2) {}
         return;
       }
       try {
+        window.localStorage.removeItem(GEO_CACHE_STORAGE_KEY);
         window.localStorage.removeItem(SNAPSHOT_KEY);
         window.localStorage.setItem(key, strVal);
         return;
@@ -1327,6 +1317,7 @@
     selectMode: false,
     returnToSelectMode: false,
     manualMode: false,
+    detailUserOpen: false, // v5.13 新增：記憶使用者於搜尋模式是否自行展開細項設定
     actionSheetId: null,
     hotelPickerItems: [],
     currentFilteredIds: [],
@@ -1355,22 +1346,76 @@
   let activeEditGeoController = null;
   let mapGeocodeController = null;
   const MAX_GEO_CACHE = 300;
+  const MAX_PERSISTED_GEO_CACHE = 200; // v5.12 新增：本地持久化上限與 30 天有效期
+  const GEO_CACHE_TTL_MS = 30 * 24 * 60 * 60 * 1000;
   const geoCache = new Map();
   const revGeoCache = new Map();
-  function setBoundedCache(cacheMap, key, val) {
+  // v5.12 新增：預建繁中排序器與搜尋索引快取，加速大量列表篩選排序
+  const zhNameCollator = (typeof Intl !== 'undefined' && typeof Intl.Collator === 'function')
+    ? new Intl.Collator('zh-Hant')
+    : null;
+  let recordSearchIndexCache = new WeakMap();
+  let persistGeoCacheTimer = null;
+  function persistGeoCacheNow() {
+    clearTimeout(persistGeoCacheTimer);
+    persistGeoCacheTimer = null;
+    try {
+      const now = Date.now();
+      const entries = [];
+      for (const [k, v] of geoCache.entries()) {
+        if (!v || !Number.isFinite(v.lat) || !Number.isFinite(v.lng)) continue;
+        const ts = Number.isFinite(v.ts) ? v.ts : now;
+        if (now - ts > GEO_CACHE_TTL_MS) continue;
+        entries.push([k, Number(v.lat.toFixed(6)), Number(v.lng.toFixed(6)), ts]);
+      }
+      const trimmed = entries.slice(-MAX_PERSISTED_GEO_CACHE);
+      safeSetStorage(GEO_CACHE_STORAGE_KEY, JSON.stringify(trimmed));
+    } catch (e) {}
+  }
+  function schedulePersistGeoCache() {
+    if (persistGeoCacheTimer) return;
+    persistGeoCacheTimer = setTimeout(persistGeoCacheNow, 250);
+  }
+  function loadPersistedGeoCache() {
+    try {
+      const arr = safeJsonStorageGet(GEO_CACHE_STORAGE_KEY, []);
+      if (!Array.isArray(arr)) return;
+      const now = Date.now();
+      arr.slice(-MAX_PERSISTED_GEO_CACHE).forEach(entry => {
+        if (!Array.isArray(entry) || entry.length < 3) return;
+        const k = String(entry[0] || '');
+        const lat = Number(entry[1]);
+        const lng = Number(entry[2]);
+        const ts = Number(entry[3]) || now;
+        if (!k || !Number.isFinite(lat) || !Number.isFinite(lng)) return;
+        if (now - ts > GEO_CACHE_TTL_MS) return;
+        setBoundedCache(geoCache, k, { lat, lng, ts }, true);
+      });
+    } catch (e) {}
+  }
+  function setBoundedCache(cacheMap, key, val, skipPersist) {
     if (cacheMap.has(key)) cacheMap.delete(key);
     else if (cacheMap.size >= MAX_GEO_CACHE) {
       const oldestKey = cacheMap.keys().next().value;
       if (oldestKey !== undefined) cacheMap.delete(oldestKey);
     }
-    cacheMap.set(key, val);
+    const storedVal = (cacheMap === geoCache && val && Number.isFinite(val.lat) && Number.isFinite(val.lng))
+      ? { lat: val.lat, lng: val.lng, ts: Number.isFinite(val.ts) ? val.ts : Date.now() }
+      : val;
+    cacheMap.set(key, storedVal);
+    if (!skipPersist && cacheMap === geoCache && storedVal) schedulePersistGeoCache();
   }
   function invalidateGeoCacheById(recordId) {
     if (!recordId) return;
     const prefix = `${recordId}|`;
+    let removed = false;
     for (const key of Array.from(geoCache.keys())) {
-      if (key.startsWith(prefix)) geoCache.delete(key);
+      if (key.startsWith(prefix)) {
+        geoCache.delete(key);
+        removed = true;
+      }
     }
+    if (removed) schedulePersistGeoCache();
   }
   let leafletMap = null;
   let mapLayerGroup = null;
@@ -2637,16 +2682,23 @@
   function persistSettings() {
     safeSetStorage(SETTINGS_KEY, JSON.stringify(settings));
   }
+  // v5.12 加速優化：平層紀錄陣列改用淺拷貝、小型設定優先使用 structuredClone，取代全量 JSON 字串往返
+  function cloneSmallObj(val) {
+    if (typeof structuredClone === 'function') {
+      try { return structuredClone(val); } catch (e) {}
+    }
+    return JSON.parse(JSON.stringify(val));
+  }
   function snapshotForUndo() {
-    return JSON.parse(JSON.stringify({
-      locations: state.locations,
-      trips: state.trips,
-      customTags: state.customTags,
-      tagStyles: state.tagStyles,
-      homeOffice: state.homeOffice,
-      quickNavSlots: state.quickNavSlots,
-      searchHistory: state.searchHistory
-    }));
+    return {
+      locations: state.locations.map(x => ({ ...x })),
+      trips: cloneSmallObj(state.trips),
+      customTags: state.customTags.slice(),
+      tagStyles: cloneSmallObj(state.tagStyles),
+      homeOffice: cloneSmallObj(state.homeOffice),
+      quickNavSlots: cloneSmallObj(state.quickNavSlots),
+      searchHistory: cloneSmallObj(state.searchHistory)
+    };
   }
   function offerUndo(msg, snap) {
     showToast(msg, '復原', () => {
@@ -3003,8 +3055,8 @@
         if (geoCache.has(cacheKey)) {
           c = geoCache.get(cacheKey);
         } else {
+          // v5.12 加速優化：移除固定 320ms 人為延遲，直接啟動查座標
           showToast(`🔍 正在解析「${st.note}」座標...`);
-          await sleep(320);
           c = await geocodeAddressCached({ id: st.refId || st.uid, address: cleanAddr });
         }
         if (c && Number.isFinite(c.lat) && Number.isFinite(c.lng)) {
@@ -3064,6 +3116,11 @@
     const { valid, mapHref, appleHref } = getItemNavAndMapLinks(item);
     const cleanAddr = (item.address && !String(item.address).startsWith('（')) ? String(item.address).trim() : '';
     const subInfo = cleanAddr || (valid ? `${item.lat}, ${item.lng}` : '無座標');
+    // v5.12 優化：區分「分享（完整卡片）」與「複製（純地址／純座標／名稱）」，並在更多操作補充純座標與分享卡片複製
+    const copyTileLabel = cleanAddr ? '複製地址' : (valid ? '複製座標' : '複製名稱');
+    const secondaryCopyLeftBtn = valid
+      ? '<button class="sheet-tile-row" type="button" data-sheet="copy-coords">🧭 複製純座標</button>'
+      : '<button class="sheet-tile-row" type="button" data-sheet="copy-note">🏷️ 複製名稱</button>';
     sheetBody.innerHTML = `
       <div class="sheet-title">${esc(item.note)}</div>
       <div class="sheet-sub">${esc(subInfo)}</div>
@@ -3071,19 +3128,23 @@
         <button class="sheet-tile" type="button" data-sheet="edit"><span class="sheet-tile-icon">✏️</span><span>編輯</span></button>
         <button class="sheet-tile" type="button" data-sheet="show-on-map"><span class="sheet-tile-icon">🗺️</span><span>看地圖</span></button>
         <button class="sheet-tile" type="button" data-sheet="share"><span class="sheet-tile-icon">📤</span><span>分享</span></button>
-        <button class="sheet-tile" type="button" data-sheet="copy"><span class="sheet-tile-icon">📋</span><span>複製</span></button>
+        <button class="sheet-tile" type="button" data-sheet="copy"><span class="sheet-tile-icon">📋</span><span>${copyTileLabel}</span></button>
       </div>
       <div class="sheet-grid-2">
         <a class="sheet-tile-row" href="${mapHref}" target="_blank" rel="noopener noreferrer">🌐 Google 地圖</a>
         <a class="sheet-tile-row" href="${appleHref}" target="_blank" rel="noopener noreferrer">🍎 Apple 地圖</a>
       </div>
       <button class="sheet-item" type="button" data-sheet="assign-slot">🧭 設為一鍵導航按鈕（1～6）</button>
-      <button class="sheet-more-toggle" type="button" data-sheet-toggle-more="1">▾ 更多操作（完成、收起、重定位）</button>
+      <button class="sheet-more-toggle" type="button" data-sheet-toggle-more="1">▾ 更多操作（完成、收起、重定位、其他複製）</button>
       <div id="sheetMoreBox" class="sheet-more-box">
         <div class="sheet-grid-3">
           <button class="sheet-tile" type="button" data-sheet="done"><span class="sheet-tile-icon">${item.done ? '↩️' : '✅'}</span><span>${item.done ? '取消完成' : '標記完成'}</span></button>
           <button class="sheet-tile" type="button" data-sheet="archive"><span class="sheet-tile-icon">${item.archived ? '📤' : '📦'}</span><span>${item.archived ? '還原列表' : '收起地點'}</span></button>
           <button class="sheet-tile" type="button" data-sheet="relocate"><span class="sheet-tile-icon">🎯</span><span>重定位</span></button>
+        </div>
+        <div class="sheet-grid-2">
+          ${secondaryCopyLeftBtn}
+          <button class="sheet-tile-row" type="button" data-sheet="copy-share">📝 複製分享卡片</button>
         </div>
       </div>
       <button class="sheet-item danger" type="button" data-sheet="delete">🗑️ 刪除紀錄</button>
@@ -3112,7 +3173,7 @@
       if (box) {
         const nextShow = !box.classList.contains('show');
         box.classList.toggle('show', nextShow);
-        toggleMoreBtn.textContent = nextShow ? '▴ 收合更多操作' : '▾ 更多操作（完成、收起、重定位）';
+        toggleMoreBtn.textContent = nextShow ? '▴ 收合更多操作' : '▾ 更多操作（完成、收起、重定位、其他複製）';
       }
       return;
     }
@@ -3137,7 +3198,10 @@
     if (act === 'share') shareSingleRecord(id);
     if (act === 'edit') openEditModal(id);
     if (act === 'archive') toggleArchive(id);
-    if (act === 'copy') copyRecord(id);
+    if (act === 'copy') copyRecord(id, 'primary');
+    if (act === 'copy-coords') copyRecord(id, 'coords');
+    if (act === 'copy-note') copyRecord(id, 'note');
+    if (act === 'copy-share') copyRecord(id, 'share');
     if (act === 'delete') deleteRecord(id);
   }
   function relocateRecordInPlace(id, fillModalOnly) {
@@ -3205,7 +3269,7 @@
       try { await navigator.share({ title: item.note, text }); return; }
       catch (err) { if (err && err.name === 'AbortError') return; }
     }
-    copyTextSafe(text, '已複製地點分享內容（含雙地圖連結）');
+    copyTextSafe(text, '已複製分享卡片（此裝置不支援系統分享，含雙地圖連結）');
   }
   function toggleArchive(id) {
     const item = state.locations.find(x => x.id === id);
@@ -4099,12 +4163,18 @@
   }
   async function fetchNominatimSearch(queryText, countryCodeTw, signal, refCoords) {
     if (typeof navigator !== 'undefined' && navigator.onLine === false) return [];
+    const prevLastReqMs = lastNominatimReqMs;
     const now = Date.now();
     const waitMs = Math.max(0, lastNominatimReqMs + NOMINATIM_MIN_GAP_MS - now);
-    lastNominatimReqMs = now + waitMs;
+    const scheduledAt = now + waitMs;
+    lastNominatimReqMs = scheduledAt;
     if (waitMs > 0) {
       const ok = await waitWithAbort(waitMs, signal);
-      if (!ok) return [];
+      if (!ok) {
+        // v5.12 加速優化：若尚未送出即被提前中止，回滾排隊名額避免阻塞後續查詢
+        if (lastNominatimReqMs === scheduledAt) lastNominatimReqMs = prevLastReqMs;
+        return [];
+      }
     }
     const ccParam = countryCodeTw ? '&countrycodes=tw' : '';
     let biasParam = '';
@@ -4274,37 +4344,73 @@
       );
     });
   }
-  async function fetchAllSourcesForQuery(queryText, countryCodeTw, signal, refCoords, hints) {
+  async function fetchAllSourcesForQuery(queryText, countryCodeTw, signal, refCoords, hints, optSearchCtx) {
     if (typeof navigator !== 'undefined' && navigator.onLine === false) return [];
-    const pArcGis = runSourceWithTimeout((q, cc, s, rc) => fetchArcGisSearch(q, cc, s, rc, hints), queryText, countryCodeTw, signal, refCoords, 3800);
-    const pPhoton = runSourceWithTimeout(fetchPhotonSearch, queryText, countryCodeTw, signal, refCoords, 3600);
-    const pNom = runSourceWithTimeout(fetchNominatimSearch, queryText, countryCodeTw, signal, refCoords, 4200);
+    // v5.12 加速優化：建立內部中止控制器，高信心命中收網時同步取消尚未返回的慢速來源
+    const localCtrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const forwardParentAbort = () => { if (localCtrl) localCtrl.abort(); };
+    if (signal && localCtrl) {
+      if (signal.aborted) return [];
+      signal.addEventListener('abort', forwardParentAbort, { once: true });
+    }
+    const querySignal = localCtrl ? localCtrl.signal : signal;
+    const pArcGis = runSourceWithTimeout((q, cc, s, rc) => fetchArcGisSearch(q, cc, s, rc, hints), queryText, countryCodeTw, querySignal, refCoords, 3800);
+    const pPhoton = runSourceWithTimeout(fetchPhotonSearch, queryText, countryCodeTw, querySignal, refCoords, 3600);
+    const pNom = runSourceWithTimeout(fetchNominatimSearch, queryText, countryCodeTw, querySignal, refCoords, 4200);
     const sources = [pArcGis, pPhoton, pNom];
+    const ctxTargetCity = (optSearchCtx && optSearchCtx.targetCity) || (hints && hints.explicitCity) || '';
+    const ctxScoreRef = (optSearchCtx && optSearchCtx.scoreRefCoords !== undefined) ? optSearchCtx.scoreRefCoords : state.currentRefCoords;
+    const ctxRawQuery = (optSearchCtx && optSearchCtx.rawQuery) || queryText;
     return new Promise(resolve => {
       let settled = 0;
       let resolved = false;
       let graceTimer = null;
+      let graceTargetMs = Infinity;
       const collected = [];
       const finish = () => {
         if (resolved) return;
         resolved = true;
         if (graceTimer) clearTimeout(graceTimer);
+        if (signal) {
+          try { signal.removeEventListener('abort', finish); } catch (e) {}
+          if (localCtrl) {
+            try { signal.removeEventListener('abort', forwardParentAbort); } catch (e) {}
+          }
+        }
+        if (localCtrl && !localCtrl.signal.aborted) {
+          try { localCtrl.abort(); } catch (e) {}
+        }
         if (signal && signal.aborted) { resolve([]); return; }
         resolve(collected);
       };
-      const onAbort = () => finish();
+      const scheduleGrace = ms => {
+        if (resolved) return;
+        const target = Date.now() + ms;
+        if (target < graceTargetMs) {
+          if (graceTimer) clearTimeout(graceTimer);
+          graceTargetMs = target;
+          graceTimer = setTimeout(finish, ms);
+        }
+      };
       if (signal) {
-        if (signal.aborted) { resolve([]); return; }
-        signal.addEventListener('abort', onAbort, { once: true });
+        if (signal.aborted) { finish(); return; }
+        signal.addEventListener('abort', finish, { once: true });
       }
       sources.forEach(p => {
         p.then(
           items => {
+            if (resolved) return;
             if (Array.isArray(items) && items.length > 0) {
               collected.push(...items);
-              if (!graceTimer && !resolved) {
-                graceTimer = setTimeout(finish, 850);
-              }
+              let fastWaitMs = 600;
+              try {
+                const fastProbe = filterAndRankPlaceCandidates(collected, ctxTargetCity, ctxScoreRef, ctxRawQuery, hints);
+                if (!fastProbe.topIsAuxFacility && !fastProbe.isLowConfidence) {
+                  if (fastProbe.topScore >= 210) { finish(); return; }
+                  if (fastProbe.topScore >= 185) fastWaitMs = 150;
+                }
+              } catch (e) {}
+              scheduleGrace(fastWaitMs);
             }
           },
           () => {}
@@ -4312,7 +4418,7 @@
           settled++;
           if (settled >= sources.length) {
             if (signal) {
-              try { signal.removeEventListener('abort', onAbort); } catch (e) {}
+              try { signal.removeEventListener('abort', finish); } catch (e) {}
             }
             finish();
           }
@@ -4320,7 +4426,7 @@
       });
     });
   }
-  // v5.11 瘦身重構：共用多變體多來源查詢管線（供主搜尋、家／公司設定、地圖反查與編輯查座標使用）
+  // v5.12 加速優化：透傳評分上下文供 fetchAllSourcesForQuery 高信心提前收網
   async function runMultiVariantGeoSearch(opts) {
     const variants = (opts && Array.isArray(opts.variants)) ? opts.variants : [];
     const maxVariants = (opts && Number.isFinite(opts.maxVariants)) ? opts.maxVariants : variants.length;
@@ -4334,13 +4440,14 @@
     const shouldStop = opts && typeof opts.shouldStop === 'function'
       ? opts.shouldStop
       : probe => !probe.topIsAuxFacility && !probe.isLowConfidence && probe.topScore >= 185;
+    const searchCtx = { targetCity, scoreRefCoords, rawQuery };
     let rawItems = [];
     const limit = Math.min(variants.length, maxVariants);
     for (let i = 0; i < limit; i++) {
       if (signal && signal.aborted) return { rawItems, aborted: true, lastProbe: null };
       const candQ = variants[i];
       if (onVariant) onVariant(candQ, i);
-      const fetched = await fetchAllSourcesForQuery(candQ, true, signal, refCoords, hints);
+      const fetched = await fetchAllSourcesForQuery(candQ, true, signal, refCoords, hints, searchCtx);
       if (signal && signal.aborted) return { rawItems, aborted: true, lastProbe: null };
       if (fetched.length > 0) {
         rawItems = rawItems.concat(fetched);
@@ -5273,6 +5380,7 @@
     const triggerBtn = $('showCurrentAddrBtn');
     const refreshBtn = $('refreshCurrentAddrBtn');
     const copyBtn = $('copyCurrentAddrBtn');
+    const copyCoordsBtn = $('copyCurrentCoordsBtn');
     const shareBtn = $('shareCurrentAddrBtn');
     const gMapLink = $('openCurrentGoogleMapLink');
     const aMapLink = $('openCurrentAppleMapLink');
@@ -5284,6 +5392,7 @@
     if (triggerBtn) { triggerBtn.disabled = true; triggerBtn.textContent = '⏳ 正在定位與查詢目前地址...'; }
     if (refreshBtn) refreshBtn.disabled = true;
     if (copyBtn) copyBtn.disabled = true;
+    if (copyCoordsBtn) copyCoordsBtn.disabled = true;
     if (shareBtn) shareBtn.disabled = true;
     if (gMapLink) gMapLink.style.display = 'none';
     if (aMapLink) aMapLink.style.display = 'none';
@@ -5292,7 +5401,7 @@
     if (textEl) textEl.textContent = '查詢中...';
     const finish = () => {
       isFetchingCurrentAddr = false;
-      if (triggerBtn) { triggerBtn.disabled = false; triggerBtn.textContent = '🧭 一鍵顯示目前地址'; }
+      if (triggerBtn) { triggerBtn.disabled = false; triggerBtn.textContent = '🧭 查看／複製目前地址'; }
       if (refreshBtn) refreshBtn.disabled = false;
     };
     getGeolocationWithFallback(
@@ -5329,6 +5438,7 @@
             : `離線或無法反查街道，改顯示經緯度座標${acc ? `（±${acc}m）` : ''}`;
         }
         if (copyBtn) copyBtn.disabled = false;
+        if (copyCoordsBtn) copyCoordsBtn.disabled = false;
         if (shareBtn) shareBtn.disabled = false;
         if (gMapLink) { gMapLink.href = mapHref; gMapLink.style.display = 'inline-block'; }
         if (aMapLink) { aMapLink.href = appleHref; aMapLink.style.display = 'inline-block'; }
@@ -5344,6 +5454,7 @@
         if (metaEl) metaEl.textContent = `❌ ${reason}`;
         if (textEl) textEl.textContent = '尚未取得目前地址';
         if (copyBtn) copyBtn.disabled = true;
+        if (copyCoordsBtn) copyCoordsBtn.disabled = true;
         if (shareBtn) shareBtn.disabled = true;
         if (gMapLink) gMapLink.style.display = 'none';
         if (aMapLink) aMapLink.style.display = 'none';
@@ -5455,16 +5566,14 @@
       12000
     );
   }
-  function showParsePreview(summaryHtml) {
-    const box = $('parsePreviewBox');
-    const txt = $('parsePreviewText');
-    if (!box || !txt) return;
-    txt.innerHTML = summaryHtml;
-    box.classList.add('show');
-  }
-  function hideParsePreview() {
-    const box = $('parsePreviewBox');
-    if (box) box.classList.remove('show');
+  // v5.13 整併優化：統一設定手動補登狀態條樣式與訊息，取消重複的唯讀預覽卡片
+  function setManualStatus(msg, tone) {
+    const el = $('manualStatus');
+    if (!el) return;
+    el.textContent = msg;
+    el.classList.remove('is-ok', 'is-warn');
+    if (tone === 'ok') el.classList.add('is-ok');
+    else if (tone === 'warn') el.classList.add('is-warn');
   }
   function setSearchOrManualMode(isManual) {
     state.manualMode = !!isManual;
@@ -5472,11 +5581,14 @@
     const modeManualBtn = $('modeManualBtn');
     const manualExtraPanel = $('manualExtraPanel');
     const searchScopeBar = $('searchScopeBar');
+    const detailBody = $('detailSettingsBody');
+    const detailBtn = $('toggleDetailSettingsBtn');
+    const detailRecRow = $('detailRecordBtnRow');
     if (modeSearchBtn) modeSearchBtn.classList.toggle('active', !state.manualMode);
     if (modeManualBtn) modeManualBtn.classList.toggle('active', state.manualMode);
     if (manualExtraPanel) manualExtraPanel.classList.toggle('show', state.manualMode);
     if (searchScopeBar) searchScopeBar.style.display = state.manualMode ? 'none' : 'flex';
-    hideParsePreview();
+    if (detailRecRow) detailRecRow.style.display = state.manualMode ? 'none' : 'flex';
     hidePickedCandidatePanel(true);
     const assistBox = $('placeSearchAssistBox');
     if (assistBox && state.manualMode) { assistBox.innerHTML = ''; assistBox.classList.remove('show'); }
@@ -5485,25 +5597,31 @@
       placeSearchBtn.textContent = '解析';
       placeSearchStatus.style.display = 'none';
       placeResultsBox.classList.remove('show');
-      const detailBody = $('detailSettingsBody');
       if (detailBody && detailBody.style.display === 'none') {
         detailBody.style.display = 'block';
-        $('toggleDetailSettingsBtn').textContent = '收合細項';
-        $('toggleDetailSettingsBtn').classList.add('active-toggle');
+        if (detailBtn) {
+          detailBtn.textContent = '收合細項';
+          detailBtn.classList.add('active-toggle');
+        }
       }
     } else {
       placeQueryInput.placeholder = '搜尋店名、地址，或貼座標／地圖連結';
       placeSearchBtn.textContent = '搜尋';
       placeSearchStatus.style.display = placeSearchStatus.textContent.trim() ? 'block' : 'none';
+      if (detailBody) {
+        detailBody.style.display = state.detailUserOpen ? 'block' : 'none';
+        if (detailBtn) {
+          detailBtn.textContent = state.detailUserOpen ? '收合細項' : '⚙️ 細項設定';
+          detailBtn.classList.toggle('active-toggle', state.detailUserOpen);
+        }
+      }
     }
     renderSearchHistoryBar();
   }
   async function parseCoordsOrUrl(overrideRaw) {
     const raw = (overrideRaw !== undefined ? String(overrideRaw) : placeQueryInput.value).trim();
-    const msgEl = $('manualStatus');
-    hideParsePreview();
     if (!raw) {
-      msgEl.textContent = '請先貼上 Google 地圖連結、地址或經緯度座標';
+      setManualStatus('請先輸入或貼上 Google 地圖連結、地址或經緯度座標', 'warn');
       placeQueryInput.focus();
       return;
     }
@@ -5517,19 +5635,13 @@
       $('manualLng').value = lng;
       if (parsed.name) noteInput.value = parsed.name;
       if (parsed.address) $('manualAddress').value = parsed.address;
-      msgEl.textContent = '🔍 已解析座標，正在補齊地址與名稱...';
+      setManualStatus('🔍 已解析座標，正在補齊地址與名稱...');
       const geo = await reverseGeocode(lat, lng);
       const finalName = noteInput.value.trim() || parsed.name || buildSmartDefaultName(geo, curTagVal);
       const finalAddr = $('manualAddress').value.trim() || parsed.address || geo.address;
       noteInput.value = finalName;
       $('manualAddress').value = finalAddr;
-      msgEl.textContent = '✅ 解析完成！可直接點上方「確認並直接儲存」或微調欄位。';
-      showParsePreview(
-        `<b>✅ 已自動解析完成</b><br>` +
-        `📌 名稱：<b>${esc(finalName)}</b><br>` +
-        `🏠 地址：${esc(finalAddr)}<br>` +
-        `🧭 座標：<code>${lat}, ${lng}</code>`
-      );
+      setManualStatus(`✅ 已拆出「${finalName}」並鎖定座標（${lat}, ${lng}），可直接微調下方欄位後按「✅ 儲存補登紀錄」。`, 'ok');
       return;
     }
     // 情況 2：無座標，但從 Google 地圖分享文字／短網址旁抓出了「店名或地址」（例如 maps.app.goo.gl 短網址分享）
@@ -5539,21 +5651,23 @@
       const lookupQuery = parsed.address || parsed.name;
       const isOffline = typeof navigator !== 'undefined' && navigator.onLine === false;
       if (!isOffline) {
-        msgEl.textContent = `🔍 偵測到${parsed.hasShortLink ? '短網址分享文字' : '文字內容'}，正在自動定位「${lookupQuery}」座標...`;
+        setManualStatus(`🔍 偵測到${parsed.hasShortLink ? '短網址分享文字' : '文字內容'}，正在自動定位「${lookupQuery}」座標...`);
         try {
           const manualHints = extractQueryPlaceHints(lookupQuery);
           const variants = buildPoiQueryVariants(lookupQuery, manualHints);
           const manualRef = (!manualHints.hasLocationHint || (state.detectedCity && manualHints.impliedCityOptions.includes(state.detectedCity))) ? state.currentRefCoords : null;
-          let rawFound = [];
-          for (let i = 0; i < variants.length && i < 4; i++) {
-            const fetched = await fetchAllSourcesForQuery(variants[i], true, undefined, manualRef, manualHints);
-            if (fetched.length > 0) {
-              rawFound = rawFound.concat(fetched);
-              const probe = filterAndRankPlaceCandidates(rawFound, manualHints.explicitCity || '', state.currentRefCoords, lookupQuery, manualHints);
-              if (!probe.topIsAuxFacility && probe.topScore >= 175) break;
-            }
-          }
-          const rankedManual = filterAndRankPlaceCandidates(rawFound, manualHints.explicitCity || '', state.currentRefCoords, lookupQuery, manualHints);
+          const manualRes = await runMultiVariantGeoSearch({
+            variants,
+            maxVariants: 4,
+            targetCity: manualHints.explicitCity || '',
+            refCoords: manualRef,
+            rawQuery: lookupQuery,
+            hints: manualHints,
+            shouldStop: probe => !probe.topIsAuxFacility && probe.topScore >= 175
+          });
+          const rankedManual = (manualRes.lastProbe && manualRes.lastProbe.items.length)
+            ? manualRes.lastProbe
+            : filterAndRankPlaceCandidates(manualRes.rawItems, manualHints.explicitCity || '', state.currentRefCoords, lookupQuery, manualHints);
           if (rankedManual.items.length > 0 && !rankedManual.isLowConfidence) {
             const topCand = rankedManual.items[0];
             const top = topCand.raw || {};
@@ -5565,55 +5679,41 @@
             if (!parsed.address && resolvedAddr) $('manualAddress').value = resolvedAddr;
             if (!noteInput.value.trim()) noteInput.value = parsed.name || top.name || resolvedAddr;
             const finalName = noteInput.value.trim();
-            const finalAddr = $('manualAddress').value.trim() || resolvedAddr;
-            msgEl.textContent = '✅ 已自動從文字拆出名稱、地址並補齊座標（上方地址文字可自由微調，不影響已鎖定座標）！';
-            showParsePreview(
-              `<b>✅ 已自動解析並定位座標</b><br>` +
-              `📌 名稱：<b>${esc(finalName)}</b><br>` +
-              `🏠 地址：${esc(finalAddr)}<br>` +
-              `🧭 座標：<code>${lat}, ${lng}</code>`
-            );
+            setManualStatus(`✅ 已定位「${finalName}」（${lat}, ${lng}）並填入下方欄位，確認無誤或微調後按「✅ 儲存補登紀錄」。`, 'ok');
             return;
           }
         } catch (e) {}
       }
       // 即使離線、線上無高信心匹配或短網址受限，仍已填好名稱與地址，允許直接存檔！
       const finalName = noteInput.value.trim() || parsed.address || '手動補登地點';
-      const finalAddr = $('manualAddress').value.trim() || '（手動補登）';
       noteInput.value = finalName;
-      msgEl.textContent = isOffline
-        ? '⚠️ 目前為離線狀態，已略過線上定位並自動填入名稱與地址，可直接儲存！'
+      setManualStatus(isOffline
+        ? `⚠️ 離線模式已填入「${finalName}」與地址（無座標），可直接按「✅ 儲存補登紀錄」或補填經緯度。`
         : (parsed.hasShortLink
-          ? '⚠️ maps.app.goo.gl 短網址受瀏覽器安全限制無法展開；已保留名稱與地址供存檔，建議在 Google 地圖長按插針「複製座標」貼回即可精準定位。'
-          : '⚠️ 線上候選相似度不足，未強制代入錯誤座標；已填入文字名稱／地址供微調，或改於 Google 地圖長按插針複製座標貼回。');
-      showParsePreview(
-        `<b>${isOffline ? '⚠️ 離線模式已擷取文字資訊（可直接存檔）' : '⚠️ 已擷取文字資訊（尚未鎖定精確座標）'}</b><br>` +
-        `📌 名稱：<b>${esc(finalName)}</b><br>` +
-        `🏠 地址：${esc(finalAddr)}`
-      );
+          ? `⚠️ maps.app.goo.gl 短網址受瀏覽器限制無法展開；已填入「${finalName}」與地址供存檔，若需座標請長按插針複製經緯度貼回。`
+          : `⚠️ 線上候選相似度不足，未強制代入座標；已填入「${finalName}」與地址供微調，可直接儲存或補貼經緯度座標。`), 'warn');
       return;
     }
     // 情況 3：純粹只有一串短網址（如 https://maps.app.goo.gl/xxx）沒有附帶店名或地址
     if (parsed.hasShortLink) {
-      msgEl.textContent = '⚠️ 短網址（maps.app.goo.gl）受瀏覽器跨網域限制無法直接展開。建議作法：① 在 Google 地圖點「分享 → 複製完整店名與地址」整段貼上；或 ② 長按地圖插針複製「經緯度座標」貼回；或 ③ 用瀏覽器打開短網址後再複製網址列。';
+      setManualStatus('⚠️ 短網址（maps.app.goo.gl）受瀏覽器跨網域限制無法展開。請改貼：① 地圖分享的「完整店名與地址」、② 長按插針複製的「經緯度座標」，或 ③ 展開後的完整網址列。', 'warn');
       return;
     }
-    msgEl.textContent = '❌ 無法辨識座標或地址，請貼上含經緯度、地址或 Google 地圖分享文字。';
+    setManualStatus('❌ 無法辨識座標或地址，請貼上含經緯度、地址或 Google 地圖分享文字。', 'warn');
   }
   function addManualRecord() {
     const addrEl = $('manualAddress');
     const latEl = $('manualLat');
     const lngEl = $('manualLng');
-    const msgEl = $('manualStatus');
     const rawLat = parseFloat(latEl.value.trim());
     const rawLng = parseFloat(lngEl.value.trim());
     const coordOk = Number.isFinite(rawLat) && Number.isFinite(rawLng) && Math.abs(rawLat) <= 90 && Math.abs(rawLng) <= 180 && !(rawLat === 0 && rawLng === 0);
     const addrText = addrEl.value.trim();
-    if (!coordOk && !addrText) { msgEl.textContent = '❌ 請至少輸入有效「座標」或「地址」其中一項。'; return; }
+    if (!coordOk && !addrText) { setManualStatus('❌ 請至少輸入有效「座標」或「地址」其中一項。', 'warn'); return; }
     let tag = tagInput.value;
     if (tag === '__CUSTOM__') {
       tag = addNewCustomTag(customTagInput.value, tagInput);
-      if (!tag) { msgEl.textContent = '⚠️ 請先輸入新分類名稱'; return; }
+      if (!tag) { setManualStatus('⚠️ 請先輸入新分類名稱', 'warn'); return; }
     }
     tag = tag || '行程';
     const tripName = (state.trips.current || '').trim();
@@ -5651,8 +5751,7 @@
     $('parkMinsInput').value = '';
     tagInput.value = tag;
     syncRecordTagUI();
-    hideParsePreview();
-    msgEl.textContent = `✅ 已新增補登「${finalTitle}」（分類「${tag}」，日期 ${pDate}）。`;
+    setManualStatus(`✅ 已新增補登「${finalTitle}」（分類「${tag}」，日期 ${pDate}）。`, 'ok');
     showToast(`✅ 已補登「${finalTitle}」`);
   }
   const normDupText = s => normalizeTwHomographs(s).trim().toLowerCase().replace(/\s+/g, '');
@@ -6212,35 +6311,59 @@
       const geoCtrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
       mapGeocodeController = geoCtrl;
       if (progBar) progBar.style.display = 'block';
-      for (let b = 0; b < targetBatch.length; b++) {
-        if (token !== mapToken || (geoCtrl && geoCtrl.signal.aborted)) {
-          stoppedByUser = !!(geoCtrl && geoCtrl.signal.aborted);
-          break;
-        }
-        const entry = targetBatch[b];
-        if (progText) progText.textContent = `🔍 正在補查無座標紀錄（${b + 1} / ${targetBatch.length}）：${entry.item.note || entry.item.address}`;
-        if (progFill) progFill.style.width = `${Math.max(8, Math.round(((b + 0.35) / targetBatch.length) * 100))}%`;
-        helpEl.textContent = `正在補查無座標紀錄（${b + 1}/${targetBatch.length}）...`;
-        const cached = await geocodeAddressCached(entry.item, geoCtrl ? geoCtrl.signal : undefined);
-        if (token !== mapToken) return;
-        if (geoCtrl && geoCtrl.signal.aborted) {
-          stoppedByUser = true;
-          break;
-        }
-        processedInBatch++;
-        if (progFill) progFill.style.width = `${Math.round(((b + 1) / targetBatch.length) * 100)}%`;
-        if (cached && Number.isFinite(cached.lat) && Number.isFinite(cached.lng)) {
-          newlyGeocodedMap.set(entry.item.id, { id: entry.item.id, lat: cached.lat.toFixed(6), lng: cached.lng.toFixed(6) });
-          addItemMarkerToMap(entry.item, entry.orderIdx, cached.lat, cached.lng);
-          syncSelectionPolyline();
-          if (!preserveViewport && bounds.length > 0) {
-            if (bounds.length === 1) leafletMap.setView(bounds[0], 16);
-            else leafletMap.fitBounds(bounds, { padding: [34, 34], maxZoom: 16 });
+      // v5.13 優化：於雙併發補查時即時追蹤並顯示同時處理中的地點清單
+      const workerCount = Math.min(2, targetBatch.length);
+      const activeGeocodeLabels = new Set();
+      const refreshBatchProgress = () => {
+        const names = Array.from(activeGeocodeLabels);
+        if (progText) {
+          if (names.length > 1) {
+            progText.textContent = `🔍 併發補查中（已完成 ${processedInBatch} / ${targetBatch.length}）：${names.join('、')}`;
+          } else if (names.length === 1) {
+            progText.textContent = `🔍 正在補查無座標紀錄（已完成 ${processedInBatch} / ${targetBatch.length}）：${names[0]}`;
+          } else {
+            progText.textContent = `🔍 正在補查無座標紀錄（已完成 ${processedInBatch} / ${targetBatch.length}）...`;
           }
-        } else {
-          geocodeUnresolvedCount++;
         }
-      }
+        if (progFill) progFill.style.width = `${Math.max(8, Math.round(((processedInBatch + (names.length ? 0.35 : 0)) / targetBatch.length) * 100))}%`;
+        helpEl.textContent = names.length > 1
+          ? `正在雙線併發補查無座標紀錄（已完成 ${processedInBatch}/${targetBatch.length}）...`
+          : `正在補查無座標紀錄（已完成 ${processedInBatch}/${targetBatch.length}）...`;
+      };
+      let nextIdx = 0;
+      const worker = async () => {
+        while (nextIdx < targetBatch.length) {
+          if (token !== mapToken || (geoCtrl && geoCtrl.signal.aborted)) {
+            if (geoCtrl && geoCtrl.signal.aborted) stoppedByUser = true;
+            break;
+          }
+          const entry = targetBatch[nextIdx++];
+          const label = entry.item.note || entry.item.address || '未命名地點';
+          activeGeocodeLabels.add(label);
+          refreshBatchProgress();
+          const cached = await geocodeAddressCached(entry.item, geoCtrl ? geoCtrl.signal : undefined);
+          activeGeocodeLabels.delete(label);
+          if (token !== mapToken) return;
+          if (geoCtrl && geoCtrl.signal.aborted) {
+            stoppedByUser = true;
+            break;
+          }
+          processedInBatch++;
+          refreshBatchProgress();
+          if (cached && Number.isFinite(cached.lat) && Number.isFinite(cached.lng)) {
+            newlyGeocodedMap.set(entry.item.id, { id: entry.item.id, lat: cached.lat.toFixed(6), lng: cached.lng.toFixed(6) });
+            addItemMarkerToMap(entry.item, entry.orderIdx, cached.lat, cached.lng);
+            syncSelectionPolyline();
+            if (!preserveViewport && bounds.length > 0) {
+              if (bounds.length === 1) leafletMap.setView(bounds[0], 16);
+              else leafletMap.fitBounds(bounds, { padding: [34, 34], maxZoom: 16 });
+            }
+          } else {
+            geocodeUnresolvedCount++;
+          }
+        }
+      };
+      await Promise.all(Array.from({ length: workerCount }, () => worker()));
       if (mapGeocodeController === geoCtrl) mapGeocodeController = null;
       if (progBar) progBar.style.display = 'none';
       if (token !== mapToken) return;
@@ -6297,6 +6420,15 @@
     buttons.push(`<button type="button" class="tag-chip arch-chip ${state.activeTag === 'ARCHIVED' ? 'active' : ''}" data-tag="ARCHIVED">📦 已收起(${archCount})</button>`);
     tagChips.innerHTML = buttons.join('');
   }
+  // v5.12 加速優化：快取單筆紀錄小寫搜尋索引，並以預建 zhNameCollator 排序
+  function getRecordSearchHay(item) {
+    let hay = recordSearchIndexCache.get(item);
+    if (hay === undefined) {
+      hay = `${item.note} ${item.tag} ${item.tripName} ${item.planDate} ${item.parkSlot} ${item.address} ${item.timestamp}`.toLowerCase();
+      recordSearchIndexCache.set(item, hay);
+    }
+    return hay;
+  }
   function getFilteredRecords() {
     const kw = searchInput.value.trim().toLowerCase();
     const wantArchived = state.activeTag === 'ARCHIVED';
@@ -6313,15 +6445,16 @@
       if (state.activeTag !== 'ALL' && state.activeTag !== 'ARCHIVED' && (item.tag || '行程') !== state.activeTag) return;
       const dist = getRefDistance(item, ref);
       if (maxRad > 0 && !(dist <= maxRad)) return;
-      if (kw) {
-        const hay = `${item.note} ${item.tag} ${item.tripName} ${item.planDate} ${item.parkSlot} ${item.address} ${item.timestamp}`.toLowerCase();
-        if (!hay.includes(kw)) return;
-      }
+      if (kw && !getRecordSearchHay(item).includes(kw)) return;
       list.push({ item, idx, dist });
     });
     list.sort((a, b) => {
       if (state.sortMode === 'old') return b.idx - a.idx;
-      if (state.sortMode === 'name') return a.item.note.localeCompare(b.item.note, 'zh-Hant');
+      if (state.sortMode === 'name') {
+        return zhNameCollator
+          ? zhNameCollator.compare(a.item.note, b.item.note)
+          : a.item.note.localeCompare(b.item.note, 'zh-Hant');
+      }
       if (state.sortMode === 'dist') return (a.dist - b.dist) || (a.idx - b.idx);
       return a.idx - b.idx;
     });
@@ -6804,10 +6937,34 @@
     try { document.execCommand('copy'); showToast(okMsg || '已複製'); } catch (e) { showToast('請手動全選複製'); }
     document.body.removeChild(ta);
   }
-  function copyRecord(id) {
+  // v5.12 優化：複製依模式區分純地址／純座標／名稱與完整分享卡片，與「分享」按鈕徹底分工
+  function copyRecord(id, mode) {
     const item = state.locations.find(x => x.id === id);
     if (!item) return;
-    copyTextSafe(formatShareLocationText(item), '已複製地點資訊（含雙地圖連結）');
+    const cleanAddr = (item.address && !String(item.address).startsWith('（')) ? String(item.address).trim() : '';
+    const valid = hasValidCoords(item.lat, item.lng);
+    const coordText = valid ? `${item.lat}, ${item.lng}` : '';
+    const m = mode || 'primary';
+    if (m === 'share') {
+      copyTextSafe(formatShareLocationText(item), '📝 已複製完整分享卡片（含雙地圖連結）');
+      return;
+    }
+    if (m === 'coords') {
+      if (!valid) { showToast('⚠️ 此紀錄尚無座標'); return; }
+      copyTextSafe(coordText, `🧭 已複製純座標：${coordText}`);
+      return;
+    }
+    if (m === 'note') {
+      copyTextSafe(item.note || '未命名地點', `🏷️ 已複製名稱：${item.note || '未命名地點'}`);
+      return;
+    }
+    if (cleanAddr) {
+      copyTextSafe(cleanAddr, '📋 已複製純地址（可直貼導航或表單）');
+    } else if (valid) {
+      copyTextSafe(coordText, `📋 無文字地址，已複製純座標：${coordText}`);
+    } else {
+      copyTextSafe(item.note || '未命名地點', `📋 無地址與座標，已複製名稱：${item.note || '未命名地點'}`);
+    }
   }
   function deleteRecord(id) {
     const idx = state.locations.findIndex(x => x.id === id);
@@ -6839,6 +6996,7 @@
     offerUndo(`🗑️ 已刪除 ${count} 筆`, snap);
   }
   function saveData(opts) {
+    recordSearchIndexCache = new WeakMap();
     safeSetStorage(STORAGE_KEY, JSON.stringify(state.locations));
     if (opts && opts.trackChange) {
       settings.changes += 1;
@@ -6846,6 +7004,7 @@
     }
   }
   function loadData() {
+    recordSearchIndexCache = new WeakMap();
     try {
       const raw = JSON.parse(safeGetStorage(STORAGE_KEY, '[]'));
       state.locations = normalizeRecords(raw);
@@ -7397,16 +7556,27 @@
     $('copyCurrentAddrBtn').addEventListener('click', () => {
       const addr = state.lastCurrentAddressText || (($('currentAddrText') && $('currentAddrText').textContent) || '').trim();
       if (!addr || addr === '查詢中...' || addr === '尚未取得目前地址') {
-        showToast('請先點按「一鍵顯示目前地址」');
+        showToast('請先點按「查看／複製目前地址」');
         return;
       }
       copyTextSafe(addr, '📋 已複製目前地址');
     });
   }
+  if ($('copyCurrentCoordsBtn')) {
+    $('copyCurrentCoordsBtn').addEventListener('click', () => {
+      const cur = state.lastCurrentAddrItem;
+      if (!cur || !hasValidCoords(cur.lat, cur.lng)) {
+        showToast('請先點按「查看／複製目前地址」');
+        return;
+      }
+      const coordStr = `${cur.lat}, ${cur.lng}`;
+      copyTextSafe(coordStr, `🧭 已複製純座標：${coordStr}`);
+    });
+  }
   if ($('shareCurrentAddrBtn')) {
     $('shareCurrentAddrBtn').addEventListener('click', async () => {
       if (!state.lastCurrentAddrItem) {
-        showToast('請先點按「一鍵顯示目前地址」');
+        showToast('請先點按「查看／複製目前地址」');
         return;
       }
       const text = formatShareLocationText(state.lastCurrentAddrItem);
@@ -7450,6 +7620,7 @@
     const body = $('detailSettingsBody');
     const isHidden = body.style.display === 'none';
     body.style.display = isHidden ? 'block' : 'none';
+    if (!state.manualMode) state.detailUserOpen = isHidden;
     e.currentTarget.textContent = isHidden ? '收合細項' : '⚙️ 細項設定';
     e.currentTarget.classList.toggle('active-toggle', isHidden);
   });
@@ -7797,12 +7968,6 @@
     updateExportScopeStatus();
     toolsModal.classList.add('show');
   });
-  $('jumpToManualModeBtn').addEventListener('click', () => {
-    toolsModal.classList.remove('show');
-    switchMainPage('page-record');
-    setSearchOrManualMode(true);
-    setTimeout(() => placeQueryInput.focus(), 60);
-  });
   bindModalDismiss(toolsModal, 'closeToolsModalBtn');
   $('modeSearchBtn').addEventListener('click', () => setSearchOrManualMode(false));
   $('modeManualBtn').addEventListener('click', () => setSearchOrManualMode(true));
@@ -7882,7 +8047,7 @@
     if (prevQ && !noteInput.value.trim()) noteInput.value = prevQ;
     placeQueryInput.value = '';
     clearPlaceQueryBtn.classList.remove('show');
-    $('manualStatus').textContent = '💡 在 Google 地圖可點「分享 → 複製完整店名與地址」或長按插針「複製座標」，再點「📋 貼上解析」即可自動拆出並鎖定座標！';
+    setManualStatus('💡 在 Google 地圖點「分享 → 複製店名與地址」或長按插針「複製座標」，再按「📋 貼入剪貼簿」即可自動解析填入！');
     placeQueryInput.focus();
     showToast('✏️ 已切至手動補登，可貼入完整地址、分享文字或座標');
   });
@@ -7999,7 +8164,7 @@
         noteInput.value = buildSmartDefaultName(geo, mTag);
       }
       if (!$('manualAddress').value.trim()) $('manualAddress').value = geo.address;
-      $('manualStatus').textContent = '✅ 已帶入目前位置座標與地址。';
+      setManualStatus('✅ 已帶入目前位置座標與地址，可直接按「✅ 儲存補登紀錄」。', 'ok');
     });
   });
   placeQueryInput.addEventListener('paste', e => {
@@ -8025,14 +8190,7 @@
       }
     } catch (err) {}
     placeQueryInput.focus();
-    $('manualStatus').textContent = '請長按上方輸入框選擇「貼上」，貼上後會自動解析。';
-  });
-  $('quickSaveParsedBtn').addEventListener('click', () => {
-    hideParsePreview();
-    addManualRecord();
-  });
-  $('closeParsePreviewBtn').addEventListener('click', () => {
-    hideParsePreview();
+    setManualStatus('請長按上方輸入框選擇「貼上」，貼上後會自動解析填入。', 'warn');
   });
   $('resetManualFormBtn').addEventListener('click', () => {
     ['manualAddress', 'manualLat', 'manualLng'].forEach(id => {
@@ -8051,8 +8209,7 @@
     placeResultsBox.innerHTML = '';
     placeResultsBox.classList.remove('show');
     hidePickedCandidatePanel(false);
-    hideParsePreview();
-    $('manualStatus').textContent = '已清空補登與名稱／分類／車格欄位（保留當前團名與日期）。';
+    setManualStatus('已清空補登與名稱／分類／車格欄位（保留當前團名與日期）。');
   });
   $('addManualBtn').addEventListener('click', addManualRecord);
   $('scanDupBtn').addEventListener('click', scanDuplicateLocations);
@@ -8653,6 +8810,7 @@
       Object.keys(memoryStore).forEach(k => delete memoryStore[k]);
       geoCache.clear();
       revGeoCache.clear();
+      recordSearchIndexCache = new WeakMap();
       state.selectedIds.clear();
       state.expandedIds.clear();
       state.customTags = loadCustomTags();
@@ -8675,6 +8833,7 @@
       return;
     }
     if (e.key === STORAGE_KEY) { loadData(); refreshViews(); }
+    if (e.key === GEO_CACHE_STORAGE_KEY) { loadPersistedGeoCache(); }
     if (e.key === SETTINGS_KEY) { settings = loadSettings(); updateBackupUI(); }
     if (e.key === TAG_STYLES_KEY) { state.tagStyles = loadTagStyles(); refreshViews(); }
     if (e.key === TRIPS_KEY) { state.trips = loadTripsData(); refreshViews(); }
@@ -8686,6 +8845,7 @@
     if (e.key === SEARCH_HISTORY_KEY) { state.searchHistory = loadSearchHistory(); renderSearchHistoryBar(); }
   });
   window.addEventListener('pagehide', () => {
+    if (persistGeoCacheTimer) persistGeoCacheNow();
     if (state.lastBlobUrl) {
       try { URL.revokeObjectURL(state.lastBlobUrl); } catch (e) {}
       state.lastBlobUrl = null;
@@ -8694,6 +8854,7 @@
   // 初始化（同步標題與畫面的 APP_VERSION）
   document.title = `位置紀錄工作台 ${APP_VERSION}`;
   if ($('appVersionBadge')) $('appVersionBadge').textContent = APP_VERSION;
+  loadPersistedGeoCache();
   state.customTags = loadCustomTags();
   state.tagStyles = loadTagStyles();
   state.trips = loadTripsData();
