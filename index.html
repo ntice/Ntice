@@ -1,10 +1,10 @@
-<!-- 位置紀錄工作台 v5.24｜更新日期：2026-12-12｜由 v5.23 升級：1) CSV 匯出／匯入雙向補齊「已置頂（pinned）」欄位，確保與 JSON 備份一致；2) 單筆重新定位（relocateRecordInPlace）比照弱網防呆先寫入座標、提供低精度重試與權限引導，並同步更新路線清單（syncRouteStopsWithState）；3) 超過 10 站 Google 多點路線新增頂部常駐可關閉接力橫幅（#chainedRouteBanner），切回本頁隨時可接續開下一段 -->
+<!-- 位置紀錄工作台 v5.25｜更新日期：2026-12-12｜由 v5.24 升級：1) 超過 10 站 Google 多點接力狀態（state.chainedRoute）改採 sessionStorage 輕量暫存，避免切出導航時手機系統回收記憶體導致橫幅遺失，並於清空全部、匯入備份或還原快照時自動清理；2) JSON 備份匯出與匯入（buildBackupPayloadObject／importBackupText）納入導航偏好設定（navApp、navLaunchMode），換機還原時同步套用預設地圖與開啟方式 -->
 <!DOCTYPE html>
 <html lang="zh-TW">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>位置紀錄工作台 v5.24</title>
+  <title>位置紀錄工作台 v5.25</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
   <style>
   /* v5.23 D6：提高戶外強光對比度，避免淺灰字與邊框反光難辨識 */
@@ -403,7 +403,7 @@
 <body>
 <div class="container">
   <div class="top-bar">
-    <h1>📍 位置工作台 <span id="appVersionBadge" class="ver-badge">v5.24</span> <span id="totalBadge" class="count-badge" style="cursor:pointer;" title="點擊查看全部列表">0 筆</span></h1>
+    <h1>📍 位置工作台 <span id="appVersionBadge" class="ver-badge">v5.25</span> <span id="totalBadge" class="count-badge" style="cursor:pointer;" title="點擊查看全部列表">0 筆</span></h1>
     <div class="top-actions">
       <button id="goHomeBtn" class="btn-outline btn-xs" type="button" style="display:none; background:#ecfdf5; border-color:#a7f3d0; color:#065f46;">🏠 家</button>
       <button id="goOfficeBtn" class="btn-outline btn-xs" type="button" style="display:none; background:#eff6ff; border-color:#bfdbfe; color:#1e40af;">🏢 公司</button>
@@ -1286,8 +1286,8 @@
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 <script>
 (function() {
-  // v5.24 版號常數：同步套用於畫面、標題與備份檔名
-  const APP_VERSION = 'v5.24';
+  // v5.25 版號常數：同步套用於畫面、標題與備份檔名
+  const APP_VERSION = 'v5.25';
   const STORAGE_KEY = 'saved_locations_v2';
   const SETTINGS_KEY = 'ntice_settings_v1';
   const SNAPSHOT_KEY = 'ntice_snapshot_v1';
@@ -1300,6 +1300,7 @@
   const RECENT_OPEN_KEY = 'ntice_recent_open_v1';
   const SEARCH_HISTORY_KEY = 'ntice_search_history_v1';
   const GEO_CACHE_STORAGE_KEY = 'ntice_geo_cache_v1'; // v5.12 新增：座標快取輕量持久化鍵
+  const CHAINED_ROUTE_KEY = 'ntice_chained_route_v1'; // v5.25 新增：多點接力狀態 sessionStorage 暫存鍵
   const SEARCH_HISTORY_MAX = 6;
   const QUICK_NAV_SLOT_COUNT = 6;
   const memoryStore = Object.create(null);
@@ -3631,6 +3632,68 @@
     }
     return resolved;
   }
+  // v5.25：接力導航狀態改以 sessionStorage 暫存（24 小時內有效），並支援跨動作一併清理
+  function saveChainedRouteState(ch) {
+    if (!ch || !Array.isArray(ch.remainingStops) || ch.remainingStops.length < 2) {
+      clearChainedRouteState();
+      return null;
+    }
+    const clean = {
+      remainingStops: ch.remainingStops.map(s => ({
+        lat: s && s.lat ? String(s.lat) : null,
+        lng: s && s.lng ? String(s.lng) : null,
+        query: String((s && s.query) || ''),
+        label: String((s && s.label) || '')
+      })),
+      nextStart: Math.max(2, parseInt(ch.nextStart, 10) || 10),
+      totalEnd: Math.max(2, parseInt(ch.totalEnd, 10) || ch.remainingStops.length),
+      segStart: Math.max(1, parseInt(ch.segStart, 10) || 1),
+      segEnd: Math.max(1, parseInt(ch.segEnd, 10) || 10),
+      savedAt: Date.now()
+    };
+    state.chainedRoute = clean;
+    try {
+      if (typeof window !== 'undefined' && window.sessionStorage) {
+        window.sessionStorage.setItem(CHAINED_ROUTE_KEY, JSON.stringify(clean));
+      }
+    } catch (e) {}
+    return clean;
+  }
+  function loadChainedRouteState() {
+    try {
+      if (typeof window === 'undefined' || !window.sessionStorage) return null;
+      const raw = JSON.parse(window.sessionStorage.getItem(CHAINED_ROUTE_KEY) || 'null');
+      if (!raw || typeof raw !== 'object' || !Array.isArray(raw.remainingStops) || raw.remainingStops.length < 2) return null;
+      if (raw.savedAt && Date.now() - Number(raw.savedAt) > 86400000) {
+        window.sessionStorage.removeItem(CHAINED_ROUTE_KEY);
+        return null;
+      }
+      return {
+        remainingStops: raw.remainingStops.map(s => ({
+          lat: s && s.lat ? String(s.lat) : null,
+          lng: s && s.lng ? String(s.lng) : null,
+          query: String((s && s.query) || ''),
+          label: String((s && s.label) || '')
+        })),
+        nextStart: Math.max(2, parseInt(raw.nextStart, 10) || 10),
+        totalEnd: Math.max(2, parseInt(raw.totalEnd, 10) || raw.remainingStops.length),
+        segStart: Math.max(1, parseInt(raw.segStart, 10) || 1),
+        segEnd: Math.max(1, parseInt(raw.segEnd, 10) || 10),
+        savedAt: Number(raw.savedAt) || Date.now()
+      };
+    } catch (e) {
+      return null;
+    }
+  }
+  function clearChainedRouteState() {
+    state.chainedRoute = null;
+    try {
+      if (typeof window !== 'undefined' && window.sessionStorage) {
+        window.sessionStorage.removeItem(CHAINED_ROUTE_KEY);
+      }
+    } catch (e) {}
+    syncChainedRouteBanner();
+  }
   // v5.24：更新超過 10 站 Google 多點路線接力橫幅狀態
   function syncChainedRouteBanner() {
     const banner = $('chainedRouteBanner');
@@ -3666,11 +3729,11 @@
       fromAsync: !!(navOpts && navOpts.fromAsync) && !hasRemaining,
       fallbackLabel: '🗺️ Google 多點路線已就緒'
     });
-    // v5.24：超過 10 站時保留第 10 站作為銜接起點，同步顯示常駐接力橫幅與快速 Toast
+    // v5.25：超過 10 站時保留第 10 站作為銜接起點，同步存入 sessionStorage 並顯示常駐橫幅與快速 Toast
     if (hasRemaining) {
       const nextStart = startIdx + 9;
       const totalEnd = startIdx + stops.length - 1;
-      state.chainedRoute = { remainingStops, nextStart, totalEnd, segStart: startIdx, segEnd: startIdx + 9 };
+      saveChainedRouteState({ remainingStops, nextStart, totalEnd, segStart: startIdx, segEnd: startIdx + 9 });
       syncChainedRouteBanner();
       setTimeout(() => {
         showToast(
@@ -3681,14 +3744,12 @@
         );
       }, 180);
     } else {
-      state.chainedRoute = null;
-      syncChainedRouteBanner();
+      clearChainedRouteState();
     }
   }
   function launchAppleRouteByStops(stops, navOpts) {
     if (stops.length < 2) { showToast('需要至少 2 個有座標或地址的地點'); return; }
-    state.chainedRoute = null;
-    syncChainedRouteBanner();
+    clearChainedRouteState();
     const fmtStop = s => encodeURIComponent((s.lat && s.lng) ? `${s.lat},${s.lng}` : String(s.query || ''));
     const saddr = fmtStop(stops[0]);
     const daddr = stops.slice(1).map(fmtStop).join('+to:');
@@ -8854,7 +8915,9 @@
         searchRegion: state.searchRegion || '__NEARBY__',
         sortMode: state.sortMode || 'new',
         hideDone: !!state.hideDone,
-        groupByDate: !!state.groupByDate
+        groupByDate: !!state.groupByDate,
+        navApp: settings.navApp || 'google',
+        navLaunchMode: settings.navLaunchMode || 'auto'
       },
       items: itemsList
     };
@@ -9080,6 +9143,20 @@
       }
       if (typeof p.hideDone === 'boolean') state.hideDone = p.hideDone;
       if (typeof p.groupByDate === 'boolean') state.groupByDate = p.groupByDate;
+      // v5.25：JSON 備份還原時同步套用導航偏好設定
+      let navPrefChanged = false;
+      if (p.navApp === 'apple' || p.navApp === 'google') {
+        settings.navApp = p.navApp;
+        navPrefChanged = true;
+      }
+      if (p.navLaunchMode === 'auto' || p.navLaunchMode === 'scheme' || p.navLaunchMode === 'web') {
+        settings.navLaunchMode = p.navLaunchMode;
+        navPrefChanged = true;
+      }
+      if (navPrefChanged) {
+        persistSettings();
+        syncNavPrefControls();
+      }
     }
     if (parsed && Array.isArray(parsed.searchHistory) && parsed.searchHistory.length) {
       const seenHist = new Set(state.searchHistory.map(x => normalizeTwHomographs(x).toLowerCase()));
@@ -9110,6 +9187,7 @@
       }
     });
     state.locations = merged;
+    clearChainedRouteState();
     saveData({ trackChange: true });
     refreshViews();
     // v5.21 優化：匯入 JSON 備份後自動偵測是否含簡體字／英文路名並顯示一鍵整理提示
@@ -10272,6 +10350,7 @@
     if (snap.homeOffice) { state.homeOffice = normalizeHomeOfficeObject(snap.homeOffice); persistHomeOfficeData(); }
     if (snap.quickNavSlots) { state.quickNavSlots = normalizeQuickNavSlotsArray(snap.quickNavSlots); persistQuickNavSlots(); }
     state.selectedIds.clear();
+    clearChainedRouteState();
     syncRouteStopsWithState(); // v5.21 修復：還原快照後同步清理路線站點清單
     syncQuickParkFollowupState(); // v5.23 P2：還原快照後同步檢查快捷停車提示狀態
     saveData({ trackChange: true });
@@ -10687,13 +10766,12 @@
     });
   }
   bindModalDismiss(routeOrderModal, 'closeRouteOrderBtn');
-  // v5.24：Google 多點超過 10 站接力橫幅事件
+  // v5.24／v5.25：Google 多點超過 10 站接力橫幅事件
   if ($('chainedRouteNextBtn')) {
     $('chainedRouteNextBtn').addEventListener('click', () => {
       const ch = state.chainedRoute;
       if (!ch || !Array.isArray(ch.remainingStops) || ch.remainingStops.length < 2) {
-        state.chainedRoute = null;
-        syncChainedRouteBanner();
+        clearChainedRouteState();
         return;
       }
       launchGoogleRouteByStops(ch.remainingStops, { startOffset: ch.nextStart });
@@ -10701,8 +10779,7 @@
   }
   if ($('chainedRouteDismissBtn')) {
     $('chainedRouteDismissBtn').addEventListener('click', () => {
-      state.chainedRoute = null;
-      syncChainedRouteBanner();
+      clearChainedRouteState();
       showToast('已結束接力導航提示');
     });
   }
@@ -10913,6 +10990,7 @@
         state.quickNavSlots = Array(QUICK_NAV_SLOT_COUNT).fill(null);
         persistQuickNavSlots();
         state.routeStops = [];
+        clearChainedRouteState();
         syncRouteStopsWithState();
         syncQuickParkFollowupState(); // v5.23 P2：全部清空後同步關閉快捷停車提示條
         state.showImportTradPrompt = false;
@@ -10953,6 +11031,7 @@
       settings = loadSettings();
       syncNavPrefControls();
       state.locations = [];
+      clearChainedRouteState();
       initQuickNavOpenPref();
       syncQuickNavCollapseUI();
       initRecentOpenPref();
@@ -11001,6 +11080,8 @@
   const todayStr = getTodayDateKey();
   planDateInput.value = todayStr;
   loadData();
+  state.chainedRoute = loadChainedRouteState();
+  syncChainedRouteBanner();
   initPlaceRegionControls();
   renderSearchHistoryBar();
   syncRecordTagUI();
