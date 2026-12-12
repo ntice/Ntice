@@ -1,10 +1,10 @@
-<!-- 位置紀錄工作台 v5.15｜更新日期：2026-12-11｜由 v5.14 升級：1) 補登自動解析區取消預設顯示完整地址與緯／經度拆分欄位，改為單一座標格式並於狀態列新增「✏️ 編輯」切換鍵；2) 切回搜尋模式自動清掉未手動編輯的自動帶入名稱；3) 補登解析與「帶入現況」加入請求序號防重入與載入狀態防護 -->
+<!-- 位置紀錄工作台 v5.17｜更新日期：2026-12-11｜由 v5.16 升級：1) 「住家／公司捷徑設定」之「📍 目前位置」加入請求序號與定位中按鈕防重入防護，並於座標格式驗證失敗時自動聚焦錯誤欄位；2) 取消停車預計停放時間輸入欄位與倒數計時顯示（保留車格／柱號與樓層快選） -->
 <!DOCTYPE html>
 <html lang="zh-TW">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>位置紀錄工作台 v5.15</title>
+  <title>位置紀錄工作台 v5.17</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
   <style>
   :root { --primary: #2563eb; --danger: #dc2626; --success: #16a34a; --warn: #d97706; --bg: #f4f6f9; --card: #ffffff; --text: #0f172a; --muted: #64748b; --border: #e2e8f0; }
@@ -376,7 +376,7 @@
 <body>
 <div class="container">
   <div class="top-bar">
-    <h1>📍 位置工作台 <span id="appVersionBadge" class="ver-badge">v5.15</span> <span id="totalBadge" class="count-badge" style="cursor:pointer;" title="點擊查看全部列表">0 筆</span></h1>
+    <h1>📍 位置工作台 <span id="appVersionBadge" class="ver-badge">v5.17</span> <span id="totalBadge" class="count-badge" style="cursor:pointer;" title="點擊查看全部列表">0 筆</span></h1>
     <div class="top-actions">
       <button id="goHomeBtn" class="btn-outline btn-xs" type="button" style="display:none; background:#ecfdf5; border-color:#a7f3d0; color:#065f46;">🏠 家</button>
       <button id="goOfficeBtn" class="btn-outline btn-xs" type="button" style="display:none; background:#eff6ff; border-color:#bfdbfe; color:#1e40af;">🏢 公司</button>
@@ -445,7 +445,7 @@
       </div>
       <div id="quickParkFollowup" class="quick-park-followup">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:5px;">
-          <span id="quickParkFollowupTitle" style="font-size:0.76rem; font-weight:800; color:#065f46;">🅿️ 快速補充車格與停放時間（選填）</span>
+          <span id="quickParkFollowupTitle" style="font-size:0.76rem; font-weight:800; color:#065f46;">🅿️ 快速補充車格（選填）</span>
           <button type="button" id="closeQuickParkFollowupBtn" class="btn-outline btn-xs">完成</button>
         </div>
         <div class="scroll-bar" id="quickParkFloorChips" style="margin-bottom:5px;">
@@ -456,8 +456,7 @@
           <button type="button" class="preset-chip" data-qfloor="路邊 ">路邊</button>
         </div>
         <div style="display:flex; gap:5px; align-items:center;">
-          <input type="text" id="quickParkSlotInput" placeholder="車格（例：B2-148）" style="flex:1.2;">
-          <input type="number" id="quickParkMinsInput" placeholder="分鐘（60）" min="1" max="1440" style="flex:0.8;">
+          <input type="text" id="quickParkSlotInput" placeholder="車格（例：B2-148）" style="flex:1;">
           <button type="button" id="saveQuickParkDetailBtn" class="btn-success btn-xs">更新</button>
         </div>
       </div>
@@ -566,9 +565,8 @@
             <button type="button" class="preset-chip" data-floor="戶外 ">戶外</button>
             <button type="button" class="preset-chip" data-floor="路邊 ">路邊</button>
           </div>
-          <div class="grid-2 mb-4">
+          <div class="input-row mb-4">
             <input type="text" id="parkSlotInput" placeholder="車格／柱號（例：B2 黃區 148）">
-            <input type="number" id="parkMinsInput" placeholder="預計停幾分（例：60）" min="1" max="1440">
           </div>
           <label style="font-size: 0.74rem; color: #78350f; display: inline-flex; align-items: center; gap: 5px; cursor: pointer;">
             <input type="checkbox" id="keepOldParkingChk"> 保留先前車位（不自動收起舊車位）
@@ -938,25 +936,13 @@
       <label class="field-label" for="editAddress">地址</label>
       <input type="text" id="editAddress">
     </div>
-    <div class="grid-2">
-      <div class="field-box mb-0">
-        <label class="field-label" for="editSlot">車格／樓層</label>
-        <input type="text" id="editSlot" placeholder="例如：B2 黃區 148">
-      </div>
-      <div class="field-box mb-0">
-        <label class="field-label" for="editMins">預計停放分鐘</label>
-        <input type="number" id="editMins" min="0" max="1440" placeholder="例如：60">
-      </div>
+    <div class="field-box">
+      <label class="field-label" for="editSlot">車格／樓層</label>
+      <input type="text" id="editSlot" placeholder="例如：B2 黃區 148">
     </div>
-    <div class="grid-2">
-      <div class="field-box mb-0">
-        <label class="field-label" for="editLat">緯度</label>
-        <input type="text" id="editLat">
-      </div>
-      <div class="field-box mb-0">
-        <label class="field-label" for="editLng">經度</label>
-        <input type="text" id="editLng">
-      </div>
+    <div class="field-box">
+      <label class="field-label" for="editCoords">經緯度座標（選填，可貼 Google 地圖座標）</label>
+      <input type="text" id="editCoords" placeholder="例：24.687000, 120.876000">
     </div>
     <div class="grid-2 mb-6">
       <button id="editRelocateBtn" class="btn-outline btn-xs" type="button">🎯 重新定位（GPS）</button>
@@ -967,9 +953,6 @@
     <div class="field-box" style="display:flex; gap:14px; flex-wrap:wrap; margin-top:4px;">
       <label class="chk-opt">
         <input type="checkbox" id="editDoneChk"> 已完成／已跑點
-      </label>
-      <label class="chk-opt">
-        <input type="checkbox" id="resetParkTimerChk"> 停車計時重設
       </label>
       <label class="chk-opt">
         <input type="checkbox" id="editArchivedChk"> 收起此地點
@@ -1074,9 +1057,8 @@
         <input type="text" id="homeLabelInput" placeholder="顯示名稱（預設：家裡）" maxlength="20">
         <input type="text" id="homeAddressInput" placeholder="顯示地址（可微調，不影響已填座標）">
       </div>
-      <div class="grid-2 mb-0">
-        <input type="text" id="homeLatInput" placeholder="緯度（例：24.687000）">
-        <input type="text" id="homeLngInput" placeholder="經度（例：120.876000）">
+      <div class="input-row mb-0">
+        <input type="text" id="homeCoordsInput" placeholder="經緯度座標（例：24.687000, 120.876000）">
       </div>
     </div>
     <div class="card sub-card">
@@ -1099,9 +1081,8 @@
         <input type="text" id="officeLabelInput" placeholder="顯示名稱（預設：公司）" maxlength="20">
         <input type="text" id="officeAddressInput" placeholder="顯示地址（可微調，不影響已填座標）">
       </div>
-      <div class="grid-2 mb-0">
-        <input type="text" id="officeLatInput" placeholder="緯度（例：24.780000）">
-        <input type="text" id="officeLngInput" placeholder="經度（例：120.990000）">
+      <div class="input-row mb-0">
+        <input type="text" id="officeCoordsInput" placeholder="經緯度座標（例：24.780000, 120.990000）">
       </div>
     </div>
     <div class="input-row row-end mb-0">
@@ -1177,8 +1158,8 @@
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 <script>
 (function() {
-  // v5.15 版號常數：同步套用於畫面、標題與備份檔名
-  const APP_VERSION = 'v5.15';
+  // v5.17 版號常數：同步套用於畫面、標題與備份檔名
+  const APP_VERSION = 'v5.17';
   const STORAGE_KEY = 'saved_locations_v2';
   const SETTINGS_KEY = 'ntice_settings_v1';
   const SNAPSHOT_KEY = 'ntice_snapshot_v1';
@@ -1468,7 +1449,6 @@
   const statusMsg = $('statusMsg');
   const quickParkFollowup = $('quickParkFollowup');
   const quickParkSlotInput = $('quickParkSlotInput');
-  const quickParkMinsInput = $('quickParkMinsInput');
   const placeQueryInput = $('placeQueryInput');
   const placeRegionSelect = $('placeRegionSelect');
   const useDetectedCityBtn = $('useDetectedCityBtn');
@@ -1562,13 +1542,6 @@
     const dateText = pDate === getTodayDateKey() ? '今天' : pDate.slice(5);
     activeContextBadge.textContent = trip ? `🧳 ${trip} · ${dateText}` : `一般紀錄 · ${dateText}`;
   }
-  setInterval(() => {
-    if (document.visibilityState !== 'visible') return;
-    if (state.locations.some(x => !x.archived && x.tag === '停車' && x.parkStartMs && x.parkMins > 0)) {
-      renderRecentList();
-      if ($('page-list').classList.contains('active')) renderMainList();
-    }
-  }, 60000);
   function loadCustomTags() {
     const raw = safeJsonStorageGet(CUSTOM_TAGS_KEY, []);
     return Array.isArray(raw) ? Array.from(new Set(raw.map(s => normalizeLegacyTag(s)).filter(s => s && !BASE_TAGS.includes(s)))) : [];
@@ -3230,8 +3203,7 @@
         state.currentRefCoords = { lat: parseFloat(lat), lng: parseFloat(lng) };
         const geo = await reverseGeocode(lat, lng);
         if (fillModalOnly && state.editingId === id) {
-          $('editLat').value = lat;
-          $('editLng').value = lng;
+          $('editCoords').value = `${lat}, ${lng}`;
           if (geo.address && !geo.address.startsWith('（')) $('editAddress').value = geo.address;
           showToast(`✅ 已帶入新座標（±${acc}m），按「儲存」套用`);
           return;
@@ -3601,6 +3573,8 @@
       statusEl.textContent = '請先輸入地址、店名／公司名，或貼上座標／Google 地圖連結。';
       return;
     }
+    ++hoLocateSeq[isHome ? 'home' : 'office'];
+    restoreHomeOfficeLocateBtn(isHome ? 'home' : 'office');
     btnEl.disabled = true;
     resEl.innerHTML = '';
     resEl.classList.remove('show');
@@ -3712,26 +3686,36 @@
     `).join('');
     resEl.classList.add('show');
   }
+  const hoLocateSeq = { home: 0, office: 0 };
+  function restoreHomeOfficeLocateBtn(kind) {
+    const btn = $(kind === 'home' ? 'locateHomeBtn' : 'locateOfficeBtn');
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = '📍 目前位置';
+    }
+  }
   function applyHomeOfficeCandidate(kind, idx) {
     const cand = (hoCandidatesCache[kind] || [])[idx];
     if (!cand) return;
     const p = kind === 'home' ? 'home' : 'office';
+    ++hoLocateSeq[p];
+    restoreHomeOfficeLocateBtn(p);
     const labelEl = $(`${p}LabelInput`);
     if (!labelEl.value.trim()) labelEl.value = kind === 'home' ? '家裡' : '公司';
     $(`${p}AddressInput`).value = cand.address || '';
-    $(`${p}LatInput`).value = cand.lat || '';
-    $(`${p}LngInput`).value = cand.lng || '';
+    $(`${p}CoordsInput`).value = (cand.lat && cand.lng) ? `${cand.lat}, ${cand.lng}` : '';
     $(`${p}SearchResults`).classList.remove('show');
     $(`${p}SearchStatus`).textContent = `✅ 已帶入「${cand.displayName || cand.name}」與導航座標（可於下方微調顯示地址，不影響座標），請按「儲存」生效。`;
   }
   function openHomeOfficeModal() {
     ['home', 'office'].forEach(k => {
+      ++hoLocateSeq[k];
+      restoreHomeOfficeLocateBtn(k);
       const spot = state.homeOffice[k] || {};
       const delBtn = $(k === 'home' ? 'deleteHomeBtn' : 'deleteOfficeBtn');
       $(`${k}LabelInput`).value = spot.label || '';
       $(`${k}AddressInput`).value = spot.address || '';
-      $(`${k}LatInput`).value = spot.lat || '';
-      $(`${k}LngInput`).value = spot.lng || '';
+      $(`${k}CoordsInput`).value = (spot.lat && spot.lng) ? `${spot.lat}, ${spot.lng}` : '';
       delBtn.disabled = !state.homeOffice[k];
       $(`${k}SearchInput`).value = '';
       $(`${k}SearchStatus`).style.display = 'none';
@@ -3742,24 +3726,52 @@
     });
     homeOfficeModal.classList.add('show');
   }
+  // v5.17 強化：加入請求序號與定位中停用防護，避免連點或切換刪除／搜尋時被舊定位回應覆寫
   function fillSpotFromCurrentLocation(kind) {
+    const prefix = kind === 'home' ? 'home' : 'office';
+    const btn = $(prefix === 'home' ? 'locateHomeBtn' : 'locateOfficeBtn');
+    const statusEl = $(`${prefix}SearchStatus`);
     if (!navigator.geolocation) { showToast('此瀏覽器不支援定位'); return; }
-    showToast('📍 取得目前位置中...');
+    const mySeq = ++hoLocateSeq[prefix];
+    if (btn) {
+      btn.disabled = true;
+      btn.textContent = '⏳ 定位中...';
+    }
+    if (statusEl) {
+      statusEl.style.display = 'block';
+      statusEl.textContent = '⏳ 正在取得目前位置與地址...';
+    }
     getGeolocationWithFallback(
       async pos => {
+        if (mySeq !== hoLocateSeq[prefix]) {
+          restoreHomeOfficeLocateBtn(prefix);
+          return;
+        }
         const lat = pos.coords.latitude.toFixed(6);
         const lng = pos.coords.longitude.toFixed(6);
         state.currentRefCoords = { lat: parseFloat(lat), lng: parseFloat(lng) };
         const geo = await reverseGeocode(lat, lng);
-        const prefix = kind === 'home' ? 'home' : 'office';
-        $(`${prefix}LatInput`).value = lat;
-        $(`${prefix}LngInput`).value = lng;
+        restoreHomeOfficeLocateBtn(prefix);
+        if (mySeq !== hoLocateSeq[prefix]) return;
+        $(`${prefix}CoordsInput`).value = `${lat}, ${lng}`;
         if (geo.address && !String(geo.address).startsWith('（')) {
           $(`${prefix}AddressInput`).value = geo.address;
         }
+        if (statusEl) {
+          statusEl.style.display = 'block';
+          statusEl.textContent = `✅ 已帶入目前座標（${lat}, ${lng}）與地址，按「儲存」即可生效。`;
+        }
         showToast('✅ 已帶入目前座標與地址，按儲存即可生效');
       },
-      () => showToast('❌ 無法取得目前位置'),
+      () => {
+        restoreHomeOfficeLocateBtn(prefix);
+        if (mySeq !== hoLocateSeq[prefix]) return;
+        if (statusEl) {
+          statusEl.style.display = 'block';
+          statusEl.textContent = '❌ 無法取得目前位置，請確認定位權限後再試。';
+        }
+        showToast('❌ 無法取得目前位置');
+      },
       10000
     );
   }
@@ -3768,25 +3780,33 @@
       const p = kind === 'home' ? 'home' : 'office';
       const label = ($(`${p}LabelInput`).value || '').trim().slice(0, 20) || defaultLabel;
       const address = ($(`${p}AddressInput`).value || '').trim();
-      const rawLat = parseFloat(($(`${p}LatInput`).value || '').trim());
-      const rawLng = parseFloat(($(`${p}LngInput`).value || '').trim());
-      const validCoord = Number.isFinite(rawLat) && Number.isFinite(rawLng) && Math.abs(rawLat) <= 90 && Math.abs(rawLng) <= 180 && !(rawLat === 0 && rawLng === 0);
-      if (!validCoord && !address) return { empty: true, label };
-      if (($(`${p}LatInput`).value.trim() || $(`${p}LngInput`).value.trim()) && !validCoord) return { invalid: true, label };
+      const coordsRaw = ($(`${p}CoordsInput`).value || '').trim();
+      const parsedCoord = coordsRaw ? extractCoordsFromText(coordsRaw) : null;
+      const validCoord = !!(parsedCoord && Number.isFinite(parsedCoord.lat) && Number.isFinite(parsedCoord.lng) && Math.abs(parsedCoord.lat) <= 90 && Math.abs(parsedCoord.lng) <= 180 && !(parsedCoord.lat === 0 && parsedCoord.lng === 0));
+      if (!validCoord && !coordsRaw && !address) return { empty: true, label };
+      if (coordsRaw && !validCoord) return { invalid: true, label };
       return {
         spot: {
           label,
           address,
-          lat: validCoord ? rawLat.toFixed(6) : '',
-          lng: validCoord ? rawLng.toFixed(6) : '',
+          lat: validCoord ? parsedCoord.lat.toFixed(6) : '',
+          lng: validCoord ? parsedCoord.lng.toFixed(6) : '',
           updatedAt: Date.now()
         }
       };
     };
     const hRes = parseSpot('home', '家裡');
     const oRes = parseSpot('office', '公司');
-    if (hRes.invalid) { showToast('⚠️ 「家裡」座標格式不正確'); return; }
-    if (oRes.invalid) { showToast('⚠️ 「公司」座標格式不正確'); return; }
+    if (hRes.invalid) {
+      showToast('⚠️ 「家裡」座標格式不正確，請輸入如 24.687000, 120.876000');
+      if ($('homeCoordsInput')) $('homeCoordsInput').focus();
+      return;
+    }
+    if (oRes.invalid) {
+      showToast('⚠️ 「公司」座標格式不正確，請輸入如 24.780000, 120.990000');
+      if ($('officeCoordsInput')) $('officeCoordsInput').focus();
+      return;
+    }
     state.homeOffice.home = hRes.empty ? null : hRes.spot;
     state.homeOffice.office = oRes.empty ? null : oRes.spot;
     persistHomeOfficeData();
@@ -3797,9 +3817,11 @@
   function deleteFixedSpot(kind) {
     const isHome = kind === 'home';
     const p = isHome ? 'home' : 'office';
+    ++hoLocateSeq[p];
+    restoreHomeOfficeLocateBtn(p);
     const label = (state.homeOffice[p] && state.homeOffice[p].label) || (isHome ? '家裡' : '公司');
     state.homeOffice[p] = null;
-    ['LabelInput', 'AddressInput', 'LatInput', 'LngInput'].forEach(suf => { $(`${p}${suf}`).value = ''; });
+    ['LabelInput', 'AddressInput', 'CoordsInput'].forEach(suf => { $(`${p}${suf}`).value = ''; });
     $(isHome ? 'deleteHomeBtn' : 'deleteOfficeBtn').disabled = true;
     persistHomeOfficeData();
     syncHomeOfficeNavButtons();
@@ -5521,9 +5543,6 @@
         const custom = isOneTap ? '' : noteInput.value.trim();
         const finalNote = custom || buildSmartDefaultName(geo, chosenTag, prefixLabel);
         const parkSlot = (!isOneTap && chosenTag === '停車') ? $('parkSlotInput').value.trim() : '';
-        const parkMins = chosenTag === '停車'
-          ? ((!isOneTap && parseInt($('parkMinsInput').value, 10)) || 60)
-          : 0;
         const { record, archivedOldParking } = prependRecord({
           note: finalNote,
           tag: chosenTag,
@@ -5533,8 +5552,8 @@
           pinned: false,
           archived: false,
           parkSlot,
-          parkStartMs: chosenTag === '停車' ? Date.now() : 0,
-          parkMins,
+          parkStartMs: 0,
+          parkMins: 0,
           address: geo.address,
           lat,
           lng,
@@ -5547,8 +5566,7 @@
         if (isOneTap && chosenTag === '停車') {
           state.lastQuickParkingId = record.id;
           quickParkSlotInput.value = '';
-          quickParkMinsInput.value = '60';
-          $('quickParkFollowupTitle').textContent = `🅿️ 已記「${finalNote}」｜可補填車格／時間`;
+          $('quickParkFollowupTitle').textContent = `🅿️ 已記「${finalNote}」｜可補填車格`;
           quickParkFollowup.classList.add('show');
         } else {
           quickParkFollowup.classList.remove('show');
@@ -5562,7 +5580,6 @@
           state.manualAutoCoords = false;
           customTagInput.value = '';
           $('parkSlotInput').value = '';
-          $('parkMinsInput').value = '';
         }
         const archNote = archivedOldParking > 0 ? `，自動收起先前 ${archivedOldParking} 筆停車` : '';
         const tripNote = tripName ? ` [🧳 ${tripName}]` : '';
@@ -5833,7 +5850,6 @@
     const tripName = (state.trips.current || '').trim();
     const pDate = normalizeDateKey(planDateInput.value) || getTodayDateKey();
     const parkSlot = tag === '停車' ? $('parkSlotInput').value.trim() : '';
-    const parkMins = tag === '停車' ? (parseInt($('parkMinsInput').value, 10) || 60) : 0;
     const finalTitle = noteInput.value.trim() || buildSmartDefaultName({ address: addrText }, tag);
     prependRecord({
       note: finalTitle,
@@ -5844,8 +5860,8 @@
       pinned: false,
       archived: false,
       parkSlot,
-      parkStartMs: tag === '停車' ? Date.now() : 0,
-      parkMins,
+      parkStartMs: 0,
+      parkMins: 0,
       address: addrText || '（手動補登）',
       lat: coordOk ? parsedCoord.lat.toFixed(6) : '0.000000',
       lng: coordOk ? parsedCoord.lng.toFixed(6) : '0.000000',
@@ -5865,7 +5881,6 @@
     state.manualAutoCoords = false;
     customTagInput.value = '';
     $('parkSlotInput').value = '';
-    $('parkMinsInput').value = '';
     tagInput.value = tag;
     syncRecordTagUI();
     setManualEditOpen(false, false);
@@ -6011,19 +6026,10 @@
     refreshViews();
     offerUndo(`🧹 已合併 ${mergedCount} 筆重複紀錄`, snap);
   }
-  function getParkingRemainMins(item) {
-    if (item.archived || item.tag !== '停車' || !item.parkStartMs || !(item.parkMins > 0)) return Infinity;
-    return item.parkMins - Math.floor((Date.now() - item.parkStartMs) / 60000);
-  }
+  // v5.17 精簡：取消預計停放時間與剩餘倒數，僅保留車格／柱號顯示
   function getParkingShortText(item) {
     if (item.tag !== '停車') return '';
-    const parts = [];
-    if (item.parkSlot) parts.push(`格:${item.parkSlot}`);
-    if (!item.archived && item.parkStartMs && item.parkMins > 0) {
-      const rem = getParkingRemainMins(item);
-      parts.push(rem >= 0 ? `剩${rem}分` : `逾時${Math.abs(rem)}分`);
-    }
-    return parts.join('·');
+    return item.parkSlot ? `格:${item.parkSlot}` : '';
   }
   function hasValidCoords(latStr, lngStr) {
     const sLat = String(latStr == null ? '' : latStr).trim();
@@ -6926,11 +6932,8 @@
     $('editTimestamp').value = item.timestamp || nowTimeStr();
     $('editAddress').value = item.address;
     $('editSlot').value = item.parkSlot || '';
-    $('editMins').value = item.parkMins > 0 ? item.parkMins : '';
-    $('editLat').value = item.lat || '0.000000';
-    $('editLng').value = item.lng || '0.000000';
+    $('editCoords').value = hasValidCoords(item.lat, item.lng) ? `${item.lat}, ${item.lng}` : '';
     $('editDoneChk').checked = !!item.done;
-    $('resetParkTimerChk').checked = false;
     $('editArchivedChk').checked = !!item.archived;
     editModal.classList.add('show');
     if (opts && opts.focusGeoSearch) {
@@ -6973,19 +6976,18 @@
     }
     const nextAddress = $('editAddress').value.trim();
     const nextParkSlot = $('editSlot').value.trim();
-    const latStr = $('editLat').value.trim();
-    const lngStr = $('editLng').value.trim();
+    const coordsRaw = $('editCoords').value.trim();
     let nextLat = '0.000000';
     let nextLng = '0.000000';
-    if (latStr || lngStr) {
-      const rawLat = parseFloat(latStr);
-      const rawLng = parseFloat(lngStr);
-      if (!Number.isFinite(rawLat) || !Number.isFinite(rawLng) || Math.abs(rawLat) > 90 || Math.abs(rawLng) > 180) {
-        showToast('⚠️ 經緯度格式不正確，請輸入有效數值');
+    if (coordsRaw) {
+      const parsedCoord = extractCoordsFromText(coordsRaw);
+      if (!parsedCoord || !Number.isFinite(parsedCoord.lat) || !Number.isFinite(parsedCoord.lng) || Math.abs(parsedCoord.lat) > 90 || Math.abs(parsedCoord.lng) > 180 || (parsedCoord.lat === 0 && parsedCoord.lng === 0)) {
+        showToast('⚠️ 經緯度格式不正確，請輸入如 24.687000, 120.876000');
+        $('editCoords').focus();
         return;
       }
-      nextLat = rawLat.toFixed(6);
-      nextLng = rawLng.toFixed(6);
+      nextLat = parsedCoord.lat.toFixed(6);
+      nextLng = parsedCoord.lng.toFixed(6);
     }
     const snap = snapshotForUndo();
     const prevNote = item.note;
@@ -7003,11 +7005,6 @@
     item.lat = nextLat;
     item.lng = nextLng;
     invalidateGeoCacheById(item.id);
-    const newMins = parseInt($('editMins').value, 10) || 0;
-    item.parkMins = newMins;
-    if ($('resetParkTimerChk').checked || (item.tag === '停車' && newMins > 0 && !item.parkStartMs)) {
-      item.parkStartMs = Date.now();
-    }
     item.done = $('editDoneChk').checked;
     item.archived = $('editArchivedChk').checked;
     state.quickNavSlots.forEach(s => {
@@ -7719,16 +7716,11 @@
       return;
     }
     const slot = quickParkSlotInput.value.trim();
-    const mins = parseInt(quickParkMinsInput.value, 10) || 0;
     if (slot) target.parkSlot = slot;
-    if (mins > 0) {
-      target.parkMins = mins;
-      target.parkStartMs = Date.now();
-    }
     saveData({ trackChange: true });
     refreshViews();
     quickParkFollowup.classList.remove('show');
-    showToast(`✅ 已更新車格${slot ? `「${slot}」` : ''}${mins > 0 ? `（${mins} 分鐘）` : ''}`);
+    showToast(slot ? `✅ 已更新車格「${slot}」` : '✅ 已完成停車補記');
   });
   $('closeQuickParkFollowupBtn').addEventListener('click', () => {
     quickParkFollowup.classList.remove('show');
@@ -8179,7 +8171,6 @@
     const tripName = (state.trips.current || '').trim();
     const pDate = normalizeDateKey(planDateInput.value) || getTodayDateKey();
     const parkSlot = tag === '停車' ? $('parkSlotInput').value.trim() : '';
-    const parkMins = tag === '停車' ? (parseInt($('parkMinsInput').value, 10) || 60) : 0;
     prependRecord({
       note: finalTitle,
       tag,
@@ -8189,8 +8180,8 @@
       pinned: false,
       archived: false,
       parkSlot,
-      parkStartMs: tag === '停車' ? Date.now() : 0,
-      parkMins,
+      parkStartMs: 0,
+      parkMins: 0,
       address: finalAddr,
       lat,
       lng,
@@ -8204,7 +8195,6 @@
     state.manualAutoCoords = false;
     customTagInput.value = '';
     $('parkSlotInput').value = '';
-    $('parkMinsInput').value = '';
     resetPlaceSearchBox(false);
     showToast(`✅ 已存入「${finalTitle}」[${tag}]`);
     return true;
@@ -8272,17 +8262,58 @@
     batchTagSelect.value = added;
   });
   bindFloorChips('parkFloorChips', 'data-floor', $('parkSlotInput'));
-  // 工具視窗內功能
-  noteInput.addEventListener('input', () => { state.manualAutoNote = false; });
+  // v5.16 新增：手動編輯或收合編輯欄位時即時同步上方補登狀態摘要文字
+  function syncManualStatusFromFields() {
+    if (!state.manualMode) return;
+    const addrEl = $('manualAddress');
+    const coordsEl = $('manualCoords');
+    const addrVal = addrEl ? addrEl.value.trim() : '';
+    const coordsRaw = coordsEl ? coordsEl.value.trim() : '';
+    const noteVal = noteInput.value.trim();
+    const parsedCoord = coordsRaw ? extractCoordsFromText(coordsRaw) : null;
+    const coordOk = !!(parsedCoord && Number.isFinite(parsedCoord.lat) && Number.isFinite(parsedCoord.lng) && Math.abs(parsedCoord.lat) <= 90 && Math.abs(parsedCoord.lng) <= 180 && !(parsedCoord.lat === 0 && parsedCoord.lng === 0));
+    if (coordsRaw && !coordOk) {
+      setManualStatus('⚠️ 座標格式待修正，請輸入如「24.687000, 120.876000」或清空座標僅存地址。', 'warn');
+      return;
+    }
+    if (!coordOk && !addrVal) {
+      setManualStatus('💡 貼上 Google 地圖分享內容、經緯度或地址即自動解析。');
+      return;
+    }
+    const lat = coordOk ? parsedCoord.lat.toFixed(6) : '';
+    const lng = coordOk ? parsedCoord.lng.toFixed(6) : '';
+    const curTagVal = tagInput.value === '__CUSTOM__' ? '行程' : (tagInput.value || '行程');
+    const dispName = noteVal || buildSmartDefaultName({ address: addrVal }, curTagVal);
+    const summary = formatManualSummaryParts(dispName, addrVal, lat, lng);
+    if (coordOk) {
+      setManualStatus(`✅ 已就緒「${dispName}」${summary}（可直接儲存，或點「✏️ 編輯」修改）`, 'ok');
+    } else {
+      setManualStatus(`⚠️ 已就緒「${dispName}」${summary}（無座標，可直接儲存或點「✏️ 編輯」補貼座標）`, 'warn');
+    }
+  }
+  noteInput.addEventListener('input', () => {
+    state.manualAutoNote = false;
+    if (state.manualMode && (state.manualEditOpen || ($('manualAddress') && $('manualAddress').value.trim()) || ($('manualCoords') && $('manualCoords').value.trim()))) {
+      syncManualStatusFromFields();
+    }
+  });
   if ($('manualAddress')) {
-    $('manualAddress').addEventListener('input', () => { state.manualAutoAddress = false; });
+    $('manualAddress').addEventListener('input', () => {
+      state.manualAutoAddress = false;
+      syncManualStatusFromFields();
+    });
   }
   if ($('manualCoords')) {
-    $('manualCoords').addEventListener('input', () => { state.manualAutoCoords = false; });
+    $('manualCoords').addEventListener('input', () => {
+      state.manualAutoCoords = false;
+      syncManualStatusFromFields();
+    });
   }
   if ($('toggleManualEditBtn')) {
     $('toggleManualEditBtn').addEventListener('click', () => {
-      setManualEditOpen(!state.manualEditOpen, true);
+      const nextOpen = !state.manualEditOpen;
+      setManualEditOpen(nextOpen, true);
+      if (!nextOpen) syncManualStatusFromFields();
     });
   }
   function restoreFillCurrentBtn() {
@@ -8373,7 +8404,6 @@
     tagInput.value = '行程';
     syncRecordTagUI();
     $('parkSlotInput').value = '';
-    $('parkMinsInput').value = '';
     state.lastSearchCandidates = [];
     placeResultsBox.innerHTML = '';
     placeResultsBox.classList.remove('show');
@@ -8644,10 +8674,6 @@
     state.locations.forEach(x => {
       if (state.selectedIds.has(x.id)) {
         x.tag = nextTag;
-        if (nextTag === '停車' && !x.parkStartMs) {
-          x.parkStartMs = Date.now();
-          if (!x.parkMins) x.parkMins = 60;
-        }
       }
     });
     batchTagModal.classList.remove('show');
@@ -8852,8 +8878,7 @@
       if (!btn) return;
       const cand = state.editGeoCandidates[parseInt(btn.getAttribute('data-edit-geo-idx'), 10)];
       if (!cand) return;
-      $('editLat').value = cand.lat;
-      $('editLng').value = cand.lng;
+      $('editCoords').value = `${cand.lat}, ${cand.lng}`;
       const curAddrEl = $('editAddress');
       if (curAddrEl) {
         const curAddrVal = curAddrEl.value.trim();
