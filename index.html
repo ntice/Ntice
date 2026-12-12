@@ -1,10 +1,10 @@
-<!-- 位置紀錄工作台 v5.23｜更新日期：2026-12-12｜由 v5.22 升級：1) 實作 P1～P3：家／公司據點納入多點路線與補查寫回、合併／刪除同步清理 lastQuickParkingId、手動補登與編輯即時簡轉繁與路名正規化；2) 強化戶外極端防呆 D1～D3：GPS 低精度警示與失敗重試引導、弱網先存座標再背景反查地址、破壞性操作二次確認彈窗與單筆刪除自動快照；3) 優化單手操作與導航 D4～D8：新增手機底部拇指快捷列、放大觸控熱區與強光高對比、全面修復 <select> 觸發 iOS 放大、修正手機導航協議與 async 彈窗攔截、支援 >10 站分段路線與自動補定位；4) 落地 3 項推薦功能：啟用 📌 置頂重要地點、列表待跑進度與一鍵快篩列、多點路線總里程／預估車程與複製行程表 -->
+<!-- 位置紀錄工作台 v5.24｜更新日期：2026-12-12｜由 v5.23 升級：1) CSV 匯出／匯入雙向補齊「已置頂（pinned）」欄位，確保與 JSON 備份一致；2) 單筆重新定位（relocateRecordInPlace）比照弱網防呆先寫入座標、提供低精度重試與權限引導，並同步更新路線清單（syncRouteStopsWithState）；3) 超過 10 站 Google 多點路線新增頂部常駐可關閉接力橫幅（#chainedRouteBanner），切回本頁隨時可接續開下一段 -->
 <!DOCTYPE html>
 <html lang="zh-TW">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>位置紀錄工作台 v5.23</title>
+  <title>位置紀錄工作台 v5.24</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
   <style>
   /* v5.23 D6：提高戶外強光對比度，避免淺灰字與邊框反光難辨識 */
@@ -267,6 +267,7 @@
     .banner.show { display: flex; }
     .banner-warn { background: #fffbeb; border: 1px solid #fde68a; color: #92400e; }
     .banner-geo { background: #ecfdf5; border: 1px solid #a7f3d0; color: #065f46; }
+    .banner-route { background: #eff6ff; border: 1px solid #93c5fd; color: #1e3a8a; font-weight: 600; }
     .banner-btns { display: flex; gap: 5px; flex-shrink: 0; }
     body.selecting #toast { bottom: calc(114px + env(safe-area-inset-bottom, 0px)); }
     .tag-chip { flex-shrink: 0; background: #f1f5f9; border: 1px solid #cbd5e1; color: #334155; padding: 4px 10px; font-size: 0.74rem; border-radius: 999px; font-weight: 600; display: inline-flex; align-items: center; gap: 3px; }
@@ -402,7 +403,7 @@
 <body>
 <div class="container">
   <div class="top-bar">
-    <h1>📍 位置工作台 <span id="appVersionBadge" class="ver-badge">v5.23</span> <span id="totalBadge" class="count-badge" style="cursor:pointer;" title="點擊查看全部列表">0 筆</span></h1>
+    <h1>📍 位置工作台 <span id="appVersionBadge" class="ver-badge">v5.24</span> <span id="totalBadge" class="count-badge" style="cursor:pointer;" title="點擊查看全部列表">0 筆</span></h1>
     <div class="top-actions">
       <button id="goHomeBtn" class="btn-outline btn-xs" type="button" style="display:none; background:#ecfdf5; border-color:#a7f3d0; color:#065f46;">🏠 家</button>
       <button id="goOfficeBtn" class="btn-outline btn-xs" type="button" style="display:none; background:#eff6ff; border-color:#bfdbfe; color:#1e40af;">🏢 公司</button>
@@ -419,6 +420,14 @@
     <span class="banner-btns">
       <button id="bannerBackupBtn" class="btn-primary btn-xs" type="button">立即備份</button>
       <button id="bannerSnoozeBtn" class="btn-outline btn-xs" type="button">明天再說</button>
+    </span>
+  </div>
+  <!-- v5.24：超過 10 站 Google 多點接力導航常駐橫幅（避免切換外部地圖回來後 Toast 已自動收起） -->
+  <div id="chainedRouteBanner" class="banner banner-route">
+    <span id="chainedRouteText"></span>
+    <span class="banner-btns">
+      <button id="chainedRouteNextBtn" class="btn-primary btn-xs" type="button">▶️ 開下一段</button>
+      <button id="chainedRouteDismissBtn" class="btn-outline btn-xs" type="button">✕ 結束</button>
     </span>
   </div>
   <div class="nav-tabs" role="tablist">
@@ -1277,8 +1286,8 @@
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 <script>
 (function() {
-  // v5.23 版號常數：同步套用於畫面、標題與備份檔名
-  const APP_VERSION = 'v5.23';
+  // v5.24 版號常數：同步套用於畫面、標題與備份檔名
+  const APP_VERSION = 'v5.24';
   const STORAGE_KEY = 'saved_locations_v2';
   const SETTINGS_KEY = 'ntice_settings_v1';
   const SNAPSHOT_KEY = 'ntice_snapshot_v1';
@@ -1469,6 +1478,7 @@
     routeStops: [], // { uid, kind: 'cur'|'rec'|'slot'|'home'|'office', refId, slotIdx, note, address, lat, lng }
     routeSourceMode: '',
     routeContextTitle: '',
+    chainedRoute: null, // v5.24：超過 10 站 Google 多點接力導航剩餘站點資訊
     editingId: null,
     lastQuickParkingId: null,
     selectMode: false,
@@ -3621,6 +3631,21 @@
     }
     return resolved;
   }
+  // v5.24：更新超過 10 站 Google 多點路線接力橫幅狀態
+  function syncChainedRouteBanner() {
+    const banner = $('chainedRouteBanner');
+    const textEl = $('chainedRouteText');
+    const nextBtn = $('chainedRouteNextBtn');
+    if (!banner || !textEl || !nextBtn) return;
+    const ch = state.chainedRoute;
+    if (!ch || !Array.isArray(ch.remainingStops) || ch.remainingStops.length < 2) {
+      banner.classList.remove('show');
+      return;
+    }
+    textEl.textContent = `🗺️ 多點路線接力中（已開第 ${ch.segStart}～${ch.segEnd} 站，剩餘第 ${ch.nextStart}～${ch.totalEnd} 站）`;
+    nextBtn.textContent = `▶️ 開第 ${ch.nextStart}～${ch.totalEnd} 站`;
+    banner.classList.add('show');
+  }
   function launchGoogleRouteByStops(stops, navOpts) {
     if (stops.length < 2) { showToast('需要至少 2 個有座標或地址的地點'); return; }
     const startIdx = (navOpts && navOpts.startOffset) || 1;
@@ -3641,10 +3666,12 @@
       fromAsync: !!(navOpts && navOpts.fromAsync) && !hasRemaining,
       fallbackLabel: '🗺️ Google 多點路線已就緒'
     });
-    // v5.23 D8：超過 10 站時保留第 10 站作為銜接起點，提供一鍵接力開啟後續站點
+    // v5.24：超過 10 站時保留第 10 站作為銜接起點，同步顯示常駐接力橫幅與快速 Toast
     if (hasRemaining) {
       const nextStart = startIdx + 9;
       const totalEnd = startIdx + stops.length - 1;
+      state.chainedRoute = { remainingStops, nextStart, totalEnd, segStart: startIdx, segEnd: startIdx + 9 };
+      syncChainedRouteBanner();
       setTimeout(() => {
         showToast(
           `⚠️ Google 地圖單次上限 10 站，已帶入第 ${startIdx}～${startIdx + 9} 站`,
@@ -3653,10 +3680,15 @@
           10000
         );
       }, 180);
+    } else {
+      state.chainedRoute = null;
+      syncChainedRouteBanner();
     }
   }
   function launchAppleRouteByStops(stops, navOpts) {
     if (stops.length < 2) { showToast('需要至少 2 個有座標或地址的地點'); return; }
+    state.chainedRoute = null;
+    syncChainedRouteBanner();
     const fmtStop = s => encodeURIComponent((s.lat && s.lng) ? `${s.lat},${s.lng}` : String(s.query || ''));
     const saddr = fmtStop(stops[0]);
     const daddr = stops.slice(1).map(fmtStop).join('+to:');
@@ -3790,45 +3822,101 @@
     if (act === 'copy-share') copyRecord(id, 'share');
     if (act === 'delete') deleteRecord(id);
   }
+  // v5.24：單筆重新定位強化（防連點、弱網先寫座標再背景反查地址、低精度與權限引導、同步更新路線清單）
+  let isRelocatingRecord = false;
   function relocateRecordInPlace(id, fillModalOnly) {
+    if (isRelocatingRecord) { showToast('⏳ 正在重新定位中，請稍候...'); return; }
     const item = state.locations.find(x => x.id === id);
     if (!item) return;
     if (!navigator.geolocation) { showToast('此瀏覽器不支援定位'); return; }
+    isRelocatingRecord = true;
+    const modalRelocBtn = $('editRelocateBtn');
+    const restoreRelocBtn = () => {
+      if (modalRelocBtn) {
+        modalRelocBtn.disabled = false;
+        modalRelocBtn.textContent = '🎯 重新定位（GPS）';
+      }
+    };
+    if (fillModalOnly && modalRelocBtn) {
+      modalRelocBtn.disabled = true;
+      modalRelocBtn.textContent = '⏳ 定位中...';
+    }
     showToast('🎯 重新定位中...');
     getGeolocationWithFallback(
-      async pos => {
+      (pos, geoMeta) => {
+        isRelocatingRecord = false;
+        restoreRelocBtn();
         const lat = pos.coords.latitude.toFixed(6);
         const lng = pos.coords.longitude.toFixed(6);
-        const acc = Math.round(pos.coords.accuracy);
+        const acc = Math.round(pos.coords.accuracy || 0);
+        const isLowAcc = !!(geoMeta && geoMeta.fallbackLowAcc) || acc > 120;
         state.currentRefCoords = { lat: parseFloat(lat), lng: parseFloat(lng) };
-        const geo = await reverseGeocode(lat, lng);
         if (fillModalOnly && state.editingId === id) {
           $('editCoords').value = `${lat}, ${lng}`;
-          if (geo.address && !geo.address.startsWith('（')) $('editAddress').value = geo.address;
-          invalidateGeoCacheById(id); // v5.19 新增：編輯帶入新定位後清除該筆舊座標／負向快取
-          showToast(`✅ 已帶入新座標（±${acc}m），按「儲存」套用`);
+          invalidateGeoCacheById(id);
+          if (isLowAcc) {
+            showToast(`⚠️ 已帶入座標（±${acc}m 精度較低），背景反查地址中...`, '🎯 高精度重試', () => relocateRecordInPlace(id, true), 6500);
+          } else {
+            showToast(`✅ 已帶入新座標（±${acc}m），背景補查地址中...`);
+          }
+          reverseGeocode(lat, lng).then(geo => {
+            if (state.editingId === id && geo && geo.address && !geo.address.startsWith('（')) {
+              $('editAddress').value = geo.address;
+              showToast('✅ 已帶入座標與地址，按「儲存」套用');
+            }
+          });
           return;
         }
         const snap = snapshotForUndo();
         item.lat = lat;
         item.lng = lng;
         item.accuracy = acc;
-        if (geo.address && !geo.address.startsWith('（')) item.address = geo.address;
         item.timestamp = nowTimeStr();
         invalidateGeoCacheById(item.id);
         state.quickNavSlots.forEach(s => {
           if (s && s.id === item.id) {
             s.lat = lat;
             s.lng = lng;
-            if (geo.address && !geo.address.startsWith('（')) s.address = geo.address;
           }
         });
         persistQuickNavSlots();
+        syncRouteStopsWithState();
         saveData({ trackChange: true });
         refreshViews();
-        offerUndo(`🎯 已更新「${item.note}」位置（±${acc}m）`, snap);
+        if (isLowAcc) {
+          showToast(`⚠️ 已更新「${item.note}」座標（±${acc}m 精度較低）`, '🎯 高精度重試', () => relocateRecordInPlace(item.id, false), 6500);
+        } else {
+          offerUndo(`🎯 已更新「${item.note}」位置（±${acc}m）`, snap);
+        }
+        reverseGeocode(lat, lng).then(geo => {
+          const liveItem = state.locations.find(x => x.id === id);
+          if (!liveItem || liveItem.lat !== lat || liveItem.lng !== lng) return;
+          if (geo && geo.address && !geo.address.startsWith('（')) {
+            liveItem.address = geo.address;
+            state.quickNavSlots.forEach(s => {
+              if (s && s.id === liveItem.id) s.address = geo.address;
+            });
+            persistQuickNavSlots();
+            syncRouteStopsWithState();
+            saveData({ trackChange: false });
+            refreshViews();
+          }
+        });
       },
-      () => showToast('❌ 重新定位失敗，請確認定位權限'),
+      err => {
+        isRelocatingRecord = false;
+        restoreRelocBtn();
+        if (err && err.code === 1) {
+          showToast(
+            '❌ 未取得定位權限，請開啟權限或手動編輯',
+            fillModalOnly ? null : '✏️ 開啟編輯',
+            fillModalOnly ? null : () => openEditModal(id),
+            6000
+          );
+        } else {
+          showToast('❌ 重新定位失敗（訊號較弱或逾時）', '🔄 重試定位', () => relocateRecordInPlace(id, fillModalOnly), 5500);
+        }
+      },
       10000
     );
   }
@@ -8792,12 +8880,13 @@
       showToast('目前範圍無資料可匯出');
       return;
     }
-    const headers = ['名稱', '分類', '團名', '行程日期', '已完成', '車格', '地址', '緯度', '經度', '精準度', '建立時間', '已收起'];
+    // v5.24：補齊「已置頂」欄位與「已完成」雙向一致
+    const headers = ['名稱', '分類', '團名', '行程日期', '已完成', '已置頂', '車格', '地址', '緯度', '經度', '精準度', '建立時間', '已收起'];
     const csvEsc = v => `"${String(v == null ? '' : v).replace(/"/g, '""')}"`;
     const rows = [headers.join(',')];
     sel.items.forEach(x => {
       rows.push([
-        x.note, x.tag, x.tripName || '', getRecordDateKey(x), x.done ? '是' : '否',
+        x.note, x.tag, x.tripName || '', getRecordDateKey(x), x.done ? '是' : '否', x.pinned ? '是' : '否',
         x.parkSlot, x.address, x.lat, x.lng, x.accuracy, x.timestamp, x.archived ? '是' : '否'
       ].map(csvEsc).join(','));
     });
@@ -8851,6 +8940,7 @@
     // 先匹配較具體的多字元複合欄位（如「行程日期」「已完成」「已收起」），再匹配通用欄位
     const iPlanDate = findCol(['行程日期', 'planDate', '日期', 'date']);
     const iDone = findCol(['已完成', 'done', '完成']);
+    const iPinned = findCol(['已置頂', '置頂', 'pinned', 'pin']);
     const iArch = findCol(['已收起', 'archived', '收起', '封存']);
     const iNote = findCol(['名稱', '備註', 'note', 'name', 'title']);
     const iTag = findCol(['分類', '標籤', 'tag', 'category']);
@@ -8879,6 +8969,7 @@
         tripName: toTraditionalZhTw(get(iTrip)),
         planDate: normalizeDateKey(get(iPlanDate)) || normalizeDateKey(get(iTime)) || getTodayDateKey(),
         done: /^(是|true|1|yes|v|✓)$/i.test(get(iDone)),
+        pinned: /^(是|true|1|yes|📌|★)$/i.test(get(iPinned)),
         parkSlot: toTraditionalZhTw(get(iSlot)),
         address,
         lat: validCoord ? Number(rawLat).toFixed(6) : '0.000000',
@@ -10596,6 +10687,25 @@
     });
   }
   bindModalDismiss(routeOrderModal, 'closeRouteOrderBtn');
+  // v5.24：Google 多點超過 10 站接力橫幅事件
+  if ($('chainedRouteNextBtn')) {
+    $('chainedRouteNextBtn').addEventListener('click', () => {
+      const ch = state.chainedRoute;
+      if (!ch || !Array.isArray(ch.remainingStops) || ch.remainingStops.length < 2) {
+        state.chainedRoute = null;
+        syncChainedRouteBanner();
+        return;
+      }
+      launchGoogleRouteByStops(ch.remainingStops, { startOffset: ch.nextStart });
+    });
+  }
+  if ($('chainedRouteDismissBtn')) {
+    $('chainedRouteDismissBtn').addEventListener('click', () => {
+      state.chainedRoute = null;
+      syncChainedRouteBanner();
+      showToast('已結束接力導航提示');
+    });
+  }
   // 分類與樣式管理視窗
   $('openTagStyleBtn').addEventListener('click', openTagStyleModal);
   $('styleTagSelect').addEventListener('change', e => loadStyleFormForTag(e.target.value));
