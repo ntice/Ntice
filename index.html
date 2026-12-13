@@ -1,10 +1,13 @@
-<!-- 位置紀錄工作台 v5.25｜更新日期：2026-12-12｜由 v5.24 升級：1) 超過 10 站 Google 多點接力狀態（state.chainedRoute）改採 sessionStorage 輕量暫存，避免切出導航時手機系統回收記憶體導致橫幅遺失，並於清空全部、匯入備份或還原快照時自動清理；2) JSON 備份匯出與匯入（buildBackupPayloadObject／importBackupText）納入導航偏好設定（navApp、navLaunchMode），換機還原時同步套用預設地圖與開啟方式 -->
+<!-- 位置紀錄工作台 v5.29｜更新日期：2026-12-12｜由 v5.28 升級：1) 地址查詢後自動以經緯度於半徑 30 公尺內反查建物／社區／商家 POI，有抓到顯示「商家名稱（鄉鎮區路名）」、無抓到則主標題精簡為「路名＋門牌（鄉鎮區）」並移除地址尾端冗餘 6 碼郵遞區號，徹底消除標題與副標題重複；2) 查詢詞含明確門牌號且首筆精準命中時，自動過濾純道路無門牌寬泛雜訊；3) 補齊地址搜尋結果距離標籤（優先採目前定位座標，未定位時自動退回已設定之家裡／公司預設基準點，並於定位就緒後即時補算）；4)「+存入」無自動 POI 名稱之純門牌地址後，自動開啟編輯視窗並聚焦名稱欄引導快速補上好記備註 -->
 <!DOCTYPE html>
 <html lang="zh-TW">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>位置紀錄工作台 v5.25</title>
+  <title>位置紀錄工作台 v5.29</title>
+  <meta name="description" content="純單頁式位置紀錄、門牌地址查詢與行程導航工作台" />
+  <meta property="og:title" content="位置紀錄工作台 v5.29" />
+  <meta property="og:description" content="純單頁式位置紀錄、門牌地址查詢與行程導航工作台" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
   <style>
   /* v5.23 D6：提高戶外強光對比度，避免淺灰字與邊框反光難辨識 */
@@ -403,7 +406,7 @@
 <body>
 <div class="container">
   <div class="top-bar">
-    <h1>📍 位置工作台 <span id="appVersionBadge" class="ver-badge">v5.25</span> <span id="totalBadge" class="count-badge" style="cursor:pointer;" title="點擊查看全部列表">0 筆</span></h1>
+    <h1>📍 位置工作台 <span id="appVersionBadge" class="ver-badge">v5.29</span> <span id="totalBadge" class="count-badge" style="cursor:pointer;" title="點擊查看全部列表">0 筆</span></h1>
     <div class="top-actions">
       <button id="goHomeBtn" class="btn-outline btn-xs" type="button" style="display:none; background:#ecfdf5; border-color:#a7f3d0; color:#065f46;">🏠 家</button>
       <button id="goOfficeBtn" class="btn-outline btn-xs" type="button" style="display:none; background:#eff6ff; border-color:#bfdbfe; color:#1e40af;">🏢 公司</button>
@@ -998,6 +1001,8 @@
 <div id="editModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="editModalTitle">
   <div class="modal-card">
     <div id="editModalTitle" class="modal-title">✏️ 編輯紀錄</div>
+    <!-- v5.29：存入純門牌地址後顯示的單手命名引導提示 -->
+    <div id="editQuickRenameHint" class="help-text" style="display:none; margin:0 0 8px; padding:6px 8px; background:#eff6ff; border:1px solid #bfdbfe; border-radius:6px; color:#1e40af; font-weight:600;"></div>
     <div class="grid-2">
       <div class="field-box mb-0">
         <label class="field-label" for="editNote">名稱／備註</label>
@@ -1286,8 +1291,8 @@
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 <script>
 (function() {
-  // v5.25 版號常數：同步套用於畫面、標題與備份檔名
-  const APP_VERSION = 'v5.25';
+  // v5.29 版號常數：同步套用於畫面、標題與備份檔名
+  const APP_VERSION = 'v5.29';
   const STORAGE_KEY = 'saved_locations_v2';
   const SETTINGS_KEY = 'ntice_settings_v1';
   const SNAPSHOT_KEY = 'ntice_snapshot_v1';
@@ -1526,6 +1531,7 @@
   const GEO_NEG_CACHE_TTL_MS = 60 * 1000; // v5.19 新增：查無結果之負向快取僅保留 60 秒，避免永久卡死重查
   const geoCache = new Map();
   const revGeoCache = new Map();
+  const nearbyPoiCache = new Map(); // v5.26 新增：50m 周邊 POI 反查快取
   // v5.12 新增：預建繁中排序器與搜尋索引快取，加速大量列表篩選排序
   const zhNameCollator = (typeof Intl !== 'undefined' && typeof Intl.Collator === 'function')
     ? new Intl.Collator('zh-Hant')
@@ -4582,18 +4588,22 @@
   function pickPreferredTraditionalName(rawItem, fallbackText) {
     const it = rawItem || {};
     const nd = (it.namedetails && typeof it.namedetails === 'object') ? it.namedetails : {};
+    const et = (it.extratags && typeof it.extratags === 'object') ? it.extratags : {};
     const hasCjk = s => /[\u4e00-\u9fff]/.test(String(s || ''));
-    const zhDirect = [nd['name:zh-TW'], nd['name:zh-Hant'], nd['name:zh']]
+    const zhDirect = [
+      nd['name:zh-TW'], nd['name:zh-Hant'], nd['name:zh'],
+      et['name:zh-TW'], et['name:zh-Hant'], et['name:zh']
+    ]
       .map(s => String(s || '').trim())
       .find(Boolean);
     if (zhDirect) return toTraditionalZhTw(zhDirect);
     const primary = String(it.name || '').trim();
     if (primary && hasCjk(primary)) return toTraditionalZhTw(primary);
-    const cjkAlt = [nd.name, nd.official_name, nd.short_name, nd.alt_name]
+    const cjkAlt = [nd.name, nd.official_name, nd.short_name, nd.alt_name, et.official_name, et.short_name, et.brand]
       .map(s => String(s || '').trim())
       .find(s => s && hasCjk(s));
     if (cjkAlt) return toTraditionalZhTw(cjkAlt);
-    const rawChosen = primary || nd.name || fallbackText || '';
+    const rawChosen = primary || nd.name || et.brand || fallbackText || '';
     const translated = looksLikeEnTwRoadOrAdminText(rawChosen)
       ? translateEnTwFullAddress(rawChosen, false)
       : rawChosen;
@@ -4728,7 +4738,7 @@
   }
   async function detectAndSetCurrentCity(lat, lng) {
     if (!Number.isFinite(lat) || !Number.isFinite(lng)) return '';
-    const geo = await reverseGeocode(lat.toFixed(6), lng.toFixed(6));
+    const geo = await reverseGeocode(lat.toFixed(6), lng.toFixed(6), { skipNearbyPoi: true });
     const city = (geo && geo.city) || normalizeTwCityName(geo && geo.address);
     if (city && city !== state.detectedCity) {
       state.detectedCity = city;
@@ -4910,30 +4920,71 @@
         ? state.currentRefCoords
         : null;
       const targetFilterCity = placeHints.explicitCity || '';
-      const { rawItems: allFetched } = await runMultiVariantGeoSearch({
-        variants,
-        maxVariants: 5,
-        targetCity: targetFilterCity,
-        refCoords: searchBiasCoords,
-        rawQuery: rawQ,
-        hints: placeHints
-      });
-      if (mySeq !== hoLocateSeq[spotKey]) return;
-      const rankedRes = filterAndRankPlaceCandidates(allFetched, targetFilterCity, state.currentRefCoords, rawQ, placeHints);
+      const hoTriedSet = new Set();
+      const hoInitialList = variants.slice(0, 5);
+      hoInitialList.forEach(v => hoTriedSet.add(v));
+      // v5.28：住家／公司設定搜尋共用 placeSearchCache 短期快取，減少重複遠端查詢
+      const hoRefBucket = searchBiasCoords ? `${searchBiasCoords.lat.toFixed(2)},${searchBiasCoords.lng.toFixed(2)}` : 'noref';
+      const hoCacheKey = `ho|${targetFilterCity || ''}|${hoRefBucket}|${normalizeMatchTokenText(rawQ)}`;
+      const cachedHoRaw = getPlaceSearchCache(hoCacheKey)
+        || getPlaceSearchCache(`__ALL_TW__|${targetFilterCity || ''}|${hoRefBucket}|${normalizeMatchTokenText(rawQ)}`)
+        || getPlaceSearchCache(`__NEARBY__|${targetFilterCity || ''}|${hoRefBucket}|${normalizeMatchTokenText(rawQ)}`);
+      const fromHoCache = !!(cachedHoRaw && cachedHoRaw.length);
+      let allFetched = fromHoCache ? cachedHoRaw.slice() : [];
+      if (!fromHoCache) {
+        const { rawItems: initFetched } = await runMultiVariantGeoSearch({
+          variants: hoInitialList,
+          maxVariants: hoInitialList.length,
+          targetCity: targetFilterCity,
+          refCoords: searchBiasCoords,
+          rawQuery: rawQ,
+          hints: placeHints,
+          shouldStop: probe => !probe.topIsAuxFacility && !probe.isLowConfidence && (probe.items.length >= 2 || hoInitialList.length <= 1) && probe.topScore >= 185
+        });
+        if (mySeq !== hoLocateSeq[spotKey]) return;
+        allFetched = initFetched;
+      }
+      let rankedRes = filterAndRankPlaceCandidates(allFetched, targetFilterCity, state.currentRefCoords, rawQ, placeHints);
+      // v5.27：住家／公司設定搜尋同步共用＜2 筆同義詞背景備援與 50m 門牌 POI 補全
+      if (!fromHoCache) {
+        const hoSynRes = await runSynonymFallbackIfNeeded({
+          rawQuery: rawQ,
+          hints: placeHints,
+          activeCity: '',
+          targetFilterCity,
+          refCoords: searchBiasCoords,
+          scoreRefCoords: state.currentRefCoords,
+          rawItems: allFetched,
+          rankedRes,
+          triedSet: hoTriedSet,
+          extraScopedVariants: variants.slice(5),
+          onVariant: candQ => {
+            if (mySeq === hoLocateSeq[spotKey]) statusEl.textContent = `🔍 結果較少，自動以同義詞「${candQ}」擴大搜尋...`;
+          }
+        });
+        if (mySeq !== hoLocateSeq[spotKey]) return;
+        allFetched = hoSynRes.rawItems;
+        rankedRes = hoSynRes.rankedRes;
+        if (allFetched.length > 0) setPlaceSearchCache(hoCacheKey, allFetched);
+      }
       if (!rankedRes.items.length) {
         statusEl.textContent = `找不到台灣地區「${rawQ}」（搜尋僅限台灣），建議改用「路名＋門牌」搜尋或用下方 Google 地圖查找：`;
         renderHomeOfficeAssist(kind, rawQ, placeHints.impliedCity || '', 'empty');
         return;
       }
+      if (rankedRes.items.slice(0, 3).some(m => m && m.raw && isBareAddressOrHouseNumberName(m.raw.name, m.raw, m.parsedAddr))) {
+        statusEl.textContent = '🔍 已定位地址，正在關聯 50 公尺內周邊地標名稱...';
+        await enrichBareAddressCandidatesWithNearbyPoi(rankedRes.items);
+        if (mySeq !== hoLocateSeq[spotKey]) return;
+      }
       hoCandidatesCache[kind] = rankedRes.items.slice(0, 5).map(m => {
-        const baseName = pickPreferredTraditionalName(m.raw, m.parsedAddr || toTraditionalZhTw(rawQ));
-        const addrText = toTraditionalZhTw(m.parsedAddr || (m.raw && m.raw.display_name) || rawQ);
+        const mapped = applyNearbyPoiToCandidateFields(m, toTraditionalZhTw(m.parsedAddr || rawQ));
         return {
           raw: m.raw,
           parsedAddr: m.parsedAddr,
-          name: baseName,
-          displayName: formatCandidateDisplayName(baseName, m.raw, addrText),
-          address: addrText,
+          name: mapped.baseName,
+          displayName: mapped.displayTitle,
+          address: mapped.displayAddr || toTraditionalZhTw((m.raw && m.raw.display_name) || rawQ),
           lat: m.lat,
           lng: m.lng
         };
@@ -5152,16 +5203,25 @@
     renderMainList();
     showToast(`🧹 已清理 ${unused.length} 個未使用的自訂分類`);
   }
+  // v5.29：移除台灣地址開頭或尾端冗餘郵遞區號（如「, 350025」或「 350025」），保留門牌數字不誤刪
+  function stripTrailingTwPostcode(rawText) {
+    let s = String(rawText || '').trim();
+    if (!s) return '';
+    return s
+      .replace(/^\d{3,6}(?:-\d{2,4})?\s+(?=[\u4e00-\u9fff]{2,3}[縣市])/, '')
+      .replace(/(?:[,，]\s*\d{3,6}(?:-\d{2,4})?|\s+\d{5,6}(?:-\d{2,4})?)\s*$/, '')
+      .trim();
+  }
   function formatTwAddress(addrObj, fallbackDisplay) {
     const addr = addrObj || {};
     const city = toTraditionalZhTw(translateEnTwAdminText(addr.city || addr.county || '', true));
     const district = toTraditionalZhTw(translateEnTwAdminText(addr.town || addr.suburb || addr.district || addr.city_district || '', true));
-    const road = toTraditionalZhTw(translateEnTwRoadFragment(addr.road || addr.pedestrian || addr.neighbourhood || ''));
+    const road = stripTrailingTwPostcode(toTraditionalZhTw(translateEnTwRoadFragment(addr.road || addr.pedestrian || addr.neighbourhood || '')));
     const rawHouse = toTraditionalZhTw(String(addr.house_number || '').replace(/^No\.?\s*/i, '').trim());
     const house = rawHouse ? (/[號之樓室F層]$/i.test(rawHouse) ? rawHouse : rawHouse + '號') : '';
-    const joined = [city, district, road, house].filter(Boolean).join('');
+    const joined = stripTrailingTwPostcode([city, district, road, house].filter(Boolean).join(''));
     if (joined) return joined;
-    if (fallbackDisplay) return toTraditionalZhTw(translateEnTwFullAddress(fallbackDisplay, true));
+    if (fallbackDisplay) return stripTrailingTwPostcode(toTraditionalZhTw(translateEnTwFullAddress(fallbackDisplay, true)));
     return '無法解析詳細地址';
   }
   function dmsToDecimal(deg, min, sec, dir) {
@@ -5351,6 +5411,61 @@
     });
     return { groups, matchedTerms, allGroupTerms };
   }
+  // v5.26：擴充旅宿／車站／台臺同義詞組並供主要查詢與不足 2 筆背景備援重試共用
+  function appendPoiTermSynonyms(baseStr, pushFn) {
+    const s = String(baseStr || '').trim();
+    if (!s) return;
+    // 1. 旅宿稱呼同義詞：飯店 ↔ 酒店 ↔ 大飯店 ↔ 旅館 ↔ 渡假村（保留前置字詞如「溫泉」）
+    if (/(?:大飯店|大酒店|飯店|酒店|旅館|渡假村|度假村)/.test(s)) {
+      ['酒店', '大飯店', '飯店', '旅館', '渡假村'].forEach(rep => {
+        const next = s.replace(/(?:大飯店|大酒店|飯店|酒店|旅館|渡假村|度假村)/g, rep);
+        if (next && next !== s) pushFn(next);
+      });
+    }
+    // 2. 車站稱呼同義詞：火車站 ↔ 車站（排除高鐵站／捷運站／轉運站）
+    if (/火車站/.test(s)) {
+      pushFn(s.replace(/火車站/g, '車站'));
+    } else if (/(?:^|[^火高捷轉運])車站/.test(s)) {
+      pushFn(s.replace(/(^|[^火高捷轉運])車站/g, '$1火車站'));
+    }
+    // 3. 台／臺相容變體
+    if (s.includes('台')) pushFn(s.replace(/台/g, '臺'));
+    if (s.includes('臺')) pushFn(s.replace(/臺/g, '台'));
+  }
+  function buildSynonymFallbackVariants(rawQuery, hints) {
+    const out = [];
+    const add = v => {
+      const s = String(v || '').replace(/\s+/g, ' ').trim();
+      if (s && !out.includes(s)) out.push(s);
+    };
+    const clean = String(rawQuery || '').replace(/^\d{3,6}\s*/, '').trim();
+    const normClean = normalizeTwHomographs(clean);
+    const h = hints || extractQueryPlaceHints(normClean);
+    const looksLikeStreet = /[路街道段巷弄號]/.test(normClean) && /\d/.test(normClean);
+    // 台／臺互轉優先加入（連同地址字串亦受惠）
+    if (clean.includes('台')) add(clean.replace(/台/g, '臺'));
+    if (clean.includes('臺')) add(clean.replace(/臺/g, '台'));
+    if (normClean !== clean) add(normClean);
+    if (!looksLikeStreet) {
+      appendPoiTermSynonyms(normClean, v => {
+        add(v);
+        if (v.includes('台')) add(v.replace(/台/g, '臺'));
+      });
+      if (h.matchedLocality && normClean.startsWith(h.matchedLocality)) {
+        const withoutLoc = normClean.slice(h.matchedLocality.length).replace(/^[\s\-—]+/, '').trim();
+        if (withoutLoc.length >= 2 && !/^(?:飯店|酒店|大飯店|大酒店|旅館|渡假村|車站|高鐵站|火車站|公園|夜市|老街|停車場)$/.test(withoutLoc)) {
+          add(withoutLoc);
+          appendPoiTermSynonyms(withoutLoc, add);
+        }
+      }
+      if (h.impliedCity && !normClean.includes(h.impliedCity)) {
+        appendPoiTermSynonyms(normClean, v => {
+          if (!v.includes(h.impliedCity)) add(`${h.impliedCity} ${v}`);
+        });
+      }
+    }
+    return out;
+  }
   function buildPoiQueryVariants(rawQuery, hints) {
     const variants = [];
     const add = v => {
@@ -5363,6 +5478,7 @@
     const looksLikeStreet = /[路街道段巷弄號]/.test(normClean) && /\d/.test(normClean);
     add(clean);
     if (normClean !== clean) add(normClean);
+    if (clean.includes('台')) add(clean.replace(/台/g, '臺'));
     if (!looksLikeStreet) {
       // 地名＋店名連寫時補入空白（例如：礁溪老爺酒店 -> 礁溪 老爺酒店）
       if (h.matchedLocality && normClean.startsWith(h.matchedLocality) && normClean.length > h.matchedLocality.length + 1) {
@@ -5386,33 +5502,25 @@
           if (replaced && replaced !== normClean) add(replaced);
         });
       });
-      // 常見旅宿稱呼同義補充（酒店 ↔ 大酒店 ↔ 大飯店 ↔ 飯店）
-      if (/大酒店/.test(normClean)) add(normClean.replace(/大酒店/g, '酒店'));
-      else if (/酒店/.test(normClean)) {
-        add(normClean.replace(/酒店/g, '大酒店'));
-        add(normClean.replace(/酒店/g, '大飯店'));
-      } else if (/大飯店/.test(normClean)) {
-        add(normClean.replace(/大飯店/g, '飯店'));
-      } else if (/飯店/.test(normClean)) {
-        add(normClean.replace(/飯店/g, '大飯店'));
-        add(normClean.replace(/飯店/g, '大酒店'));
-      }
-      // 去掉開頭觀光地名或縣市簡稱作為備援（例如：日月潭涵碧樓 -> 涵碧樓，後續再以南投縣加權過濾）
+      // v5.26：旅宿（飯店／酒店／大飯店／旅館／渡假村）與車站（火車站／車站）同義擴展
+      appendPoiTermSynonyms(normClean, add);
+      // 去掉開頭觀光地名或縣市簡稱作為備援（例如：日月潭涵碧樓 -> 涵碧樓、台東鹿鳴溫泉飯店 -> 鹿鳴溫泉酒店）
       if (h.matchedLocality && normClean.startsWith(h.matchedLocality)) {
         const withoutLoc = normClean.slice(h.matchedLocality.length).replace(/^[\s\-—]+/, '').trim();
-        if (withoutLoc.length >= 2 && !/^(?:飯店|酒店|大飯店|大酒店|車站|高鐵站|火車站|公園|夜市|老街|停車場)$/.test(withoutLoc)) {
+        if (withoutLoc.length >= 2 && !/^(?:飯店|酒店|大飯店|大酒店|旅館|渡假村|車站|高鐵站|火車站|公園|夜市|老街|停車場)$/.test(withoutLoc)) {
           add(withoutLoc);
+          appendPoiTermSynonyms(withoutLoc, add);
         }
       }
       if (h.impliedCity && !normClean.includes(h.impliedCity)) {
         add(`${h.impliedCity} ${normClean}`);
       }
       // 去掉末尾泛用設施詞作較寬鬆備援（例如：礁溪老爺酒店 -> 礁溪老爺）
-      const strippedGeneric = normClean.replace(/(?:大酒店|酒店|大飯店|飯店|渡假村|度假村|會館|文旅|民宿)$/g, '').trim();
+      const strippedGeneric = normClean.replace(/(?:大酒店|酒店|大飯店|飯店|渡假村|度假村|旅館|會館|文旅|民宿)$/g, '').trim();
       if (strippedGeneric.length >= 4 && strippedGeneric !== normClean) add(strippedGeneric);
     }
     buildSlimQueryVariants(rawQuery).forEach(v => add(v));
-    return variants.slice(0, 8);
+    return variants.slice(0, 10);
   }
   function mapPhotonFeatureToRawItem(f) {
     const props = (f && f.properties) || {};
@@ -5543,7 +5651,7 @@
       const bottom = (refCoords.lat - dLat).toFixed(4);
       biasParam = `&viewbox=${left},${top},${right},${bottom}&bounded=0`;
     }
-    const url = `https://nominatim.openstreetmap.org/search?format=jsonv2&q=${encodeURIComponent(queryText)}${ccParam}${biasParam}&addressdetails=1&namedetails=1&limit=8&accept-language=zh-TW`;
+    const url = `https://nominatim.openstreetmap.org/search?format=jsonv2&q=${encodeURIComponent(queryText)}${ccParam}${biasParam}&addressdetails=1&namedetails=1&extratags=1&limit=8&accept-language=zh-TW`;
     const res = await fetch(url, signal ? { signal } : undefined);
     if (!res.ok) throw new Error('HTTP');
     const arr = await res.json();
@@ -5566,7 +5674,8 @@
       || rawSubregion;
     const town = (rawCityField && rawCityField !== city ? rawCityField : '')
       || (rawDistrict && rawDistrict !== city ? rawDistrict : '');
-    const rawPlaceAddr = toTraditionalZhTw(translateEnTwFullAddress(attrs.Place_addr || '', true));
+    // v5.29：清理 ArcGIS 回傳地址尾端冗餘郵遞區號，並拆出路名與門牌號碼供精準篩選與格式化
+    const rawPlaceAddr = stripTrailingTwPostcode(toTraditionalZhTw(translateEnTwFullAddress(attrs.Place_addr || '', true)));
     let roadPart = rawPlaceAddr;
     if (city) {
       const cityAlt = city.replace(/[台臺]/g, '[台臺]');
@@ -5577,7 +5686,14 @@
       roadPart = roadPart.replace(new RegExp('^' + townAlt + '\\s*'), '');
     }
     if (roadPart === city || roadPart === town) roadPart = '';
-    roadPart = toTraditionalZhTw(translateEnTwRoadFragment(roadPart));
+    roadPart = stripTrailingTwPostcode(toTraditionalZhTw(translateEnTwRoadFragment(roadPart)));
+    let parsedRoad = roadPart;
+    let parsedHouse = '';
+    const houseTailM = roadPart.match(/^(.*?)(\d+(?:[-之]\d+)?\s*號(?:\s*之\s*\d+)?)\s*$/);
+    if (houseTailM) {
+      parsedRoad = (houseTailM[1] || '').trim();
+      parsedHouse = (houseTailM[2] || '').replace(/\s+/g, '').trim();
+    }
     const rawType = String(attrs.Type || '').trim();
     const rawTypeLower = rawType.toLowerCase();
     const addrType = String(attrs.Addr_type || '').toLowerCase();
@@ -5587,20 +5703,20 @@
     const cls = isBoundary
       ? 'boundary'
       : (isAuxType ? 'amenity' : (isHotelOrTourism || addrType === 'poi' ? 'tourism' : ''));
-    const rawPlaceName = String(attrs.PlaceName || c.address || '').trim();
-    const placeName = toTraditionalZhTw(looksLikeEnTwRoadOrAdminText(rawPlaceName) ? translateEnTwFullAddress(rawPlaceName, false) : rawPlaceName);
+    const rawPlaceName = stripTrailingTwPostcode(String(attrs.PlaceName || c.address || '').trim());
+    const placeName = stripTrailingTwPostcode(toTraditionalZhTw(looksLikeEnTwRoadOrAdminText(rawPlaceName) ? translateEnTwFullAddress(rawPlaceName, false) : rawPlaceName));
     const rawCountryOrig = String(attrs.Country || '').trim();
     const rawCountry = toTraditionalZhTw(translateEnTwAdminText(rawCountryOrig, true));
     const address = {
       city,
       town,
       suburb: (rawDistrict && rawDistrict !== town) ? rawDistrict : '',
-      road: roadPart,
-      house_number: '',
+      road: parsedRoad,
+      house_number: parsedHouse,
       postcode: String(attrs.Postal || '').trim(),
       country_code: rawCountryOrig ? rawCountryOrig.toLowerCase() : ''
     };
-    const formattedAddr = formatTwAddress(address, rawPlaceAddr || toTraditionalZhTw(translateEnTwFullAddress(c.address || '', true)));
+    const formattedAddr = formatTwAddress(address, rawPlaceAddr || stripTrailingTwPostcode(toTraditionalZhTw(translateEnTwFullAddress(c.address || '', true))));
     return {
       source: 'arcgis',
       name: placeName,
@@ -5849,6 +5965,372 @@
     }
     return ['tourism', 'historic', 'leisure'].includes(cls);
   }
+  // v5.26 / v5.29：判斷候選／反查結果是否僅為純門牌或純路名（缺乏具體商家／地標名稱），並支援門牌號抽取與比對
+  function normalizeHouseNumberText(rawHouse) {
+    return normalizeTwHomographs(toTraditionalZhTw(String(rawHouse || '').replace(/^no\.?\s*/i, '').trim()))
+      .replace(/\s+/g, '')
+      .replace(/號之/g, '-')
+      .replace(/之/g, '-')
+      .replace(/號$/, '');
+  }
+  function extractQueryHouseNumber(rawQuery) {
+    const q = normalizeTwHomographs(toTraditionalZhTw(String(rawQuery || '').trim()));
+    const m = q.match(/(\d+(?:[-之]\d+)?)\s*號(?:\s*之\s*(\d+))?/);
+    if (!m) return '';
+    return normalizeHouseNumberText(m[2] ? `${m[1]}-${m[2]}` : m[1]);
+  }
+  function extractCandidateHouseNumber(cand) {
+    if (!cand) return '';
+    const it = cand.raw || {};
+    const addr = (it.address && typeof it.address === 'object') ? it.address : {};
+    if (addr.house_number) {
+      const h = normalizeHouseNumberText(addr.house_number);
+      if (h && /^\d+(?:-\d+)?$/.test(h)) return h;
+    }
+    const sources = [cand.parsedAddr, it.name, it.display_name];
+    for (let i = 0; i < sources.length; i++) {
+      const s = normalizeTwHomographs(toTraditionalZhTw(String(sources[i] || '').trim()));
+      if (!s) continue;
+      const m = s.match(/(\d+(?:[-之]\d+)?)\s*號(?:\s*之\s*(\d+))?/);
+      if (m) return normalizeHouseNumberText(m[2] ? `${m[1]}-${m[2]}` : m[1]);
+    }
+    return '';
+  }
+  function isSameHouseNumberMatch(candHouseKey, queryHouseKey) {
+    if (!candHouseKey || !queryHouseKey) return false;
+    if (candHouseKey === queryHouseKey) return true;
+    if (!queryHouseKey.includes('-')) {
+      return candHouseKey.split('-')[0] === queryHouseKey;
+    }
+    return false;
+  }
+  function isBareAddressOrHouseNumberName(rawName, rawItem, parsedAddr) {
+    const it = rawItem || {};
+    const addr = (it.address && typeof it.address === 'object') ? it.address : {};
+    const s = stripTrailingTwPostcode(toTraditionalZhTw(String(rawName || '').trim()));
+    if (!s) return true;
+    const normS = normalizeTwHomographs(s).replace(/\s+/g, '');
+    if (/^(?:no\.?)?\d+(?:[-之]\d+)?(?:號(?:之\d+)?)?(?:\d+[樓f])?$/i.test(normS)) return true;
+    const houseNorm = normalizeHouseNumberText(addr.house_number || '');
+    if (houseNorm && normalizeHouseNumberText(normS) === houseNorm) return true;
+    const cls = String(it.class || '').toLowerCase();
+    const typ = String(it.type || '').toLowerCase();
+    const isConcretePoiClass = ['tourism', 'amenity', 'shop', 'leisure', 'historic', 'office', 'craft', 'railway', 'aeroway'].includes(cls)
+      || isAccommodationOrLandmark(it);
+    if (isConcretePoiClass) return false;
+    const tokS = normalizeMatchTokenText(s);
+    const tokParsed = normalizeMatchTokenText(stripTrailingTwPostcode(parsedAddr || ''));
+    const tokRoad = normalizeMatchTokenText(addr.road || addr.pedestrian || addr.neighbourhood || '');
+    const tokRoadHouse = `${tokRoad}${normalizeMatchTokenText(houseNorm)}`;
+    const joinedAddrTok = normalizeMatchTokenText([
+      addr.city || addr.county,
+      addr.town || addr.district || addr.suburb,
+      addr.road || addr.pedestrian,
+      addr.house_number
+    ].filter(Boolean).join(''));
+    if (tokS) {
+      const bareTokS = tokS.replace(/號$/, '');
+      if (tokRoad && (tokS === tokRoad || (houseNorm && bareTokS === tokRoadHouse))) return true;
+      if (tokParsed && tokS === tokParsed) return true;
+      if ((joinedAddrTok.includes(tokS) || (tokParsed && tokParsed.includes(tokS)))
+        && /[路街道段巷弄號鄰里村鄉鎮市區縣]$/.test(normS)) {
+        return true;
+      }
+    }
+    if ((cls === 'highway' || (cls === 'place' && ['house', 'house_number', 'road', 'street'].includes(typ)))
+      && /[路街道段巷弄號]$/.test(normS)) {
+      return true;
+    }
+    return false;
+  }
+  function mapOverpassElementToRawItem(el) {
+    if (!el || typeof el !== 'object') return null;
+    const lat = Number(el.lat != null ? el.lat : (el.center && el.center.lat));
+    const lon = Number(el.lon != null ? el.lon : (el.center && el.center.lon));
+    if (!Number.isFinite(lat) || !Number.isFinite(lon)) return null;
+    const tags = (el.tags && typeof el.tags === 'object') ? el.tags : {};
+    const clsKey = ['tourism', 'amenity', 'shop', 'leisure', 'historic', 'office', 'craft', 'railway', 'aeroway', 'building', 'highway', 'boundary', 'landuse', 'natural', 'waterway', 'power', 'route']
+      .find(k => tags[k] && tags[k] !== 'no') || '';
+    const clsVal = clsKey ? String(tags[clsKey] || '') : '';
+    const rawName = String(tags['name:zh-TW'] || tags['name:zh-Hant'] || tags['name:zh'] || tags.name || tags.official_name || tags.brand || '').trim();
+    if (!rawName) return null;
+    const addr = {
+      city: tags['addr:city'] || '',
+      town: tags['addr:district'] || tags['addr:suburb'] || '',
+      road: tags['addr:street'] || '',
+      house_number: tags['addr:housenumber'] || '',
+      postcode: tags['addr:postcode'] || '',
+      country_code: 'tw'
+    };
+    return normalizeGeoItemToTraditional({
+      source: 'overpass',
+      name: rawName,
+      lat: String(lat),
+      lon: String(lon),
+      countryCode: 'tw',
+      class: clsKey,
+      type: clsVal,
+      extratags: tags,
+      address: addr,
+      namedetails: {
+        name: tags.name || rawName,
+        'name:zh-TW': tags['name:zh-TW'] || '',
+        'name:zh-Hant': tags['name:zh-Hant'] || '',
+        'name:zh': tags['name:zh'] || '',
+        official_name: tags.official_name || '',
+        short_name: tags.short_name || '',
+        brand: tags.brand || ''
+      },
+      display_name: [rawName, formatTwAddress(addr, '')].filter(Boolean).join(' · ')
+    });
+  }
+  function scoreNearbyPoiCandidate(rawItem, refLat, refLng, targetAddrObj, radiusMeters) {
+    if (!rawItem) return null;
+    const cLat = parseFloat(rawItem.lat);
+    const cLon = parseFloat(rawItem.lon);
+    if (!Number.isFinite(cLat) || !Number.isFinite(cLon)) return null;
+    const dist = calcDistanceMeters(refLat, refLng, cLat, cLon);
+    const maxRadius = (Number.isFinite(radiusMeters) && radiusMeters > 0) ? radiusMeters : 50;
+    const targetHouse = normalizeHouseNumberText(targetAddrObj && targetAddrObj.house_number);
+    const candHouse = normalizeHouseNumberText(rawItem.address && rawItem.address.house_number);
+    const sameHouseNo = !!(targetHouse && candHouse && isSameHouseNumberMatch(candHouse, targetHouse));
+    const houseRadius = maxRadius <= 35 ? Math.max(maxRadius, 40) : 75;
+    if (dist > (sameHouseNo ? houseRadius : maxRadius)) return null;
+    if (isAuxFacilityCandidate(rawItem)) return null;
+    const cls = String(rawItem.class || '').toLowerCase();
+    const typ = String(rawItem.type || '').toLowerCase();
+    if (['highway', 'boundary', 'waterway', 'landuse', 'route', 'power', 'natural'].includes(cls)) return null;
+    if (cls === 'railway' && !/(?:station|halt|tram_stop|subway_entrance)/.test(typ)) return null;
+    const parsedAddr = formatTwAddress(rawItem.address, rawItem.display_name);
+    const candName = pickPreferredTraditionalName(rawItem, '');
+    if (!candName || isBareAddressOrHouseNumberName(candName, rawItem, parsedAddr)) return null;
+    const isConcretePoi = ['tourism', 'amenity', 'shop', 'leisure', 'historic', 'office', 'craft', 'railway', 'aeroway'].includes(cls);
+    const isAccom = isAccommodationOrLandmark(rawItem);
+    const isNamedBuilding = cls === 'building' || !!(rawItem.extratags && rawItem.extratags.building);
+    if (!isAccom && !isConcretePoi && !isNamedBuilding) return null;
+    let sc = 0;
+    if (sameHouseNo) sc += 100;
+    if (isAccom) sc += 65;
+    else if (isConcretePoi) sc += 40;
+    else if (isNamedBuilding) sc += 18;
+    if (/[\u4e00-\u9fff]/.test(candName)) sc += 20;
+    sc -= dist * 0.8;
+    return { name: candName, raw: rawItem, dist, parsedAddr, score: sc };
+  }
+  // v5.27：半徑 50 公尺內周邊 POI 自動反查（結合 Photon reverse 與 Overpass 主／鏡像雙端點自動備援）
+  const OVERPASS_INTERPRETER_ENDPOINTS = [
+    'https://overpass-api.de/api/interpreter',
+    'https://overpass.kumi.systems/api/interpreter'
+  ];
+  async function lookupNearbyPoiWithin50m(latNum, lngNum, targetAddrObj, parentSignal, opts) {
+    if (!Number.isFinite(latNum) || !Number.isFinite(lngNum)) return null;
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) return null;
+    if (parentSignal && parentSignal.aborted) return null;
+    const radiusMeters = (opts && Number.isFinite(opts.radiusMeters) && opts.radiusMeters > 0) ? Math.round(opts.radiusMeters) : 50;
+    const cacheKey = `${latNum.toFixed(5)},${lngNum.toFixed(5)}|r${radiusMeters}`;
+    if (nearbyPoiCache.has(cacheKey)) {
+      const hit = nearbyPoiCache.get(cacheKey);
+      nearbyPoiCache.delete(cacheKey);
+      nearbyPoiCache.set(cacheKey, hit);
+      return hit;
+    }
+    const localCtrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const onAbort = () => { if (localCtrl) localCtrl.abort(); };
+    if (parentSignal && localCtrl) parentSignal.addEventListener('abort', onAbort, { once: true });
+    const timer = localCtrl ? setTimeout(() => localCtrl.abort(), 3800) : null;
+    const sig = localCtrl ? localCtrl.signal : parentSignal;
+    const latStr = latNum.toFixed(6);
+    const lngStr = lngNum.toFixed(6);
+    const photonUrl = `https://photon.komoot.io/reverse?lat=${latStr}&lon=${lngStr}&limit=10`;
+    const overpassQl = `[out:json][timeout:3];(node(around:${radiusMeters},${latStr},${lngStr})["name"];way(around:${radiusMeters},${latStr},${lngStr})["name"];relation(around:${radiusMeters},${latStr},${lngStr})["name"];);out center tags 18;`;
+    const encodedQl = encodeURIComponent(overpassQl);
+    const fetchPhotonNearby = async () => {
+      try {
+        const res = await fetch(photonUrl, sig ? { signal: sig } : undefined);
+        if (!res.ok) return [];
+        const data = await res.json();
+        const feats = (data && Array.isArray(data.features)) ? data.features : [];
+        return feats.map(mapPhotonFeatureToRawItem).filter(Boolean);
+      } catch (e) { return []; }
+    };
+    // v5.28：單一 Overpass 端點分時競速逾時（1700ms），避免主端點靜默卡死耗盡總預算而無法切換鏡像
+    const fetchOverpassNearby = async () => {
+      for (let i = 0; i < OVERPASS_INTERPRETER_ENDPOINTS.length; i++) {
+        if (sig && sig.aborted) return [];
+        const endpoint = OVERPASS_INTERPRETER_ENDPOINTS[i];
+        const epTimeoutMs = i < OVERPASS_INTERPRETER_ENDPOINTS.length - 1 ? 1700 : 2100;
+        const epCtrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+        const onOuterAbort = () => { if (epCtrl) epCtrl.abort(); };
+        if (sig && epCtrl) sig.addEventListener('abort', onOuterAbort, { once: true });
+        const epTimer = epCtrl ? setTimeout(() => epCtrl.abort(), epTimeoutMs) : null;
+        try {
+          const epSig = epCtrl ? epCtrl.signal : sig;
+          const res = await fetch(`${endpoint}?data=${encodedQl}`, epSig ? { signal: epSig } : undefined);
+          if (!res.ok) continue;
+          const data = await res.json();
+          const elems = (data && Array.isArray(data.elements)) ? data.elements : [];
+          return elems.map(mapOverpassElementToRawItem).filter(Boolean);
+        } catch (e) {
+          if (sig && sig.aborted) return [];
+        } finally {
+          if (epTimer) clearTimeout(epTimer);
+          if (sig && epCtrl) { try { sig.removeEventListener('abort', onOuterAbort); } catch (e) {} }
+        }
+      }
+      return [];
+    };
+    try {
+      const [photonItems, overpassItems] = await Promise.all([fetchPhotonNearby(), fetchOverpassNearby()]);
+      if (timer) clearTimeout(timer);
+      if (parentSignal && localCtrl) { try { parentSignal.removeEventListener('abort', onAbort); } catch (e) {} }
+      if (parentSignal && parentSignal.aborted) return null;
+      const scored = [...overpassItems, ...photonItems]
+        .map(it => scoreNearbyPoiCandidate(it, latNum, lngNum, targetAddrObj, radiusMeters))
+        .filter(Boolean)
+        .sort((a, b) => b.score - a.score);
+      const best = scored.length ? { name: scored[0].name, raw: scored[0].raw, dist: scored[0].dist, parsedAddr: scored[0].parsedAddr, radiusMeters } : null;
+      setBoundedCache(nearbyPoiCache, cacheKey, best, 160);
+      return best;
+    } catch (e) {
+      if (timer) clearTimeout(timer);
+      if (parentSignal && localCtrl) { try { parentSignal.removeEventListener('abort', onAbort); } catch (e) {} }
+      return null;
+    }
+  }
+  async function enrichBareAddressCandidatesWithNearbyPoi(rankedItems, signal, opts) {
+    if (!Array.isArray(rankedItems) || !rankedItems.length) return;
+    const targets = rankedItems.slice(0, 3).filter(m => {
+      const it = m && m.raw;
+      return it && isBareAddressOrHouseNumberName(it.name, it, m.parsedAddr);
+    });
+    if (!targets.length) return;
+    await Promise.all(targets.map(async m => {
+      const latNum = parseFloat(m.lat);
+      const lngNum = parseFloat(m.lng);
+      if (!Number.isFinite(latNum) || !Number.isFinite(lngNum)) return;
+      const nearby = await lookupNearbyPoiWithin50m(latNum, lngNum, m.raw && m.raw.address, signal, opts);
+      if (nearby && nearby.name) m.nearbyPoi = nearby;
+    }));
+  }
+  // v5.27：共用同義詞補查與 POI 標題格式化管線（供主搜尋、住家／公司設定與編輯重查共用）
+  async function runSynonymFallbackIfNeeded(opts) {
+    const rawQuery = (opts && opts.rawQuery) || '';
+    const hints = (opts && opts.hints) || null;
+    const activeCity = (opts && opts.activeCity) || '';
+    const targetFilterCity = (opts && opts.targetFilterCity) || '';
+    const refCoords = (opts && opts.refCoords) || null;
+    const scoreRefCoords = (opts && opts.scoreRefCoords !== undefined) ? opts.scoreRefCoords : state.currentRefCoords;
+    const triedSet = (opts && opts.triedSet instanceof Set) ? opts.triedSet : new Set();
+    const extraScopedVariants = (opts && Array.isArray(opts.extraScopedVariants)) ? opts.extraScopedVariants : [];
+    const signal = opts ? opts.signal : undefined;
+    const onVariant = opts && typeof opts.onVariant === 'function' ? opts.onVariant : null;
+    let rawItems = (opts && Array.isArray(opts.rawItems)) ? opts.rawItems.slice() : [];
+    let rankedRes = (opts && opts.rankedRes) || filterAndRankPlaceCandidates(rawItems, targetFilterCity, scoreRefCoords, rawQuery, hints);
+    if ((signal && signal.aborted) || (rankedRes.items.length >= 2 && !rankedRes.isLowConfidence)) {
+      return { rawItems, rankedRes, aborted: !!(signal && signal.aborted) };
+    }
+    const extraVariants = [];
+    const pushExtra = v => {
+      const s = String(v || '').replace(/\s+/g, ' ').trim();
+      if (s && !triedSet.has(s) && !extraVariants.includes(s)) extraVariants.push(s);
+    };
+    extraScopedVariants.forEach(pushExtra);
+    buildSynonymFallbackVariants(rawQuery, hints).forEach(v => {
+      if (activeCity && !(hints && hints.hasLocationHint) && !v.includes(activeCity)) pushExtra(`${activeCity} ${v}`);
+      pushExtra(v);
+    });
+    if (!extraVariants.length) {
+      return { rawItems, rankedRes, aborted: false };
+    }
+    const retryRes = await runMultiVariantGeoSearch({
+      variants: extraVariants,
+      maxVariants: 6,
+      targetCity: targetFilterCity,
+      refCoords,
+      rawQuery,
+      hints,
+      signal,
+      onVariant,
+      shouldStop: probe => {
+        const hasValidCityMatch = !targetFilterCity || probe.strictMatched;
+        return !probe.topIsAuxFacility && !probe.isLowConfidence && probe.items.length >= 2 && probe.topScore >= 185 && hasValidCityMatch;
+      }
+    });
+    if (retryRes.aborted || (signal && signal.aborted)) {
+      return { rawItems, rankedRes, aborted: true };
+    }
+    if (retryRes.rawItems.length > 0) {
+      rawItems = rawItems.concat(retryRes.rawItems);
+      rankedRes = filterAndRankPlaceCandidates(rawItems, targetFilterCity, scoreRefCoords, rawQuery, hints);
+    }
+    return { rawItems, rankedRes, aborted: false };
+  }
+  // v5.29：未查獲商家／建物 POI 時，將純地址精簡格式化為「路名＋門牌（鄉鎮區）」，避免與完整副標題重複
+  function formatBareAddressShortTitle(rawItem, parsedAddr) {
+    const cleanFull = stripTrailingTwPostcode(toTraditionalZhTw(String(parsedAddr || '').trim()));
+    const addr = (rawItem && rawItem.address && typeof rawItem.address === 'object') ? rawItem.address : {};
+    const info = extractDistrictAndRoadLabel(rawItem, cleanFull);
+    const cityNorm = normalizeTwHomographs(toTraditionalZhTw(addr.city || addr.county || '')).trim();
+    const district = info.district || '';
+    const roadBase = info.road || '';
+    const rawHouse = toTraditionalZhTw(String(addr.house_number || '').replace(/^No\.?\s*/i, '').trim());
+    let houseStr = rawHouse ? (/[號之樓室F層]$/i.test(rawHouse) ? rawHouse : rawHouse + '號') : '';
+    let roadAndHouse = '';
+    if (roadBase) {
+      if (!houseStr && cleanFull) {
+        const idxRoad = normalizeTwHomographs(cleanFull).indexOf(roadBase);
+        if (idxRoad !== -1) {
+          const tail = cleanFull.slice(idxRoad + roadBase.length).trim();
+          const mH = tail.match(/^(\d+(?:[-之]\d+)?\s*號(?:\s*之\s*\d+)?)/);
+          if (mH) houseStr = mH[1].replace(/\s+/g, '');
+        }
+      }
+      roadAndHouse = `${roadBase}${houseStr}`.trim();
+    }
+    if (!roadAndHouse && cleanFull) {
+      let rest = cleanFull
+        .replace(/^(?:台灣|臺灣)/, '')
+        .trim();
+      if (cityNorm) {
+        rest = rest.replace(new RegExp('^' + cityNorm.replace(/[台臺]/g, '[台臺]') + '\\s*'), '');
+      } else {
+        rest = rest.replace(/^[\u4e00-\u9fff]{2,3}[縣市]\s*/, '');
+      }
+      if (district) {
+        rest = rest.replace(new RegExp('^' + district.replace(/[台臺]/g, '[台臺]') + '\\s*'), '');
+      }
+      roadAndHouse = rest.trim();
+    }
+    const parenLabel = district || cityNorm;
+    if (roadAndHouse && parenLabel && roadAndHouse !== parenLabel) {
+      return `${roadAndHouse}（${parenLabel}）`;
+    }
+    return roadAndHouse || cleanFull;
+  }
+  function applyNearbyPoiToCandidateFields(m, fallbackNameText) {
+    const it = (m && m.raw) || {};
+    const poiHit = m && m.nearbyPoi && m.nearbyPoi.name ? m.nearbyPoi : null;
+    const displayAddr = stripTrailingTwPostcode(toTraditionalZhTw((m && m.parsedAddr) || ''));
+    const rawFallback = stripTrailingTwPostcode(toTraditionalZhTw(fallbackNameText || ''));
+    const rawChosenName = stripTrailingTwPostcode(pickPreferredTraditionalName(it, rawFallback));
+    const hasConcretePoi = !!(poiHit || (rawChosenName && !isBareAddressOrHouseNumberName(rawChosenName, it, displayAddr)));
+    if (hasConcretePoi) {
+      const baseName = stripTrailingTwPostcode(poiHit ? poiHit.name : rawChosenName);
+      const mergedAddrItem = poiHit && poiHit.raw && poiHit.raw.address
+        ? { ...it, address: { ...poiHit.raw.address, ...(it.address || {}) } }
+        : it;
+      const displayTitle = formatCandidateDisplayName(baseName, mergedAddrItem, displayAddr);
+      return { baseName, displayTitle, displayAddr, poiHit, isPureAddressNoPoi: false };
+    }
+    const shortTitle = formatBareAddressShortTitle(it, displayAddr) || rawChosenName || displayAddr;
+    return {
+      baseName: shortTitle,
+      displayTitle: shortTitle,
+      displayAddr,
+      poiHit: null,
+      isPureAddressNoPoi: true
+    };
+  }
   const GENERIC_POI_SUFFIXES_RE = /(?:ev充電站|電動車充電站|充電站|充電樁|超充站|快充站|停車場|停車塔|機車停車|地中海宴會廳|宴會廳|本館|會館|大酒店|酒店|大飯店|飯店|大旅社|旅社|旅館|溫泉渡假村|溫泉度假村|渡假村|度假村|溫泉會館|溫泉飯店|溫泉酒店|溫泉民宿|文旅|行旅|行館|別館|莊園|民宿|商旅|汽車旅館|咖啡廳|咖啡館|餐廳|餐館|小吃店|夜市|老街|美術館|博物館|紀念館|植物園|動物園|遊樂園|樂園|國家公園|主題樂園|公園|高鐵站|火車站|捷運站|轉運站|車站|百貨公司|百貨|購物中心|旗艦店|專賣店|門市|分店|中心|大樓|廣場|醫院|診所|學校|國小|國中|高中|大學|加油站|超商|便利商店|超市|提款機|\batm\b)$/i;
   function stripGenericPoiSuffixes(rawNormText, minRemainLen, blockedRemainSet) {
     let s = String(rawNormText || '');
@@ -5971,12 +6453,14 @@
   }
   // - 抑制「酒店／飯店／民宿／餐廳／門市」等通用尾綴主導分數
   // - 強化「地區／行政區」＋「核心專有名詞／品牌字詞」重合率權重
+  // v5.26：強化地名＋地標雙重命中權重（如「礁溪老爺酒店」壓倒台北／台中分店）、實體 POI 優先於純道路／純門牌，並以 150 公尺內同主名稱智慧去重
   function scorePlaceMatch(rawQuery, cand, hints, targetCity) {
     const prof = extractQueryCoreProfile(rawQuery, hints);
     const { cleanQ, qNorm, qBase, qDistinct, localityTokens, hints: h } = prof;
-    if (!qNorm) return { score: 0, textScore: 0, overlapRatio: 0, coreOverlapRatio: 0, isAuxFacility: false };
+    if (!qNorm) return { score: 0, textScore: 0, overlapRatio: 0, coreOverlapRatio: 0, isAuxFacility: false, isPhysicalPoi: false };
     const it = cand.raw || {};
     const nd = (it.namedetails && typeof it.namedetails === 'object') ? it.namedetails : {};
+    const et = (it.extratags && typeof it.extratags === 'object') ? it.extratags : {};
     const namePoolRaw = [
       it.name,
       nd.name,
@@ -5986,7 +6470,11 @@
       nd.alt_name,
       nd.short_name,
       nd.official_name,
-      nd.brand
+      nd.brand,
+      et['name:zh-TW'],
+      et['name:zh-Hant'],
+      et['name:zh'],
+      et.official_name
     ].filter(Boolean);
     const namePoolNorm = namePoolRaw.map(normalizeMatchTokenText).filter(Boolean);
     const haystack = normalizeMatchTokenText([
@@ -5996,7 +6484,10 @@
     ].filter(Boolean).join(' '));
     const looksLikeStreet = /[路街道段巷弄號]/.test(cleanQ);
     const queryWantsAux = /(?:充電|超充|快充|停車|車位|提款|\batm\b|加油|廁所|公廁)/i.test(cleanQ);
-    const queryWantsLodging = /(?:酒店|大酒店|飯店|大飯店|旅店|民宿|渡假村|度假村|行旅|商旅|會館|villa|hotel)/i.test(cleanQ);
+    const queryWantsLodging = /(?:酒店|大酒店|飯店|大飯店|旅店|旅館|民宿|渡假村|度假村|行旅|商旅|會館|villa|hotel)/i.test(cleanQ);
+    const qStationAlt = /火車站$/.test(qNorm)
+      ? qNorm.replace(/火車站$/, '車站')
+      : (/(?:^|[^火高捷轉運])車站$/.test(qNorm) ? qNorm.replace(/車站$/, '火車站') : '');
     // 非道路地址查詢時，改以「去通用尾綴後（qBase／qDistinct）」為主進行比對，防止尾綴（如酒店 vs 飯店）誤導
     const matchTarget = looksLikeStreet ? qNorm : qBase;
     const matchBigrams = extractBigramList(matchTarget);
@@ -6027,23 +6518,30 @@
     }
     let bestNameScore = 0;
     let bestNameNorm = namePoolNorm[0] || '';
+    let stationSynMatched = false;
     namePoolNorm.forEach((cName, idxRaw) => {
       const cRawLower = normalizeTwHomographs(namePoolRaw[idxRaw] || '').replace(/[A-Z]/g, ch => ch.toLowerCase());
       const cCore = stripGenericPoiSuffixes(cName, 2);
       const cBrand = extractCoreBrandKey(cName);
       const thisNameAliasHit = qAliasInfo.groups.some(({ def }) => def.terms.some(t => matchesBrandAliasTerm(cRawLower, cName, t, def.guardRe)));
+      const thisStationSynHit = !!(qStationAlt && (cName === qStationAlt || cName.includes(qStationAlt)));
+      if (thisStationSynHit) stationSynMatched = true;
       let s = 0;
       if (cName === qNorm) {
         s = 225;
+      } else if (qStationAlt && cName === qStationAlt) {
+        s = 215;
       } else if (qDistinct.length >= 2 && (cCore === qBase || cBrand === qDistinct)) {
         s = 200;
       } else if (thisNameAliasHit) {
         s = 196;
       } else if (cName.includes(qNorm)) {
         s = cName.startsWith(qNorm) ? 190 : 170;
+      } else if (thisStationSynHit) {
+        s = 180;
       } else if (matchTarget.length >= 2 && cName.includes(matchTarget)) {
         s = 155;
-      } else if (qDistinct.length >= 2 && (cBrand.includes(qDistinct) || qDistinct.includes(cBrand) && cBrand.length >= 2)) {
+      } else if (qDistinct.length >= 2 && (cBrand.includes(qDistinct) || (qDistinct.includes(cBrand) && cBrand.length >= 2))) {
         s = 148;
       } else if (cName.length >= 3 && qNorm.includes(cName)) {
         s = 125;
@@ -6085,13 +6583,14 @@
       hayScore += (hitHayCh / matchChars.length) * (looksLikeStreet ? 60 : 25);
     }
     if (haystack.includes(qNorm)) hayScore += 80;
+    else if (qStationAlt && haystack.includes(qStationAlt)) hayScore += 75;
     else if (aliasHayHit) hayScore += 140;
     else if (matchTarget.length >= 3 && haystack.includes(matchTarget)) hayScore += 55;
     let textScore = Math.max(bestNameScore, hayScore * (looksLikeStreet ? 1.05 : 0.78));
     // 核心專有名詞／品牌字元重合度檢查（強制檢核 POI 名稱本體，防止「礁溪」＋「酒店」誤中同地區其他飯店）
     let coreOverlapRatio = 1;
     if (!looksLikeStreet && qDistinct.length >= 2) {
-      if (aliasNameHit && remainingDistinctWithoutAlias.length < 2) {
+      if ((aliasNameHit && remainingDistinctWithoutAlias.length < 2) || stationSynMatched) {
         coreOverlapRatio = 1;
         textScore += 42;
       } else {
@@ -6127,6 +6626,18 @@
       if (haystack.includes(tok) || aliasHayHit) textScore += 24;
       else if (looksLikeStreet) textScore -= 25;
     });
+    // v5.29：若查詢明確包含門牌號碼，強化精準門牌加權並壓低無門牌純道路分數
+    const queryHouseKey = looksLikeStreet ? extractQueryHouseNumber(cleanQ) : '';
+    if (queryHouseKey) {
+      const candHouseKey = extractCandidateHouseNumber(cand);
+      if (candHouseKey && isSameHouseNumberMatch(candHouseKey, queryHouseKey)) {
+        textScore += (candHouseKey === queryHouseKey ? 60 : 30);
+      } else if (candHouseKey) {
+        textScore -= 45;
+      } else {
+        textScore -= 30;
+      }
+    }
     let overlapChars = 0;
     fullChars.forEach(ch => { if (haystack.includes(ch)) overlapChars++; });
     const overlapRatio = fullChars.length
@@ -6148,46 +6659,89 @@
     if (locHitCount > 0) {
       total += Math.min(60, 40 + (locHitCount - 1) * 15);
     }
-    // 設施類型與門牌真實度評估：避免附屬充電站／停車場搶贏主建築（hotel / resort / 完整門牌）
+    // v5.26：地名＋地標核心雙重命中複合加權（搜尋「礁溪老爺酒店」時，同時命中「礁溪」與「老爺酒店」必排最前）
+    const hasLocalityContext = !!(targetCity || localityTokens.length > 0 || (h.impliedCityOptions && h.impliedCityOptions.length > 0));
+    const hitsLocality = !!(locHitCount > 0
+      || (targetCity && cand.itemCity === targetCity)
+      || (cand.itemCity && h.impliedCityOptions && h.impliedCityOptions.includes(cand.itemCity)));
+    const hitsPoiCore = !looksLikeStreet && !!(aliasNameHit || stationSynMatched || coreOverlapRatio >= 0.8 || (qDistinct.length >= 2 && bestNameNorm.includes(qDistinct)));
+    if (hasLocalityContext && !looksLikeStreet) {
+      if (hitsLocality && hitsPoiCore) {
+        total += 135 + (locHitCount > 0 ? 45 : 0);
+      } else if (hitsPoiCore && !hitsLocality) {
+        // 同名跨縣市連鎖分店（如台北／台中老爺酒店）未命中目標地名，強制壓低避免干擾
+        total -= (cand.itemCity ? 115 : 65);
+      }
+    }
+    // 設施類型與門牌真實度評估：優先將旅館、景點等實體 POI 排在純道路或純門牌之前
     const cls = String(it.class || '').toLowerCase();
     const candIsAux = !queryWantsAux && isAuxFacilityCandidate(it);
     const candIsAccom = isAccommodationOrLandmark(it);
+    const candIsBareAddr = isBareAddressOrHouseNumberName(it.name, it, cand.parsedAddr);
+    const candIsRoadOrBoundary = ['highway', 'boundary', 'landuse', 'waterway'].includes(cls);
+    const candIsPhysicalPoi = !candIsAux && !candIsBareAddr && !candIsRoadOrBoundary
+      && (candIsAccom || ['tourism', 'amenity', 'shop', 'leisure', 'historic', 'building', 'office', 'aeroway', 'railway', 'craft'].includes(cls) || !!String(it.name || '').trim());
     const hasHouseNo = /\d+(?:[-之]\d+)?\s*號/.test(cand.parsedAddr || '');
     if (!looksLikeStreet) {
       if (candIsAux) {
-        total -= 75;
+        total -= 80;
       } else if (candIsAccom) {
-        total += queryWantsLodging ? 45 : 24;
-      } else if (['tourism', 'amenity', 'shop', 'leisure', 'building', 'office', 'aeroway', 'railway', 'historic', 'craft'].includes(cls)) {
-        total += 16;
-      } else if ((cls === 'highway' || cls === 'boundary') && !bestNameNorm.includes(qDistinct || qBase)) {
-        total -= 30;
+        total += queryWantsLodging ? 90 : 65;
+      } else if (candIsPhysicalPoi) {
+        total += 42;
+      } else if (candIsRoadOrBoundary || candIsBareAddr) {
+        total -= 75;
       }
-      if (hasHouseNo) {
-        total += 24;
+      if (hasHouseNo && !candIsBareAddr && !candIsRoadOrBoundary) {
+        total += 18;
       }
     }
     if (cand.distMeters != null && Number.isFinite(cand.distMeters)) {
       const distKm = cand.distMeters / 1000;
       total += Math.max(0, 16 - distKm * 0.35);
     }
-    return { score: total, textScore, overlapRatio, coreOverlapRatio, isAuxFacility: candIsAux };
+    return { score: total, textScore, overlapRatio, coreOverlapRatio, isAuxFacility: candIsAux, isPhysicalPoi: candIsPhysicalPoi };
   }
-  // - 僅當「名稱核心字詞相同」且「兩點直線距離 < 300 公尺」才視為同一園區設施／不同門牌予以合併，優先保留主建物（hotel/resort 等非附屬設施）
-  // - 距離 >= 300 公尺即使名稱與縣市／行政區完全相同，也視為不同連鎖分店完整保留！
+  function extractMainLandmarkNameForDedup(rawName) {
+    const cleaned = normalizeTwHomographs(toTraditionalZhTw(String(rawName || '')))
+      .replace(/[（(][^）)]*[）)]$/g, '')
+      .trim()
+      .toLowerCase()
+      .replace(/\s+/g, '');
+    return cleaned;
+  }
+  function getCandidateCompletenessScore(cand) {
+    const it = (cand && cand.raw) || {};
+    const addr = (it.address && typeof it.address === 'object') ? it.address : {};
+    const parsedAddr = String((cand && cand.parsedAddr) || '');
+    const rawName = String(it.name || '').trim();
+    let pts = 0;
+    if (/[\u4e00-\u9fff]/.test(rawName)) pts += 3;
+    if (rawName && !isBareAddressOrHouseNumberName(rawName, it, parsedAddr)) pts += 3;
+    if (/\d+(?:[-之]\d+)?\s*號/.test(parsedAddr) || addr.house_number) pts += 3;
+    if (addr.city || addr.county || (cand && cand.itemCity)) pts += 2;
+    if (addr.town || addr.district || addr.city_district || addr.suburb) pts += 2;
+    if (addr.road || addr.pedestrian) pts += 2;
+    if (isAccommodationOrLandmark(it)) pts += 3;
+    if (addr.postcode || it.poiSubType || (it.extratags && Object.keys(it.extratags).length > 0)) pts += 1;
+    if (parsedAddr) pts += Math.min(2, parsedAddr.length / 10);
+    return pts;
+  }
+  // v5.26：若多筆結果「地標主名稱相同」且直線距離 < 150 公尺（如五峰路 85-1 號與五峰路 69 號），自動合併並保留資訊較完整或距離較近者
+  // 距離 >= 150 公尺者視為獨立點位／不同連鎖分店予以保留
   function deduplicatePlaceCandidates(items, spatialLimitMeters) {
-    const spatialLimit = Number.isFinite(spatialLimitMeters) ? spatialLimitMeters : 300;
+    const spatialLimit = Number.isFinite(spatialLimitMeters) ? spatialLimitMeters : 150;
     const norm = s => normalizeTwHomographs(s).trim().toLowerCase().replace(/\s+/g, '');
     const kept = [];
     items.forEach(cand => {
-      const cName = norm(cand.raw && cand.raw.name);
+      const cName = extractMainLandmarkNameForDedup(cand.raw && cand.raw.name);
       const cCore = extractCoreBrandKey(cand.raw && cand.raw.name);
       const cAddr = norm(cand.parsedAddr);
       const cLat = parseFloat(cand.lat);
       const cLng = parseFloat(cand.lng);
       const cHasCoord = Number.isFinite(cLat) && Number.isFinite(cLng);
       const dupIdx = kept.findIndex(k => {
-        const kName = norm(k.raw && k.raw.name);
+        const kName = extractMainLandmarkNameForDedup(k.raw && k.raw.name);
         const kCore = extractCoreBrandKey(k.raw && k.raw.name);
         const kAddr = norm(k.parsedAddr);
         const kLat = parseFloat(k.lat);
@@ -6197,13 +6751,16 @@
           return !!(cName && kName && cName === kName && cAddr && cAddr === kAddr);
         }
         const dist = calcDistanceMeters(cLat, cLng, kLat, kLng);
-        // 嚴格規則：超過或等於 300 公尺，一律視為不同連鎖分店／獨立點位，絕不合併
+        // 嚴格規則：超過或等於 150 公尺，一律視為不同連鎖分店／獨立點位，絕不合併
         if (dist >= spatialLimit) return false;
-        // 300 公尺內：檢查是否為同一核心名稱／品牌，或 35 公尺內高度重疊座標
+        // 150 公尺內：檢查是否為同一地標主名稱或同一核心品牌
+        const sameExactMainName = !!(cName && kName && cName === kName);
         const sameBrandCore = !!(cCore && kCore && cCore.length >= 2 && (cCore === kCore || cCore.includes(kCore) || kCore.includes(cCore)));
-        const sameExactName = !!(cName && kName && cName === kName);
-        if (sameBrandCore || sameExactName) return true;
-        if (dist <= 35 && (!cName || !kName || cAddr === kAddr)) return true;
+        if (sameExactMainName || sameBrandCore) return true;
+        const cIsBare = isBareAddressOrHouseNumberName(cand.raw && cand.raw.name, cand.raw, cand.parsedAddr);
+        const kIsBare = isBareAddressOrHouseNumberName(k.raw && k.raw.name, k.raw, k.parsedAddr);
+        // v5.29：僅當兩筆皆為純地址／無名稱點位時才依同地址合併，避免同門牌的不同實體店家被純地址候選吞併
+        if (dist <= 35 && ((!cName && !kName) || (cAddr === kAddr && cIsBare && kIsBare))) return true;
         return false;
       });
       if (dupIdx === -1) {
@@ -6216,28 +6773,21 @@
         if (!existAux && candAux) return;
         const candScore = Number.isFinite(cand.matchScore) ? cand.matchScore : -Infinity;
         const existScore = Number.isFinite(existing.matchScore) ? existing.matchScore : -Infinity;
-        const candHasHouse = /\d+(?:[-之]\d+)?\s*號/.test(cand.parsedAddr || '');
-        const existHasHouse = /\d+(?:[-之]\d+)?\s*號/.test(existing.parsedAddr || '');
         const candAccom = isAccommodationOrLandmark(cand.raw);
         const existAccom = isAccommodationOrLandmark(existing.raw);
-        const candHasName = !!(cand.raw && cand.raw.name);
-        const existHasName = !!(existing.raw && existing.raw.name);
-        const hasCjk = s => /[\u4e00-\u9fff]/.test(String(s || ''));
-        const candCjkName = hasCjk(cand.raw && cand.raw.name);
-        const existCjkName = hasCjk(existing.raw && existing.raw.name);
-        const kName = norm(existing.raw && existing.raw.name);
-        const fullerName = !!(cName && kName && cName.length > kName.length && cName.includes(kName));
         if (!existAccom && candAccom && candScore >= existScore - 25) {
           kept[dupIdx] = cand;
-        } else if (candScore > existScore + 18) {
+        } else if (candScore > existScore + 20) {
           kept[dupIdx] = cand;
-        } else if (Math.abs(candScore - existScore) <= 18) {
-          if ((!existCjkName && candCjkName)
-            || (existCjkName === candCjkName && ((!existHasHouse && candHasHouse)
-              || (!existAccom && candAccom)
-              || (!existHasName && candHasName)
-              || (candHasHouse === existHasHouse && fullerName)))) {
+        } else if (Math.abs(candScore - existScore) <= 20) {
+          const candComp = getCandidateCompletenessScore(cand);
+          const existComp = getCandidateCompletenessScore(existing);
+          if (candComp > existComp + 0.5) {
             kept[dupIdx] = cand;
+          } else if (Math.abs(candComp - existComp) <= 0.5) {
+            const cDist = (cand.distMeters != null && Number.isFinite(cand.distMeters)) ? cand.distMeters : Infinity;
+            const eDist = (existing.distMeters != null && Number.isFinite(existing.distMeters)) ? existing.distMeters : Infinity;
+            if (cDist < eDist) kept[dupIdx] = cand;
           }
         }
       }
@@ -6276,9 +6826,23 @@
     }
     return true;
   }
+  function inferTwCityFromItemText(rawItem, parsedAddr) {
+    const addr = (rawItem && rawItem.address) || {};
+    const direct = normalizeTwCityName((addr.city || addr.county) || parsedAddr || (rawItem && rawItem.display_name));
+    if (direct) return direct;
+    const hay = normalizeTwHomographs(toTraditionalZhTw([
+      addr.town, addr.district, addr.city_district, addr.suburb, parsedAddr, rawItem && rawItem.display_name
+    ].filter(Boolean).join(' ')));
+    for (let i = 0; i < TW_LOCALITY_KEYS_SORTED.length; i++) {
+      const loc = TW_LOCALITY_KEYS_SORTED[i];
+      if (loc && hay.includes(loc)) return TW_LOCALITY_TO_CITY[loc] || '';
+    }
+    return '';
+  }
   function filterAndRankPlaceCandidates(rawItems, targetCity, refCoords, rawQuery, hints) {
     const prof = rawQuery ? extractQueryCoreProfile(rawQuery, hints) : null;
     const looksLikeStreet = !!(prof && /[路街道段巷弄號]/.test(prof.cleanQ));
+    const queryHouseKey = rawQuery ? extractQueryHouseNumber(rawQuery) : '';
     const hasCoreTerms = !!(prof && !looksLikeStreet && prof.qDistinct.length >= 2);
     const mapped = rawItems.map(it => {
       const latNum = parseFloat(it.lat);
@@ -6286,7 +6850,7 @@
       if (!Number.isFinite(latNum) || !Number.isFinite(lngNum)) return null;
       if (!isTaiwanCandidate(it, latNum, lngNum)) return null;
       const parsedAddr = formatTwAddress(it.address, it.display_name);
-      const itemCity = normalizeTwCityName((it.address && (it.address.city || it.address.county)) || parsedAddr || it.display_name);
+      const itemCity = inferTwCityFromItemText(it, parsedAddr);
       const distMeters = (refCoords && Number.isFinite(latNum) && Number.isFinite(lngNum))
         ? calcDistanceMeters(refCoords.lat, refCoords.lng, latNum, lngNum)
         : null;
@@ -6305,12 +6869,14 @@
         cand.overlapRatio = scored.overlapRatio;
         cand.coreOverlapRatio = scored.coreOverlapRatio;
         cand.isAuxFacility = scored.isAuxFacility;
+        cand.isPhysicalPoi = scored.isPhysicalPoi;
       } else {
         cand.matchScore = 0;
         cand.textScore = 0;
         cand.overlapRatio = 1;
         cand.coreOverlapRatio = 1;
         cand.isAuxFacility = isAuxFacilityCandidate(it);
+        cand.isPhysicalPoi = !cand.isAuxFacility && !isBareAddressOrHouseNumberName(it.name, it, parsedAddr);
       }
       return cand;
     }).filter(Boolean);
@@ -6326,11 +6892,14 @@
         const diff = (b.matchScore || 0) - (a.matchScore || 0);
         if (Math.abs(diff) > 1.5) return diff;
       }
+      if (!looksLikeStreet && !!b.isPhysicalPoi !== !!a.isPhysicalPoi) {
+        return b.isPhysicalPoi ? 1 : -1;
+      }
       const dA = a.distMeters == null ? Infinity : a.distMeters;
       const dB = b.distMeters == null ? Infinity : b.distMeters;
       return dA - dB;
     });
-    const deduped = deduplicatePlaceCandidates(pool, 300);
+    const deduped = deduplicatePlaceCandidates(pool, 150);
     const topScore = deduped.length ? (deduped[0].matchScore || 0) : -Infinity;
     const topTextScore = deduped.length ? (deduped[0].textScore || 0) : 0;
     const topCoreOverlap = deduped.length ? (deduped[0].coreOverlapRatio ?? 1) : 0;
@@ -6361,6 +6930,32 @@
       }
       if (!relevant.length && deduped.length > 0) {
         relevant = deduped.slice(0, 5);
+      }
+    }
+    // v5.29：若查詢詞已含明確門牌（如 122號）且首筆已精準命中，自動過濾無門牌的純道路寬泛結果，僅保留同門牌或同點位店家
+    if (queryHouseKey && relevant.length > 1) {
+      const topCand = relevant[0];
+      const topHouseKey = extractCandidateHouseNumber(topCand);
+      if (isSameHouseNumberMatch(topHouseKey, queryHouseKey)) {
+        const topLat = parseFloat(topCand.lat);
+        const topLng = parseFloat(topCand.lng);
+        const houseFiltered = relevant.filter((c, idx) => {
+          if (idx === 0) return true;
+          const cHouseKey = extractCandidateHouseNumber(c);
+          if (cHouseKey) return isSameHouseNumberMatch(cHouseKey, queryHouseKey);
+          const rawIt = c.raw || {};
+          const cls = String(rawIt.class || '').toLowerCase();
+          if (isBareAddressOrHouseNumberName(rawIt.name, rawIt, c.parsedAddr) || ['highway', 'boundary', 'landuse', 'waterway'].includes(cls)) {
+            return false;
+          }
+          const cLat = parseFloat(c.lat);
+          const cLng = parseFloat(c.lng);
+          if (Number.isFinite(topLat) && Number.isFinite(topLng) && Number.isFinite(cLat) && Number.isFinite(cLng)) {
+            return calcDistanceMeters(topLat, topLng, cLat, cLng) <= 30;
+          }
+          return false;
+        });
+        if (houseFiltered.length > 0) relevant = houseFiltered;
       }
     }
     return {
@@ -6440,6 +7035,21 @@
       try { panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (e) {}
     }
   }
+  // v5.29：取得搜尋距離計算基準點（優先使用目前定位座標，未定位時自動使用家裡／公司預設基準點）
+  function getSearchDistanceRefCoords() {
+    if (state.currentRefCoords && hasValidCoords(state.currentRefCoords.lat, state.currentRefCoords.lng)) {
+      return { lat: state.currentRefCoords.lat, lng: state.currentRefCoords.lng, label: '目前位置' };
+    }
+    const h = state.homeOffice && state.homeOffice.home;
+    if (h && hasValidCoords(h.lat, h.lng)) {
+      return { lat: parseFloat(h.lat), lng: parseFloat(h.lng), label: h.label || '家裡' };
+    }
+    const o = state.homeOffice && state.homeOffice.office;
+    if (o && hasValidCoords(o.lat, o.lng)) {
+      return { lat: parseFloat(o.lat), lng: parseFloat(o.lng), label: o.label || '公司' };
+    }
+    return null;
+  }
   async function searchPlaceCandidates() {
     const rawQ = placeQueryInput.value.trim();
     placeSearchStatus.style.display = 'block';
@@ -6464,14 +7074,19 @@
       if (controller && controller.signal.aborted) return;
       const customTitle = noteInput.value.trim();
       const curSelTag = tagInput.value === '__CUSTOM__' ? '行程' : (tagInput.value || '行程');
-      const distMeters = state.currentRefCoords
-        ? calcDistanceMeters(state.currentRefCoords.lat, state.currentRefCoords.lng, coords.lat, coords.lng)
+      const distRef = getSearchDistanceRefCoords();
+      const distMeters = distRef
+        ? calcDistanceMeters(distRef.lat, distRef.lng, coords.lat, coords.lng)
         : null;
+      const defaultTitle = buildSmartDefaultName(geo, curSelTag);
       state.lastSearchCandidates = [{
-        name: customTitle || buildSmartDefaultName(geo, curSelTag),
-        address: geo.address,
-        matchedHint: '',
+        name: customTitle || defaultTitle,
+        displayName: customTitle || geo.poiDisplayName || defaultTitle,
+        address: stripTrailingTwPostcode(geo.address),
+        matchedHint: (!customTitle && geo.placeName) ? '已關聯 50m 內周邊地標' : '',
         distText: distMeters !== null ? formatDist(distMeters) : '',
+        distSourceLabel: distRef ? distRef.label : '',
+        isPureAddressNoPoi: !customTitle && !geo.placeName,
         lat,
         lng
       }];
@@ -6494,7 +7109,6 @@
     }
     const regionMode = placeRegionSelect ? placeRegionSelect.value : '__NEARBY__';
     const placeHints = extractQueryPlaceHints(rawQ);
-    const queryExplicitCity = placeHints.explicitCity;
     let activeCity = '';
     if (regionMode !== '__ALL_TW__' && regionMode !== '__NEARBY__') {
       activeCity = regionMode;
@@ -6512,7 +7126,11 @@
           : (activeCity ? `附近／${activeCity}優先` : '附近優先'))
         : regionMode);
     placeSearchStatus.textContent = `🔍 正在搜尋「${rawQ}」（${scopeLabel}）...`;
-    const timer = controller ? setTimeout(() => controller.abort(), 14000) : null;
+    const timer = controller ? setTimeout(() => controller.abort(), 16000) : null;
+    // v5.29：若尚未取得 GPS 座標，於背景並行補抓（不額外拖慢搜尋），以利結果顯示距離標籤
+    const bgCoordsPromise = (!state.currentRefCoords && typeof navigator !== 'undefined' && navigator.geolocation)
+      ? ensureCurrentCoordsAsync(1400).catch(() => null)
+      : null;
     try {
       const sig = controller ? controller.signal : undefined;
       const baseVariants = buildPoiQueryVariants(rawQ, placeHints);
@@ -6536,12 +7154,16 @@
       const refBucket = useRefCoords ? `${useRefCoords.lat.toFixed(2)},${useRefCoords.lng.toFixed(2)}` : 'noref';
       const cacheKey = `${regionMode}|${targetFilterCity || ''}|${refBucket}|${normalizeMatchTokenText(rawQ)}`;
       const cachedRaw = getPlaceSearchCache(cacheKey);
-      let rawItems = cachedRaw ? cachedRaw.slice() : [];
+      const fromCache = !!(cachedRaw && cachedRaw.length);
+      let rawItems = fromCache ? cachedRaw.slice() : [];
       let expandedToAllTw = false;
-      if (!rawItems.length) {
+      const triedSet = new Set();
+      if (!fromCache) {
+        const initialList = scopedVariants.slice(0, 6);
+        initialList.forEach(v => triedSet.add(v));
         const searchRes = await runMultiVariantGeoSearch({
-          variants: scopedVariants,
-          maxVariants: 6,
+          variants: initialList,
+          maxVariants: initialList.length,
           targetCity: targetFilterCity,
           refCoords: useRefCoords,
           rawQuery: rawQ,
@@ -6553,49 +7175,103 @@
           shouldStop: probe => {
             const hasValidCityMatch = !targetFilterCity || probe.strictMatched;
             const crossCityStrongHit = !!(targetFilterCity && placeHints.impliedCity && placeHints.impliedCity !== targetFilterCity && probe.topTextScore >= 165);
-            return !probe.topIsAuxFacility && !probe.isLowConfidence && ((probe.topScore >= 185 && hasValidCityMatch) || crossCityStrongHit);
+            const hasEnoughCandidates = (probe.items && probe.items.length >= 2) || initialList.length <= 1;
+            return !probe.topIsAuxFacility && !probe.isLowConfidence && hasEnoughCandidates && ((probe.topScore >= 185 && hasValidCityMatch) || crossCityStrongHit);
           }
         });
         if (searchRes.aborted || (sig && sig.aborted)) return;
         rawItems = searchRes.rawItems;
+      }
+      if (bgCoordsPromise && !state.currentRefCoords) {
+        await Promise.race([bgCoordsPromise, new Promise(r => setTimeout(r, 250))]);
+        if (sig && sig.aborted) return;
+      }
+      const distRefForRank = getSearchDistanceRefCoords();
+      let rankedRes = filterAndRankPlaceCandidates(
+        rawItems,
+        targetFilterCity,
+        distRefForRank,
+        rawQ,
+        placeHints
+      );
+      // v5.28：快取已完整含同義詞補查結果，命中快取時不再重覆發起網路重試
+      if (!fromCache) {
+        const synResult = await runSynonymFallbackIfNeeded({
+          rawQuery: rawQ,
+          hints: placeHints,
+          activeCity,
+          targetFilterCity,
+          refCoords: useRefCoords,
+          scoreRefCoords: distRefForRank,
+          rawItems,
+          rankedRes,
+          triedSet,
+          extraScopedVariants: scopedVariants.slice(6),
+          signal: sig,
+          onVariant: candQ => {
+            placeSearchStatus.textContent = `🔍 結果較少，自動以同義詞「${candQ}」擴大搜尋...`;
+          }
+        });
+        if (synResult.aborted || (sig && sig.aborted)) return;
+        rawItems = synResult.rawItems;
+        rankedRes = synResult.rankedRes;
         if (rawItems.length > 0 && !(sig && sig.aborted)) {
           setPlaceSearchCache(cacheKey, rawItems);
         }
       }
-      if (timer) clearTimeout(timer);
       if (sig && sig.aborted) return;
-      const { items: rankedItems, strictMatched, isLowConfidence } = filterAndRankPlaceCandidates(
-        rawItems,
-        targetFilterCity,
-        state.currentRefCoords,
-        rawQ,
-        placeHints
-      );
+      const { items: rankedItems, strictMatched, isLowConfidence } = rankedRes;
       if (targetFilterCity && !strictMatched) expandedToAllTw = true;
       const gAssistCity = targetFilterCity || placeHints.impliedCity || activeCity || '';
       if (!rankedItems.length) {
+        if (timer) clearTimeout(timer);
+        pruneSearchHistory(rawQ);
         placeSearchStatus.textContent = `找不到與「${rawQ}」相符的台灣地點（搜尋僅限台灣），可加上縣市／路名再試，或改用下方 Google 地圖輔助定位：`;
         renderPlaceSearchAssist(rawQ, 'empty', gAssistCity);
         return;
       }
-      recordSearchHistory(rawQ);
-      const cleanQ = rawQ.replace(/^\d{3,6}\s*/, '').trim();
+      // v5.27：僅保留有成功查到有效相符結果的關鍵字，若舊歷史詞重搜無效亦同步剔除
+      const hasValidSearchHit = !isLowConfidence || rankedItems.some(m => (m.overlapRatio || 0) >= 0.3 && (m.textScore || 0) >= 35);
+      if (hasValidSearchHit) recordSearchHistory(rawQ);
+      else pruneSearchHistory(rawQ);
+      // v5.29：若門牌／地址查詢結果無商家／建物名稱，自動以經緯度於半徑 30 公尺內反查周邊 POI 名稱
+      const needsNearbyPoiEnrich = rankedItems.slice(0, 3).some(m => m && m.raw && isBareAddressOrHouseNumberName(m.raw.name, m.raw, m.parsedAddr));
+      if (needsNearbyPoiEnrich) {
+        placeSearchStatus.textContent = '🔍 已定位門牌地址，正在反查 30 公尺內建物／商家名稱...';
+        await enrichBareAddressCandidatesWithNearbyPoi(rankedItems, sig, { radiusMeters: 30 });
+        if (sig && sig.aborted) return;
+      }
+      if (timer) clearTimeout(timer);
+      const finalDistRef = getSearchDistanceRefCoords();
+      const cleanQ = stripTrailingTwPostcode(rawQ);
+      const cleanQNorm = normalizeMatchTokenText(cleanQ);
       state.lastSearchCandidates = rankedItems.map(m => {
         const it = m.raw || {};
-        const baseName = pickPreferredTraditionalName(it, toTraditionalZhTw(cleanQ || m.parsedAddr || rawQ));
-        const displayAddr = toTraditionalZhTw(m.parsedAddr || rawQ);
-        const displayTitle = formatCandidateDisplayName(baseName, it, displayAddr);
-        const showAddrHint = !it.name && cleanQ && baseName !== cleanQ;
+        const mapped = applyNearbyPoiToCandidateFields(m, toTraditionalZhTw(cleanQ || m.parsedAddr || rawQ));
+        const baseName = mapped.baseName;
+        const displayAddr = mapped.displayAddr || stripTrailingTwPostcode(toTraditionalZhTw(rawQ));
+        const poiHit = mapped.poiHit;
+        const dispAddrNorm = normalizeMatchTokenText(displayAddr);
+        const queryAlreadyInAddr = !!(cleanQNorm && dispAddrNorm && (dispAddrNorm.includes(cleanQNorm) || cleanQNorm.includes(dispAddrNorm)));
+        const showAddrHint = !poiHit && !it.name && cleanQ && baseName !== cleanQ && !queryAlreadyInAddr;
         let auxNote = '';
         if (m.isAuxFacility) {
           auxNote = /(?:charging|充電)/i.test(`${it.poiSubType || ''} ${it.type || ''}`) ? '附屬設施：電動車充電站' : '附屬設施：停車場／服務點';
         }
+        const poiRadiusLabel = (poiHit && poiHit.radiusMeters) ? poiHit.radiusMeters : 30;
+        const poiNote = poiHit ? `${poiRadiusLabel}m 關聯地標${cleanQ && baseName !== cleanQ && !queryAlreadyInAddr ? ` · 原搜尋：${cleanQ}` : ''}` : '';
+        let distMetersVal = (m.distMeters != null && Number.isFinite(m.distMeters)) ? m.distMeters : null;
+        if (distMetersVal === null && finalDistRef && Number.isFinite(parseFloat(m.lat)) && Number.isFinite(parseFloat(m.lng))) {
+          distMetersVal = calcDistanceMeters(finalDistRef.lat, finalDistRef.lng, parseFloat(m.lat), parseFloat(m.lng));
+        }
         return {
           name: baseName,
-          displayName: displayTitle,
+          displayName: mapped.displayTitle,
           address: displayAddr,
-          matchedHint: auxNote || (showAddrHint ? `原搜尋：${cleanQ}` : ''),
-          distText: m.distMeters !== null ? formatDist(m.distMeters) : '',
+          matchedHint: auxNote || poiNote || (showAddrHint ? `原搜尋：${cleanQ}` : ''),
+          distText: distMetersVal !== null ? formatDist(distMetersVal) : '',
+          distSourceLabel: finalDistRef ? finalDistRef.label : '',
+          isPureAddressNoPoi: !!mapped.isPureAddressNoPoi,
           lat: m.lat,
           lng: m.lng
         };
@@ -6624,17 +7300,53 @@
       }
     }
   }
+  function isValidSearchHistoryTerm(queryText) {
+    const q = String(queryText || '').trim();
+    if (!q || q.length < 2 || q.length > 40) return false;
+    if (/https?:\/\//i.test(q) || extractCoordsFromText(q)) return false;
+    if (/^[\d\s\-_.,:;!?/\\'"()（）]+$/.test(q)) return false;
+    return /[\u4e00-\u9fffA-Za-z0-9]/.test(q);
+  }
   function loadSearchHistory() {
+    const hasStored = safeGetStorage(SEARCH_HISTORY_KEY, '') !== '';
     const raw = safeJsonStorageGet(SEARCH_HISTORY_KEY, []);
-    return Array.isArray(raw) ? raw.map(s => String(s || '').trim()).filter(Boolean).slice(0, SEARCH_HISTORY_MAX) : [];
+    if (!Array.isArray(raw)) {
+      if (hasStored) safeSetStorage(SEARCH_HISTORY_KEY, JSON.stringify([]));
+      return [];
+    }
+    const seen = new Set();
+    const cleaned = [];
+    raw.forEach(item => {
+      const s = String(item || '').trim();
+      if (!isValidSearchHistoryTerm(s)) return;
+      const key = normalizeTwHomographs(s).toLowerCase();
+      if (seen.has(key)) return;
+      seen.add(key);
+      cleaned.push(s);
+    });
+    const finalCleaned = cleaned.slice(0, SEARCH_HISTORY_MAX);
+    // v5.28：啟動時若過濾掉舊版無效字詞或重複項，立即寫回 localStorage 以確保髒資料徹底清除
+    const changed = hasStored && (finalCleaned.length !== raw.length || finalCleaned.some((v, idx) => v !== raw[idx]));
+    if (changed) safeSetStorage(SEARCH_HISTORY_KEY, JSON.stringify(finalCleaned));
+    return finalCleaned;
   }
   function persistSearchHistory() {
     safeSetStorage(SEARCH_HISTORY_KEY, JSON.stringify(state.searchHistory));
   }
+  function pruneSearchHistory(queryText) {
+    const q = String(queryText || '').trim();
+    if (!q || !state.searchHistory.length) return;
+    const norm = normalizeTwHomographs(q).toLowerCase();
+    const next = state.searchHistory.filter(x => normalizeTwHomographs(x).toLowerCase() !== norm);
+    if (next.length !== state.searchHistory.length) {
+      state.searchHistory = next;
+      persistSearchHistory();
+      renderSearchHistoryBar();
+    }
+  }
   function recordSearchHistory(queryText) {
     const q = String(queryText || '').trim();
-    if (!q || q.length < 2 || q.length > 40) return;
-    if (/https?:\/\//i.test(q) || extractCoordsFromText(q)) return;
+    if (!isValidSearchHistoryTerm(q)) return;
     const norm = normalizeTwHomographs(q).toLowerCase();
     state.searchHistory = [q, ...state.searchHistory.filter(x => normalizeTwHomographs(x).toLowerCase() !== norm)].slice(0, SEARCH_HISTORY_MAX);
     persistSearchHistory();
@@ -6676,7 +7388,8 @@
     placeResultsBox.innerHTML = state.lastSearchCandidates.map((c, idx) => {
       const { preferredHref, preferredSchemeHref } = getItemNavAndMapLinks({ note: c.displayName || c.name, address: c.address, lat: c.lat, lng: c.lng });
       const hintText = c.matchedHint && c.matchedHint !== c.address ? `（${c.matchedHint}）` : '';
-      const distBadge = c.distText ? `<span class="place-dist-badge">距 ${esc(c.distText)}</span>` : '';
+      const distTitleAttr = c.distSourceLabel ? ` title="距離計算基準：${esc(c.distSourceLabel)}"` : '';
+      const distBadge = c.distText ? `<span class="place-dist-badge"${distTitleAttr}>距 ${esc(c.distText)}</span>` : '';
       return `
         <div class="place-candidate" data-cand-row="${idx}">
           <div class="place-info" data-cand-pick="${idx}" style="cursor:pointer;" title="點擊名稱或地址可微調顯示文字">
@@ -6696,21 +7409,24 @@
     });
     placeResultsBox.classList.add('show');
   }
-  async function reverseGeocode(lat, lng) {
+  async function reverseGeocode(lat, lng, opts) {
+    const skipNearbyPoi = !!(opts && opts.skipNearbyPoi);
     const cacheKey = `${Number(lat).toFixed(5)},${Number(lng).toFixed(5)}`;
     if (revGeoCache.has(cacheKey)) {
       const hit = revGeoCache.get(cacheKey);
-      revGeoCache.delete(cacheKey);
-      revGeoCache.set(cacheKey, hit);
-      return hit;
+      if (skipNearbyPoi || hit.poiChecked) {
+        revGeoCache.delete(cacheKey);
+        revGeoCache.set(cacheKey, hit);
+        return hit;
+      }
     }
     if (typeof navigator !== 'undefined' && navigator.onLine === false) {
-      return { address: '（離線模式，已保留座標）', shortRoad: '', placeName: '' };
+      return { address: '（離線模式，已保留座標）', shortRoad: '', placeName: '', poiDisplayName: '', poiChecked: false };
     }
     const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
     const timer = controller ? setTimeout(() => controller.abort(), 5000) : null;
     try {
-      const url = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}&addressdetails=1&namedetails=1&accept-language=zh-TW`;
+      const url = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}&addressdetails=1&namedetails=1&extratags=1&accept-language=zh-TW`;
       const res = await fetch(url, controller ? { signal: controller.signal } : undefined);
       if (timer) clearTimeout(timer);
       if (!res.ok) throw new Error('HTTP');
@@ -6721,17 +7437,36 @@
       const district = toTraditionalZhTw(translateEnTwAdminText(addr.town || addr.suburb || addr.district || addr.city_district || '', true));
       const road = toTraditionalZhTw(translateEnTwRoadFragment(addr.road || addr.pedestrian || addr.neighbourhood || ''));
       const rawFallbackPlace = toTraditionalZhTw(addr.amenity || addr.shop || addr.building || '');
+      let placeName = pickPreferredTraditionalName(data, rawFallbackPlace);
+      let mergedAddrObj = addr;
+      if (isBareAddressOrHouseNumberName(placeName, data, address)) {
+        placeName = '';
+      }
+      // v5.26：若反查結果僅為純門牌而無商家／地標名稱，自動執行 50 公尺內周邊 POI 搜尋並帶出名稱
+      if (!skipNearbyPoi && !placeName) {
+        const nearby = await lookupNearbyPoiWithin50m(Number(lat), Number(lng), addr);
+        if (nearby && nearby.name) {
+          placeName = nearby.name;
+          if (nearby.raw && nearby.raw.address) {
+            mergedAddrObj = { ...nearby.raw.address, ...addr };
+          }
+        }
+      }
+      const poiDisplayName = placeName ? formatCandidateDisplayName(placeName, { address: mergedAddrObj }, address) : '';
       const result = {
         address,
         city,
         shortRoad: [district, road].filter(Boolean).join(''),
-        placeName: pickPreferredTraditionalName(data, rawFallbackPlace)
+        placeName,
+        poiDisplayName,
+        rawAddressObj: mergedAddrObj,
+        poiChecked: !skipNearbyPoi
       };
       setBoundedCache(revGeoCache, cacheKey, result);
       return result;
     } catch (err) {
       if (timer) clearTimeout(timer);
-      return { address: '（未取得地址，已保留座標）', shortRoad: '', placeName: '' };
+      return { address: '（未取得地址，已保留座標）', shortRoad: '', placeName: '', poiDisplayName: '', poiChecked: false };
     }
   }
   let isFetchingCurrentAddr = false;
@@ -6749,6 +7484,7 @@
     const gMapLink = $('openCurrentGoogleMapLink');
     const aMapLink = $('openCurrentAppleMapLink');
     const boxEl = $('currentAddrBox');
+    const titleEl = boxEl ? boxEl.querySelector('.current-addr-title') : null;
     const metaEl = $('currentAddrMeta');
     const textEl = $('currentAddrText');
     isFetchingCurrentAddr = true;
@@ -6761,6 +7497,7 @@
     if (gMapLink) gMapLink.style.display = 'none';
     if (aMapLink) aMapLink.style.display = 'none';
     if (boxEl) boxEl.classList.add('show');
+    if (titleEl) titleEl.textContent = '📍 目前所在地址（可直接選取或點擊複製）';
     if (metaEl) metaEl.textContent = '正在取得 GPS 定位與反查街道地址...';
     if (textEl) textEl.textContent = '查詢中...';
     const finish = () => {
@@ -6784,9 +7521,10 @@
         }
         const hasCleanAddr = !!(geo.address && !String(geo.address).startsWith('（'));
         const displayAddr = hasCleanAddr ? String(geo.address).trim() : `${lat}, ${lng}`;
+        const poiTitle = (geo.placeName && (geo.poiDisplayName || formatCandidateDisplayName(geo.placeName, { address: geo.rawAddressObj || {} }, displayAddr))) || '';
         state.lastCurrentAddressText = displayAddr;
         const curItem = {
-          note: '目前所在位置',
+          note: geo.placeName || '目前所在位置',
           tripName: '',
           parkSlot: '',
           address: hasCleanAddr ? displayAddr : '',
@@ -6795,10 +7533,15 @@
         };
         state.lastCurrentAddrItem = curItem;
         const { mapHref, appleHref, googleSchemeHref, appleSchemeHref } = getItemNavAndMapLinks(curItem);
+        if (titleEl) {
+          titleEl.textContent = poiTitle
+            ? `📍 ${poiTitle}`
+            : '📍 目前所在地址（可直接選取或點擊複製）';
+        }
         if (textEl) textEl.textContent = displayAddr;
         if (metaEl) {
           metaEl.textContent = hasCleanAddr
-            ? `座標：${lat}, ${lng}${acc ? ` · 精準度 ±${acc}m` : ''}`
+            ? `${geo.placeName ? `關聯地標：${geo.placeName} · ` : ''}座標：${lat}, ${lng}${acc ? ` · 精準度 ±${acc}m` : ''}`
             : `離線或無法反查街道，改顯示經緯度座標${acc ? `（±${acc}m）` : ''}`;
         }
         if (copyBtn) copyBtn.disabled = false;
@@ -6807,7 +7550,7 @@
         if (gMapLink) { gMapLink.href = mapHref; gMapLink.setAttribute('data-scheme', googleSchemeHref); gMapLink.style.display = 'inline-block'; }
         if (aMapLink) { aMapLink.href = appleHref; aMapLink.setAttribute('data-scheme', appleSchemeHref); aMapLink.style.display = 'inline-block'; }
         finish();
-        showToast(hasCleanAddr ? '✅ 已顯示目前地址，可點按複製或分享' : '⚠️ 無法反查街道地址，已顯示經緯度座標');
+        showToast(hasCleanAddr ? (poiTitle ? `✅ 目前地址已關聯「${geo.placeName}」` : '✅ 已顯示目前地址，可點按複製或分享') : '⚠️ 無法反查街道地址，已顯示經緯度座標');
       },
       err => {
         const reason = err && err.code === 1
@@ -6815,6 +7558,7 @@
           : '定位逾時或無法取得訊號，請稍後再試';
         state.lastCurrentAddressText = '';
         state.lastCurrentAddrItem = null;
+        if (titleEl) titleEl.textContent = '📍 目前所在地址（可直接選取或點擊複製）';
         if (metaEl) metaEl.textContent = `❌ ${reason}`;
         if (textEl) textEl.textContent = '尚未取得目前地址';
         if (copyBtn) copyBtn.disabled = true;
@@ -7181,12 +7925,20 @@
             const lat = topCand.lat;
             const lng = topCand.lng;
             const resolvedAddr = toTraditionalZhTw(topCand.parsedAddr || formatTwAddress(top.address, top.display_name));
+            let manualPoiName = '';
+            if (!parsed.name && isBareAddressOrHouseNumberName(top.name, top, resolvedAddr)) {
+              const nearbyManual = await lookupNearbyPoiWithin50m(Number(lat), Number(lng), top.address);
+              if (mySeq !== state.manualParseSeq) return;
+              if (nearbyManual && nearbyManual.name) manualPoiName = nearbyManual.name;
+            }
             setAutoManualField(coordsEl, 'manualAutoCoords', `${lat}, ${lng}`);
             if (!parsed.address && resolvedAddr && canOverwriteManualField(addrEl, 'manualAutoAddress')) {
               setAutoManualField(addrEl, 'manualAutoAddress', resolvedAddr);
             }
             if (canOverwriteManualField(noteInput, 'manualAutoNote')) {
-              const bestManualName = parsed.name ? toTraditionalZhTw(parsed.name) : pickPreferredTraditionalName(top, resolvedAddr);
+              const bestManualName = parsed.name
+                ? toTraditionalZhTw(parsed.name)
+                : (manualPoiName || pickPreferredTraditionalName(top, resolvedAddr));
               setAutoManualField(noteInput, 'manualAutoNote', bestManualName);
             }
             const finalName = noteInput.value.trim();
@@ -8533,32 +9285,83 @@
       baseVariants.forEach(pushVar);
       if (cleanAddr && cleanAddr !== primaryQ) pushVar(cleanAddr);
       const refCoords = (!combinedHints.hasLocationHint) ? state.currentRefCoords : null;
-      const editRes = await runMultiVariantGeoSearch({
-        variants,
-        maxVariants: 5,
-        targetCity,
-        refCoords,
-        rawQuery: primaryQ,
-        hints: combinedHints,
-        signal: sig
-      });
-      if (timer) clearTimeout(timer);
-      if (editRes.aborted || (sig && sig.aborted)) return;
-      const rawItems = editRes.rawItems;
-      const ranked = filterAndRankPlaceCandidates(rawItems, targetCity, state.currentRefCoords, primaryQ, combinedHints);
+      const editTriedSet = new Set();
+      const editInitialList = variants.slice(0, 5);
+      editInitialList.forEach(v => editTriedSet.add(v));
+      // v5.28：編輯視窗座標重查共用 placeSearchCache 短期快取
+      const editRefBucket = refCoords ? `${refCoords.lat.toFixed(2)},${refCoords.lng.toFixed(2)}` : 'noref';
+      const editAddrSuffix = (cleanAddr && cleanAddr !== primaryQ) ? `|${normalizeMatchTokenText(cleanAddr)}` : '';
+      const editCacheKey = `edit|${targetCity || ''}|${editRefBucket}|${normalizeMatchTokenText(primaryQ)}${editAddrSuffix}`;
+      const cachedEditRaw = getPlaceSearchCache(editCacheKey)
+        || (!editAddrSuffix ? (getPlaceSearchCache(`ho|${targetCity || ''}|${editRefBucket}|${normalizeMatchTokenText(primaryQ)}`)
+          || getPlaceSearchCache(`__ALL_TW__|${targetCity || ''}|${editRefBucket}|${normalizeMatchTokenText(primaryQ)}`)
+          || getPlaceSearchCache(`__NEARBY__|${targetCity || ''}|${editRefBucket}|${normalizeMatchTokenText(primaryQ)}`)) : null);
+      const fromEditCache = !!(cachedEditRaw && cachedEditRaw.length);
+      let rawItems = fromEditCache ? cachedEditRaw.slice() : [];
+      if (!fromEditCache) {
+        const editRes = await runMultiVariantGeoSearch({
+          variants: editInitialList,
+          maxVariants: editInitialList.length,
+          targetCity,
+          refCoords,
+          rawQuery: primaryQ,
+          hints: combinedHints,
+          signal: sig,
+          shouldStop: probe => !probe.topIsAuxFacility && !probe.isLowConfidence && (probe.items.length >= 2 || editInitialList.length <= 1) && probe.topScore >= 185
+        });
+        if (editRes.aborted || (sig && sig.aborted)) {
+          if (timer) clearTimeout(timer);
+          return;
+        }
+        rawItems = editRes.rawItems;
+      }
+      let ranked = filterAndRankPlaceCandidates(rawItems, targetCity, state.currentRefCoords, primaryQ, combinedHints);
+      // v5.27：編輯視窗座標重查同步共用＜2 筆同義詞背景補查與 50m 門牌 POI 補全
+      if (!fromEditCache) {
+        const editSynRes = await runSynonymFallbackIfNeeded({
+          rawQuery: primaryQ,
+          hints: combinedHints,
+          activeCity: '',
+          targetFilterCity: targetCity,
+          refCoords,
+          scoreRefCoords: state.currentRefCoords,
+          rawItems,
+          rankedRes: ranked,
+          triedSet: editTriedSet,
+          extraScopedVariants: variants.slice(5),
+          signal: sig,
+          onVariant: candQ => {
+            statusEl.textContent = `🔍 結果較少，自動以同義詞「${candQ}」擴大重查...`;
+          }
+        });
+        if (editSynRes.aborted || (sig && sig.aborted)) {
+          if (timer) clearTimeout(timer);
+          return;
+        }
+        rawItems = editSynRes.rawItems;
+        ranked = editSynRes.rankedRes;
+        if (rawItems.length > 0 && !(sig && sig.aborted)) setPlaceSearchCache(editCacheKey, rawItems);
+      }
       if (!ranked.items.length) {
+        if (timer) clearTimeout(timer);
         statusEl.textContent = `⚠️ 找不到台灣地區「${primaryQ}」的相符座標（搜尋僅限台灣），建議補上縣市／路名後重查。`;
         return;
       }
+      if (ranked.items.slice(0, 3).some(m => m && m.raw && isBareAddressOrHouseNumberName(m.raw.name, m.raw, m.parsedAddr))) {
+        statusEl.textContent = '🔍 已定位地址，正在關聯 50 公尺內周邊地標名稱...';
+        await enrichBareAddressCandidatesWithNearbyPoi(ranked.items, sig);
+        if (sig && sig.aborted) {
+          if (timer) clearTimeout(timer);
+          return;
+        }
+      }
+      if (timer) clearTimeout(timer);
       state.editGeoCandidates = ranked.items.slice(0, 5).map(m => {
-        const it = m.raw || {};
-        const baseName = pickPreferredTraditionalName(it, toTraditionalZhTw(primaryQ));
-        const displayAddr = toTraditionalZhTw(m.parsedAddr || '');
-        const displayTitle = formatCandidateDisplayName(baseName, it, displayAddr);
+        const mapped = applyNearbyPoiToCandidateFields(m, toTraditionalZhTw(primaryQ));
         return {
-          name: baseName,
-          displayName: displayTitle,
-          address: displayAddr,
+          name: mapped.baseName,
+          displayName: mapped.displayTitle,
+          address: mapped.displayAddr,
           distText: m.distMeters !== null ? formatDist(m.distMeters) : '',
           lat: m.lat,
           lng: m.lng
@@ -8612,7 +9415,25 @@
     if ($('editPinnedChk')) $('editPinnedChk').checked = !!item.pinned;
     $('editDoneChk').checked = !!item.done;
     $('editArchivedChk').checked = !!item.archived;
+    const quickRenameHintEl = $('editQuickRenameHint');
+    if (quickRenameHintEl) {
+      if (opts && opts.promptRenameHint) {
+        quickRenameHintEl.textContent = '💡 已存入純門牌地址！可直接補上「朋友家」、「取貨點」、「停車處」等好記名稱（保留完整地址與導航座標）';
+        quickRenameHintEl.style.display = 'block';
+      } else {
+        quickRenameHintEl.textContent = '';
+        quickRenameHintEl.style.display = 'none';
+      }
+    }
     editModal.classList.add('show');
+    if (opts && opts.promptRenameHint && $('editNote')) {
+      setTimeout(() => {
+        try {
+          $('editNote').focus();
+          $('editNote').select();
+        } catch (e) {}
+      }, 40);
+    }
     if (opts && opts.focusGeoSearch) {
       const sEl = $('editGeoSearchStatus');
       if (sEl) {
@@ -10090,7 +10911,7 @@
     const tripName = toTraditionalZhTw((state.trips.current || '').trim()).trim();
     const pDate = normalizeDateKey(planDateInput.value) || getTodayDateKey();
     const parkSlot = tag === '停車' ? toTraditionalZhTw($('parkSlotInput').value.trim()).trim() : '';
-    prependRecord({
+    const prepRes = prependRecord({
       note: normTitle,
       tag,
       tripName,
@@ -10114,7 +10935,7 @@
     $('parkSlotInput').value = '';
     resetPlaceSearchBox(false);
     showToast(`✅ 已存入「${normTitle}」[${tag}]`);
-    return true;
+    return (prepRes && prepRes.record) ? prepRes.record : true;
   }
   placeResultsBox.addEventListener('click', e => {
     if (e.target.closest('a.nav-link') || e.target.closest('select.place-tag-select')) return;
@@ -10134,7 +10955,12 @@
     const customTitle = noteInput.value.trim();
     const finalTitle = customTitle || cand.name;
     hidePickedCandidatePanel(true);
-    saveSearchResultRecord(finalTitle, cand.address, cand.lat, cand.lng, chosenTag);
+    const savedRec = saveSearchResultRecord(finalTitle, cand.address, cand.lat, cand.lng, chosenTag);
+    // v5.29：若存入的是「無自動抓到商家名稱的純地址」，自動開啟編輯視窗並聚焦名稱欄引導快速命名
+    if (savedRec && typeof savedRec === 'object' && savedRec.id && cand.isPureAddressNoPoi && !customTitle) {
+      openEditModal(savedRec.id, { promptRenameHint: true });
+      showToast(`✅ 已存入「${savedRec.note}」，可直接補上朋友家／取貨點等好記名稱`);
+    }
   });
   if ($('pickedCandNameInput')) {
     $('pickedCandNameInput').addEventListener('input', e => syncPickedOverrideNotice(e.target.value));
@@ -11019,6 +11845,7 @@
       Object.keys(memoryStore).forEach(k => delete memoryStore[k]);
       geoCache.clear();
       revGeoCache.clear();
+      nearbyPoiCache.clear();
       recordSearchIndexCache = new WeakMap();
       state.selectedIds.clear();
       state.expandedIds.clear();
@@ -11103,6 +11930,18 @@
       state.currentRefCoords = { lat: pos.coords.latitude, lng: pos.coords.longitude };
       checkGeoFence(state.currentRefCoords.lat, state.currentRefCoords.lng);
       detectAndSetCurrentCity(state.currentRefCoords.lat, state.currentRefCoords.lng);
+      // v5.29：開機定位完成後，若搜尋結果已顯示則同步補算／更新距離標籤
+      if (Array.isArray(state.lastSearchCandidates) && state.lastSearchCandidates.length > 0 && placeResultsBox && placeResultsBox.classList.contains('show')) {
+        state.lastSearchCandidates.forEach(c => {
+          const cLat = parseFloat(c.lat);
+          const cLng = parseFloat(c.lng);
+          if (Number.isFinite(cLat) && Number.isFinite(cLng)) {
+            c.distText = formatDist(calcDistanceMeters(state.currentRefCoords.lat, state.currentRefCoords.lng, cLat, cLng));
+            c.distSourceLabel = '目前位置';
+          }
+        });
+        renderSearchCandidates();
+      }
       renderRecentList();
       renderMainList();
     }, () => {}, 6000);
