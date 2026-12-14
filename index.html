@@ -1,12 +1,12 @@
-<!-- 位置紀錄工作台 v5.74｜更新日期：2026-12-14｜由 v5.73 升級：為設定捷徑地點列與日期分組標題補齊鍵盤聚焦與 Enter／空白鍵操作支援、新增設定捷徑清單前 40 筆截取提示，並清理工作區舊版快照 -->
+<!-- 位置紀錄工作台 v5.76｜更新日期：2026-12-14｜由 v5.75 升級：清理冗餘 QUICK_NAV_OPEN_KEY 儲存鍵與跨分頁同步分支，並補齊 #totalBadge 與 #recentCollapsedSummary 鍵盤無障礙操作支援 -->
 <!DOCTYPE html>
 <html lang="zh-TW">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>位置紀錄工作台 v5.74</title>
+  <title>位置紀錄工作台 v5.76</title>
   <meta name="description" content="純單頁式位置紀錄、門牌地址查詢與行程導航工作台" />
-  <meta property="og:title" content="位置紀錄工作台 v5.74" />
+  <meta property="og:title" content="位置紀錄工作台 v5.76" />
   <meta property="og:description" content="純單頁式位置紀錄、門牌地址查詢與行程導航工作台" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
   <style>
@@ -131,8 +131,8 @@
   }
   button { padding: 10px 13px; min-height: 42px; border: none; border-radius: 9px; font-size: 0.92rem; font-weight: 700; cursor: pointer; white-space: nowrap; touch-action: manipulation; }
   button:disabled { opacity: 0.55; cursor: not-allowed; }
-  /* v5.73：全站一致的鍵盤 :focus-visible 無障礙焦點樣式 */
-  button:focus-visible, a.nav-link:focus-visible, a.map-popup-nav:focus-visible, a.fb-link:focus-visible, .map-popup-btn:focus-visible, .slot-pick-item:focus-visible, .day-group-head-toggle:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+  /* v5.76：全站一致的鍵盤 :focus-visible 無障礙焦點樣式（含 #totalBadge 與 #recentCollapsedSummary） */
+  button:focus-visible, a.nav-link:focus-visible, a.map-popup-nav:focus-visible, a.fb-link:focus-visible, .map-popup-btn:focus-visible, .slot-pick-item:focus-visible, .day-group-head-toggle:focus-visible, #totalBadge:focus-visible, #recentCollapsedSummary:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
   input[type="text"]:focus-visible, input[type="number"]:focus-visible, input[type="date"]:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid rgba(37, 99, 235, 0.35); outline-offset: 1px; border-color: var(--primary); }
   .btn-primary { background: var(--primary); color: #fff; flex-shrink: 0; }
   .btn-success { background: var(--success); color: #fff; }
@@ -148,23 +148,18 @@
   .scroll-bar::-webkit-scrollbar { display: none; }
   .preset-chip { flex-shrink: 0; white-space: nowrap; background: #f1f5f9; border: 1px solid #cbd5e1; color: #1e293b; padding: 6px 11px; min-height: 36px; font-size: 0.84rem; border-radius: 999px; font-weight: 700; }
   .preset-chip:active { background: #dbeafe; border-color: var(--primary); color: var(--primary); }
-  /* v5.71：9 格常用捷徑導航去雜亂樣式（單一收合列、統一表面、第 4～9 格分隔標示） */
+  /* v5.75：9 格常用捷徑導航樣式（標頭整合展開／收合鈕、移除底部大按鈕） */
   .quick-nav-card { background: var(--card); border: 1px solid var(--border); }
   .quick-nav-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
   .quick-nav-title-wrap { display: inline-flex; align-items: baseline; gap: 7px; min-width: 0; }
   .quick-nav-count { font-size: 0.8rem; font-weight: 700; color: #64748b; font-variant-numeric: tabular-nums; }
-  .quick-nav-head-acts { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .quick-nav-head-acts { display: inline-flex; align-items: center; gap: 5px; flex-wrap: wrap; }
   .quick-nav-head-acts .btn-xs { min-height: 34px; padding: 5px 10px; font-size: 0.82rem; }
+  .quick-nav-head-acts .btn-xs.has-extra-slots { background: #f0f9ff; border-color: #bae6fd; color: #0369a1; }
   .quick-nav-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
   .quick-nav-extra-wrap { display: none; margin-top: 10px; padding-top: 9px; border-top: 1px solid #e2e8f0; }
   .quick-nav-extra-wrap.show { display: block; }
   .quick-nav-extra-divider { display: flex; align-items: center; justify-content: space-between; font-size: 0.76rem; font-weight: 700; color: #64748b; margin-bottom: 8px; letter-spacing: 0.01em; }
-  .quick-nav-disclosure-btn { width: 100%; margin-top: 9px; min-height: 40px; padding: 7px 12px; border-radius: 9px; border: 1px solid #e2e8f0; background: #f8fafc; color: #334155; font-size: 0.83rem; font-weight: 700; display: flex; align-items: center; justify-content: space-between; gap: 8px; text-align: left; white-space: normal; transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease; }
-  .quick-nav-disclosure-btn:hover:not(:disabled), .quick-nav-disclosure-btn:active:not(:disabled) { background: #eff6ff; border-color: #93c5fd; color: #1d4ed8; }
-  .quick-nav-disclosure-btn:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
-  .quick-nav-disclosure-btn.is-locked, .quick-nav-disclosure-btn:disabled { opacity: 0.74; cursor: not-allowed; background: #f8fafc; color: #64748b; border-color: #e2e8f0; }
-  .quick-nav-disclosure-arrow { flex-shrink: 0; font-size: 0.78rem; font-weight: 800; color: var(--primary); white-space: nowrap; }
-  .quick-nav-disclosure-btn.is-locked .quick-nav-disclosure-arrow { color: #64748b; }
   @media (max-width: 340px) { .quick-nav-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   html.ui-large .quick-nav-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   @media (max-width: 480px) { html.ui-large .quick-nav-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
@@ -654,7 +649,7 @@
 <body>
 <div class="container">
   <div class="top-bar">
-    <h1>📍 位置工作台 <span id="appVersionBadge" class="ver-badge">v5.74</span> <span id="totalBadge" class="count-badge" style="cursor:pointer;" title="點此查看全部地點列表">0 筆</span></h1>
+    <h1>📍 位置工作台 <span id="appVersionBadge" class="ver-badge">v5.76</span> <span id="totalBadge" class="count-badge" tabindex="0" role="button" aria-label="查看全部地點列表" style="cursor:pointer;" title="點此查看全部地點列表">0 筆</span></h1>
     <div class="top-actions">
       <button id="toggleUiScaleBtn" class="btn-outline btn-xs" type="button" aria-pressed="false" title="一鍵切換加大字體與按鈕">🔠 大字</button>
       <button id="openToolsBtn" class="btn-outline btn-xs" type="button">🛠️ 工具／設定</button>
@@ -875,7 +870,7 @@
         <button id="batchQuickOpenMapBtn" class="btn-outline btn-xs" type="button">🗺️ 在地圖查看</button>
       </div>
     </div>
-    <!-- v5.71：常用捷徑導航去雜亂重構（簡化標頭、單一展開列、第 4～9 格分隔標示） -->
+    <!-- v5.75：常用捷徑擴充格預設縮小，並將展開／收合鈕整合至標頭清理按鈕旁 -->
     <div class="card quick-nav-card">
       <div class="quick-nav-head">
         <div class="quick-nav-title-wrap">
@@ -885,6 +880,7 @@
         <div class="quick-nav-head-acts">
           <button type="button" id="launchSlotsRouteBtn" class="btn-success btn-xs" style="display:none;" title="確認或調整站點增減與順序後開啟多點導航">🗺️ 路線</button>
           <button type="button" id="toggleSlotBatchModeBtn" class="btn-outline btn-xs" style="display:none;">🗑️ 清理</button>
+          <button type="button" id="toggleQuickNavBtn" class="btn-outline btn-xs" aria-expanded="false" aria-controls="quickNavExtraWrap" title="展開第 4～9 格擴充捷徑">展開 ▾</button>
         </div>
       </div>
       <div id="quickNavPanelBody">
@@ -895,10 +891,6 @@
             <div id="quickNavExtraGrid" class="quick-nav-grid"></div>
           </div>
         </div>
-        <button type="button" id="toggleQuickNavBtn" class="quick-nav-disclosure-btn" aria-expanded="false">
-          <span id="toggleQuickNavText">展開其餘 6 格（第 4～9 格）</span>
-          <span id="toggleQuickNavArrow" class="quick-nav-disclosure-arrow">展開 ▾</span>
-        </button>
         <div id="slotBatchManageBar" class="slot-manage-bar" style="display:none;">
           <span id="slotBatchCountText" class="slot-batch-hint">點選上方捷徑勾選要移除的項目</span>
           <div class="row-acts">
@@ -917,7 +909,7 @@
           <button id="jumpToAllListBtn" class="btn-outline btn-xs" type="button">看全部 →</button>
         </div>
       </div>
-      <div id="recentCollapsedSummary" class="quick-nav-collapsed-hint"></div>
+      <div id="recentCollapsedSummary" class="quick-nav-collapsed-hint" tabindex="0" role="button" aria-controls="recentListBody" aria-label="展開最近剛記的地點或查看全部列表"></div>
       <div id="recentListBody" style="display:none;">
         <div id="recentList"></div>
       </div>
@@ -1827,8 +1819,8 @@
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 <script>
 (function() {
-  // 版號常數：同步套用於畫面、標題與備份檔名（v5.74）
-  const APP_VERSION = 'v5.74';
+  // 版號常數：同步套用於畫面、標題與備份檔名（v5.76）
+  const APP_VERSION = 'v5.76';
   const STORAGE_KEY = 'saved_locations_v2';
   const SETTINGS_KEY = 'ntice_settings_v1';
   const SNAPSHOT_KEY = 'ntice_snapshot_v1';
@@ -1836,7 +1828,6 @@
   const TRIPS_KEY = 'ntice_trips_v1';
   const CUSTOM_TAGS_KEY = 'ntice_custom_tags_v1';
   const QUICK_NAV_SLOTS_KEY = 'ntice_quick_nav_slots_v1';
-  const QUICK_NAV_OPEN_KEY = 'ntice_quick_nav_open_v1';
   const RECENT_OPEN_KEY = 'ntice_recent_open_v1';
   const SEARCH_HISTORY_KEY = 'ntice_search_history_v1';
   const GEO_CACHE_STORAGE_KEY = 'ntice_geo_cache_v1';
@@ -3160,13 +3151,11 @@
       return;
     }
     let importedCount = 0;
-    let maxImportedIdx = -1;
     if (mode === 'overwrite') {
       for (let i = 0; i < QUICK_NAV_SLOT_COUNT; i++) {
         if (i < validItems.length) {
           state.quickNavSlots[i] = makeQuickNavSlotObj(validItems[i]);
           importedCount++;
-          maxImportedIdx = i;
         } else {
           state.quickNavSlots[i] = null;
         }
@@ -3183,15 +3172,13 @@
           state.quickNavSlots[i] = makeQuickNavSlotObj(dedupValidItems[itemIdx]);
           itemIdx++;
           importedCount++;
-          maxImportedIdx = i;
         }
       }
     }
     state.selectedSlotIndices.clear();
     persistQuickNavSlots();
     syncRouteStopsWithState();
-    // v5.70：僅當匯入到第 4～9 格時才自動展開收合區，前 3 格已常駐顯示
-    if (maxImportedIdx >= QUICK_NAV_PRIMARY_COUNT) setQuickNavOpen(true, false);
+    // v5.75：寫入第 4～9 格擴充捷徑時維持使用者目前收合／展開狀態，不強制自動展開
     renderQuickNavSlots();
     renderMainList();
     $('dayImportSlotsModal').classList.remove('show');
@@ -3202,26 +3189,17 @@
     broadcastSync('quick_nav_slots');
   }
   function initQuickNavOpenPref() {
-    const saved = safeGetStorage(QUICK_NAV_OPEN_KEY, '');
-    if (saved === '1' || saved === '0') {
-      state.quickNavOpen = saved === '1';
-      return;
-    }
+    // v5.75：無論擴充格是否已寫入地址或先前曾展開，重新載入一律預設為縮小收合狀態
     state.quickNavOpen = false;
   }
-  function setQuickNavOpen(isOpen, persistPref) {
+  function setQuickNavOpen(isOpen) {
+    // v5.76：僅切換本次檢視狀態，不跨次寫入 localStorage 記憶展開
     state.quickNavOpen = !!isOpen;
-    if (persistPref) {
-      safeSetStorage(QUICK_NAV_OPEN_KEY, state.quickNavOpen ? '1' : '0');
-      broadcastSync('quick_nav_open');
-    }
     syncQuickNavCollapseUI();
   }
   function syncQuickNavCollapseUI(locMap) {
     const extraWrap = $('quickNavExtraWrap');
     const toggleBtn = $('toggleQuickNavBtn');
-    const toggleTextEl = $('toggleQuickNavText');
-    const toggleArrowEl = $('toggleQuickNavArrow');
     const countEl = $('quickNavCountText');
     const map = locMap || buildLocationIdMap();
     const totalFilledCnt = state.quickNavSlots.filter(s => !!resolveQuickNavSlotItem(s, map)).length;
@@ -3232,25 +3210,27 @@
     if (countEl) countEl.textContent = `${totalFilledCnt}/${QUICK_NAV_SLOT_COUNT}`;
     if (extraWrap) extraWrap.classList.toggle('show', shouldOpen);
     if (toggleBtn) {
-      // v5.71：批次清理期間鎖定展開／收合切換鈕，避免誤觸退出批次選取
+      // v5.75：展開／收合鈕改置於標頭清理鈕旁，並依是否已設擴充格顯示精簡提示
       toggleBtn.disabled = lockedByBatch;
-      toggleBtn.classList.toggle('is-locked', lockedByBatch);
       toggleBtn.setAttribute('aria-expanded', shouldOpen ? 'true' : 'false');
-      if (toggleTextEl && toggleArrowEl) {
-        if (lockedByBatch) {
-          toggleTextEl.textContent = extraFilledCnt > 0
-            ? '批次清理中（第 4～9 格暫時展開供勾選）'
-            : '批次清理中（完成後可展開第 4～9 格）';
-          toggleArrowEl.textContent = '已鎖定';
-        } else if (shouldOpen) {
-          toggleTextEl.textContent = '收合擴充捷徑（第 4～9 格）';
-          toggleArrowEl.textContent = '收合 ▴';
-        } else {
-          toggleTextEl.textContent = extraFilledCnt > 0
-            ? `展開其餘 6 格（已設 ${extraFilledCnt}）`
-            : '展開其餘 6 格（第 4～9 格）';
-          toggleArrowEl.textContent = '展開 ▾';
-        }
+      toggleBtn.classList.toggle('active-toggle', shouldOpen);
+      toggleBtn.classList.toggle('has-extra-slots', !shouldOpen && extraFilledCnt > 0);
+      if (lockedByBatch) {
+        toggleBtn.textContent = extraFilledCnt > 0 ? '清理中' : '展開 ▾';
+        toggleBtn.title = '批次清理中，完成後可切換展開／收合';
+        toggleBtn.setAttribute('aria-label', '批次清理中，目前鎖定擴充捷徑切換');
+      } else if (shouldOpen) {
+        toggleBtn.textContent = '收合 ▴';
+        toggleBtn.title = '收合第 4～9 格擴充捷徑';
+        toggleBtn.setAttribute('aria-label', '收合第 4～9 格擴充捷徑');
+      } else {
+        toggleBtn.textContent = extraFilledCnt > 0 ? `展開(${extraFilledCnt}) ▾` : '展開 ▾';
+        toggleBtn.title = extraFilledCnt > 0
+          ? `展開第 4～9 格擴充捷徑（目前已設 ${extraFilledCnt} 個地點）`
+          : '展開第 4～9 格擴充捷徑';
+        toggleBtn.setAttribute('aria-label', extraFilledCnt > 0
+          ? `展開第 4～9 格擴充捷徑，目前已設 ${extraFilledCnt} 個地點`
+          : '展開第 4～9 格擴充捷徑');
       }
     }
   }
@@ -3442,8 +3422,7 @@
     state.quickNavSlots[slotIdx] = makeQuickNavSlotObj(item, customLabel);
     persistQuickNavSlots();
     syncRouteStopsWithState();
-    // v5.70：前 3 格已常駐，僅當指派第 4～9 格時自動展開收合區
-    if (slotIdx >= QUICK_NAV_PRIMARY_COUNT) setQuickNavOpen(true, false);
+    // v5.75：載入地點至第 4～9 格時不強制自動展開，維持目前收合狀態
     renderQuickNavSlots();
     $('quickNavSlotModal').classList.remove('show');
     showToast(`✅ 按鈕 #${slotIdx + 1} 已載入「${state.quickNavSlots[slotIdx].label}」`);
@@ -14291,7 +14270,7 @@
       if (optAll) optAll.textContent = `✅ 全選 (${items.length})`;
       if (optFound) optFound.textContent = `📍 僅選已查得 (${foundCount})`;
       if (optUniq) {
-        optUniq.textContent = dupCount > 0 ? `🧹 略過重複 (排 ${dupCount} 筆)` : '🧹 僅選未重複（無重複）';
+        optUniq.textContent = dupCount > 0 ? `🧹 略過重複 (排 ${dupCount} 筆)` : '������ 僅選未重複（無重複）';
         optUniq.disabled = dupCount === 0;
       }
       quickPickSel.value = '';
@@ -15294,14 +15273,33 @@
     btn.addEventListener('click', () => switchMainPage(btn.getAttribute('data-page')));
   });
   $('jumpToAllListBtn').addEventListener('click', () => switchMainPage('page-list'));
-  if ($('totalBadge')) $('totalBadge').addEventListener('click', () => switchMainPage('page-list'));
+  if ($('totalBadge')) {
+    $('totalBadge').addEventListener('click', () => switchMainPage('page-list'));
+    // v5.76：補齊 #totalBadge 鍵盤 Enter／空白鍵操作支援
+    $('totalBadge').addEventListener('keydown', e => {
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      e.preventDefault();
+      switchMainPage('page-list');
+    });
+  }
   if ($('toggleRecentListBtn')) {
     $('toggleRecentListBtn').addEventListener('click', () => setRecentOpen(!state.recentOpen, true));
   }
   if ($('recentCollapsedSummary')) {
-    $('recentCollapsedSummary').addEventListener('click', () => {
-      if (state.locations.some(x => !x.archived)) setRecentOpen(true, true);
-      else switchMainPage('page-list');
+    const activateRecentSummary = moveFocus => {
+      if (state.locations.some(x => !x.archived)) {
+        setRecentOpen(true, true);
+        if (moveFocus && $('toggleRecentListBtn')) $('toggleRecentListBtn').focus();
+      } else {
+        switchMainPage('page-list');
+      }
+    };
+    $('recentCollapsedSummary').addEventListener('click', () => activateRecentSummary(false));
+    // v5.76：補齊 #recentCollapsedSummary 鍵盤 Enter／空白鍵操作與展開後焦點銜接
+    $('recentCollapsedSummary').addEventListener('keydown', e => {
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      e.preventDefault();
+      activateRecentSummary(true);
     });
   }
   $('jumpBackToListFromMapBtn').addEventListener('click', () => { state.returnToSelectMode = false; switchMainPage('page-list'); });
@@ -15627,11 +15625,11 @@
   });
   if ($('toggleQuickNavBtn')) {
     $('toggleQuickNavBtn').addEventListener('click', () => {
-      // v5.71：批次清理模式中鎖定展開／收合操作
+      // v5.75：批次清理模式中鎖定切換；僅切換本次畫面狀態，不跨次記憶展開
       if (state.slotBatchMode) return;
       const extraWrap = $('quickNavExtraWrap');
       const wasVisuallyOpen = extraWrap ? extraWrap.classList.contains('show') : !!state.quickNavOpen;
-      setQuickNavOpen(!wasVisuallyOpen, true);
+      setQuickNavOpen(!wasVisuallyOpen);
       syncSlotBatchUI();
     });
   }
@@ -15792,8 +15790,7 @@
     state.quickNavSlots[slotIdx] = makeQuickNavSlotObj(item, customLabel);
     persistQuickNavSlots();
     syncRouteStopsWithState();
-    // v5.70：僅當指派第 4～9 格時才自動展開收合區
-    if (slotIdx >= QUICK_NAV_PRIMARY_COUNT) setQuickNavOpen(true, false);
+    // v5.75：直接指派第 4～9 格時維持收合狀態，不強制自動展開
     renderQuickNavSlots();
     renderMainList();
     $('directSlotAssignModal').classList.remove('show');
@@ -18483,7 +18480,6 @@
     if (kind === 'trips') { state.trips = loadTripsData(); refreshViews(); return; }
     if (kind === 'custom_tags') { state.customTags = loadCustomTags(); refreshViews(); return; }
     if (kind === 'quick_nav_slots') { state.quickNavSlots = loadQuickNavSlots(); renderQuickNavSlots(); return; }
-    if (kind === 'quick_nav_open') { initQuickNavOpenPref(); syncQuickNavCollapseUI(); return; }
     if (kind === 'recent_open') { initRecentOpenPref(); syncRecentCollapseUI(); return; }
     if (kind === 'search_history') { state.searchHistory = loadSearchHistory(); renderSearchHistoryBar(); }
   }
@@ -18496,7 +18492,6 @@
     [TRIPS_KEY]: 'trips',
     [CUSTOM_TAGS_KEY]: 'custom_tags',
     [QUICK_NAV_SLOTS_KEY]: 'quick_nav_slots',
-    [QUICK_NAV_OPEN_KEY]: 'quick_nav_open',
     [RECENT_OPEN_KEY]: 'recent_open',
     [SEARCH_HISTORY_KEY]: 'search_history'
   };
