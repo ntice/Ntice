@@ -1,12 +1,12 @@
-<!-- 位置紀錄工作台 v5.76｜更新日期：2026-12-14｜由 v5.75 升級：清理冗餘 QUICK_NAV_OPEN_KEY 儲存鍵與跨分頁同步分支，並補齊 #totalBadge 與 #recentCollapsedSummary 鍵盤無障礙操作支援 -->
+<!-- 位置紀錄工作台 v5.80｜更新日期：2026-12-14｜由 v5.79 升級：將「指派槽位彈窗」9 格按鈕同步套用方案 A（柔彩底＋頂部色條＋加粗繁中黑體字型），並抽離共用捷徑色票計算函式 -->
 <!DOCTYPE html>
 <html lang="zh-TW">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>位置紀錄工作台 v5.76</title>
+  <title>位置紀錄工作台 v5.80</title>
   <meta name="description" content="純單頁式位置紀錄、門牌地址查詢與行程導航工作台" />
-  <meta property="og:title" content="位置紀錄工作台 v5.76" />
+  <meta property="og:title" content="位置紀錄工作台 v5.80" />
   <meta property="og:description" content="純單頁式位置紀錄、門牌地址查詢與行程導航工作台" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
   <style>
@@ -163,50 +163,60 @@
   @media (max-width: 340px) { .quick-nav-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   html.ui-large .quick-nav-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   @media (max-width: 480px) { html.ui-large .quick-nav-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-    /* v5.72：指派槽位彈窗同步極簡白底＋圖示色塊風格與鍵盤焦點外框 */
+    /* v5.80：指派槽位彈窗同步套用方案 A（柔彩底＋頂部色條）與加粗繁中字型 */
     .quick-assign-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 10px; }
   @media (max-width: 440px) { .quick-assign-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-    .quick-assign-btn { display: flex; flex-direction: column; align-items: stretch; justify-content: space-between; gap: 4px; width: 100%; min-width: 0; min-height: 82px; height: auto; padding: 8px 9px; border-radius: 12px; border: 1px dashed #cbd5e1; background: #f8fafc; overflow: hidden; color: #64748b; font-size: 0.84rem; font-weight: 700; text-align: left; transition: transform 0.08s ease, border-color 0.14s ease, background 0.14s ease; }
+    .quick-assign-btn { display: flex; flex-direction: column; align-items: stretch; justify-content: space-between; gap: 4px; width: 100%; min-width: 0; min-height: 82px; height: auto; padding: 10px 9px 8px; border-radius: 12px; border: 1px dashed #cbd5e1; background: #f8fafc; overflow: hidden; color: #64748b; font-size: 0.84rem; font-weight: 700; font-family: "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", -apple-system, BlinkMacSystemFont, sans-serif; text-align: left; transition: transform 0.08s ease, border-color 0.14s ease, background 0.14s ease; }
     .quick-assign-btn:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
     .quick-assign-btn.is-empty-slot:hover { border-color: var(--primary); background: #f0f7ff; color: var(--primary); }
-    .quick-assign-btn.is-occupied { border-style: solid; background: #ffffff; border-color: #d5dfec; color: #0f172a; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04); }
-    .quick-assign-btn.is-occupied:hover { border-color: #93c5fd; background: #f8fbff; }
-    .quick-assign-btn.is-current-item { border-style: solid; border-width: 1.5px; background: #f0fdf4; border-color: #22c55e; color: #14532d; }
-    .quick-assign-btn.is-empty-slot .quick-assign-name { font-weight: 600; color: #64748b; }
+    .quick-assign-btn.is-occupied { border-style: solid; background: var(--slot-soft-bg, #f8fbff); border-color: var(--slot-border, #cbd5e1); color: #0f172a; box-shadow: inset 0 3.5px 0 0 var(--slot-fg, var(--primary)), 0 1px 2px rgba(15, 23, 42, 0.05); }
+    .quick-assign-btn.is-occupied:hover { border-color: var(--slot-fg, var(--primary)); background: var(--slot-bg, #eff6ff); }
+    .quick-assign-btn.is-current-item { border-style: solid; border-width: 1.5px; background: #f0fdf4; border-color: #22c55e; color: #14532d; box-shadow: inset 0 3.5px 0 0 #16a34a, 0 1px 2px rgba(21, 128, 61, 0.08); }
+    .quick-assign-btn.is-empty-slot .quick-assign-name { font-weight: 700; font-size: 0.86rem; color: #64748b; }
     .quick-assign-btn.is-empty-slot:hover .quick-assign-name { color: var(--primary); }
     .quick-assign-btn:active { transform: scale(0.975); }
     .quick-assign-top { display: flex; align-items: center; justify-content: space-between; gap: 4px; width: 100%; min-width: 0; flex-shrink: 0; }
-    .quick-assign-num { font-size: 0.72rem; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.1; color: #64748b; white-space: nowrap; flex-shrink: 0; }
-    .quick-assign-btn.is-current-item .quick-assign-num { color: #15803d; font-weight: 800; }
+    .quick-assign-num { font-size: 0.72rem; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1.1; color: #64748b; white-space: nowrap; flex-shrink: 0; }
+    .quick-assign-btn.is-occupied .quick-assign-num { padding: 1px 5px; border-radius: 5px; background: rgba(255, 255, 255, 0.9); border: 1px solid var(--slot-border, #cbd5e1); color: var(--slot-fg, #475569); }
+    .quick-assign-btn.is-current-item .quick-assign-num { padding: 1px 5px; border-radius: 5px; background: rgba(255, 255, 255, 0.9); border: 1px solid #86efac; color: #15803d; font-weight: 800; }
     .quick-assign-tag-icon { width: 24px; height: 24px; border-radius: 6px; font-size: 0.88rem; line-height: 1; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; }
+    .quick-assign-btn.is-occupied .quick-assign-tag-icon { border: 1px solid var(--slot-border, #cbd5e1); }
+    .quick-assign-btn.is-current-item .quick-assign-tag-icon { border: 1px solid #86efac; }
     .quick-assign-btn.is-empty-slot .quick-assign-tag-icon { width: auto; height: auto; background: transparent; color: #94a3b8; font-size: 1rem; font-weight: 600; }
     .quick-assign-btn.is-empty-slot:hover .quick-assign-tag-icon { color: var(--primary); }
-    .quick-assign-name { width: 100%; min-width: 0; font-size: 0.85rem; font-weight: 700; line-height: 1.25; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; word-break: break-word; overflow-wrap: anywhere; }
+    .quick-assign-name { width: 100%; min-width: 0; font-size: 0.92rem; font-weight: 800; line-height: 1.24; letter-spacing: -0.01em; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; word-break: break-word; overflow-wrap: anywhere; }
+    html.ui-large .quick-assign-name { font-size: 0.96rem; line-height: 1.24; }
     .quick-assign-sub { width: 100%; min-width: 0; font-size: 0.72rem; font-weight: 600; color: #64748b; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.15; }
     .quick-assign-btn.is-current-item .quick-assign-sub { color: #15803d; }
     .inline-clear-wrap { position: relative; display: flex; align-items: center; width: 100%; }
     .inline-clear-wrap input { padding-right: 36px; width: 100%; }
     .inline-clear-x { position: absolute; right: 7px; top: 50%; transform: translateY(-50%); width: 26px; height: 26px; min-height: 26px; padding: 0; border-radius: 50%; background: #e2e8f0; color: #334155; font-size: 0.8rem; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; line-height: 1; }
+    /* v5.79：捷徑全 9 格統一套用方案 A（柔彩底＋頂部色條）並保留字體放大加粗與精簡內距 */
     .nav-slot-wrap { position: relative; display: flex; flex-direction: column; min-width: 0; }
-    .nav-slot-btn { width: 100%; min-height: 78px; padding: 20px 8px 9px; border-radius: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; text-align: center; overflow: hidden; min-width: 0; transition: transform 0.08s ease, border-color 0.14s ease, background 0.14s ease; border: 1px solid #d5dfec; background: #ffffff; color: #0f172a; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04); }
+    .nav-slot-btn { width: 100%; min-height: 76px; padding: 17px 7px 8px; border-radius: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; text-align: center; overflow: hidden; min-width: 0; font-family: "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", -apple-system, BlinkMacSystemFont, sans-serif; transition: transform 0.08s ease, border-color 0.14s ease, background 0.14s ease; border: 1px solid #d5dfec; background: #ffffff; color: #0f172a; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04); }
     .nav-slot-btn:hover:not(:disabled) { border-color: #93c5fd; background: #f8fbff; }
     .nav-slot-btn:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
     .nav-slot-btn:active:not(:disabled) { transform: scale(0.97); }
-    .nav-slot-btn.is-empty { background: #f8fafc; border: 1px dashed #cbd5e1; color: #64748b; box-shadow: none; padding-top: 18px; gap: 3px; }
+    .nav-slot-btn.is-empty { background: #f8fafc; border: 1px dashed #cbd5e1; color: #64748b; box-shadow: none; padding-top: 16px; gap: 3px; }
     .nav-slot-btn.is-empty:hover:not(:disabled) { border-color: var(--primary); color: var(--primary); background: #f0f7ff; }
+    .nav-slot-btn.is-slot-filled { background: var(--slot-soft-bg, #f8fbff); border: 1px solid var(--slot-border, #cbd5e1); box-shadow: inset 0 3.5px 0 0 var(--slot-fg, var(--primary)), 0 1px 2px rgba(15, 23, 42, 0.05); }
+    .nav-slot-btn.is-slot-filled:hover:not(:disabled) { border-color: var(--slot-fg, var(--primary)); background: var(--slot-bg, #eff6ff); }
+    .nav-slot-btn.is-slot-filled .nav-slot-num { top: 6px; left: 7px; padding: 1px 5px; border-radius: 5px; background: rgba(255, 255, 255, 0.9); border: 1px solid var(--slot-border, #cbd5e1); color: var(--slot-fg, #475569); }
+    .nav-slot-btn.is-slot-filled .nav-slot-icon-badge { border: 1px solid var(--slot-border, #cbd5e1); }
     .nav-slot-btn.is-slot-selected { border: 2px solid var(--danger) !important; background: #fef2f2 !important; box-shadow: 0 0 0 2px rgba(220, 38, 38, 0.14) !important; transform: scale(0.985); }
-    .nav-slot-num { position: absolute; top: 6px; left: 8px; font-size: 0.72rem; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1; color: #64748b; pointer-events: none; }
+    .nav-slot-num { position: absolute; top: 5px; left: 7px; font-size: 0.72rem; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1.1; color: #64748b; pointer-events: none; }
     .nav-slot-check { position: absolute; top: 6px; right: 6px; width: 22px; height: 22px; border-radius: 6px; font-size: 0.78rem; font-weight: 800; line-height: 1; background: #fff; border: 1.5px solid #94a3b8; color: transparent; display: inline-flex; align-items: center; justify-content: center; pointer-events: none; }
     .nav-slot-check.checked { background: var(--danger); border-color: var(--danger); color: #fff; }
     .nav-slot-edit-btn { position: absolute; top: 3px; right: 3px; width: 28px; height: 28px; min-height: 28px; padding: 0; border-radius: 7px; font-size: 0.82rem; line-height: 1; background: transparent; border: none; color: #64748b; display: inline-flex; align-items: center; justify-content: center; transition: background 0.12s ease, color 0.12s ease; }
-    .nav-slot-edit-btn:hover { background: #f1f5f9; color: #0f172a; }
+    .nav-slot-edit-btn:hover { background: rgba(241, 245, 249, 0.88); color: #0f172a; }
     .nav-slot-edit-btn:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; background: #f1f5f9; color: #0f172a; }
     .nav-slot-edit-btn::after { content: ''; position: absolute; inset: -8px; }
     .nav-slot-icon-badge { width: 30px; height: 30px; border-radius: 8px; font-size: 1.05rem; line-height: 1; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
     .nav-slot-plus { font-size: 1.05rem; font-weight: 600; line-height: 1; color: #94a3b8; flex-shrink: 0; }
     .nav-slot-btn.is-empty:hover:not(:disabled) .nav-slot-plus { color: var(--primary); }
-    .nav-slot-label { font-size: 0.85rem; font-weight: 700; width: 100%; min-width: 0; line-height: 1.28; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; word-break: break-word; overflow-wrap: anywhere; color: #0f172a; }
-    .nav-slot-btn.is-empty .nav-slot-label { font-weight: 600; font-size: 0.8rem; color: #64748b; }
+    .nav-slot-label { font-size: 0.94rem; font-weight: 800; width: 100%; min-width: 0; line-height: 1.24; letter-spacing: -0.01em; font-family: "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", -apple-system, BlinkMacSystemFont, sans-serif; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; word-break: break-word; overflow-wrap: anywhere; color: #0f172a; }
+    html.ui-large .nav-slot-label { font-size: 0.98rem; line-height: 1.24; }
+    .nav-slot-btn.is-empty .nav-slot-label { font-weight: 700; font-size: 0.86rem; color: #64748b; }
     .slot-manage-bar { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 10px; padding: 9px 10px; border-radius: 10px; background: #fff5f5; border: 1px solid #fecaca; flex-wrap: wrap; }
     .slot-batch-hint { font-size: 0.82rem; font-weight: 700; color: #991b1b; }
     .slot-pick-item { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 10px 10px; border: 1px solid var(--border); border-radius: 9px; margin-bottom: 6px; background: #fff; cursor: pointer; min-height: 52px; }
@@ -649,7 +659,7 @@
 <body>
 <div class="container">
   <div class="top-bar">
-    <h1>📍 位置工作台 <span id="appVersionBadge" class="ver-badge">v5.76</span> <span id="totalBadge" class="count-badge" tabindex="0" role="button" aria-label="查看全部地點列表" style="cursor:pointer;" title="點此查看全部地點列表">0 筆</span></h1>
+    <h1>📍 位置工作台 <span id="appVersionBadge" class="ver-badge">v5.80</span> <span id="totalBadge" class="count-badge" tabindex="0" role="button" aria-label="查看全部地點列表" style="cursor:pointer;" title="點此查看全部地點列表">0 筆</span></h1>
     <div class="top-actions">
       <button id="toggleUiScaleBtn" class="btn-outline btn-xs" type="button" aria-pressed="false" title="一鍵切換加大字體與按鈕">🔠 大字</button>
       <button id="openToolsBtn" class="btn-outline btn-xs" type="button">🛠️ 工具／設定</button>
@@ -1819,8 +1829,8 @@
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 <script>
 (function() {
-  // 版號常數：同步套用於畫面、標題與備份檔名（v5.76）
-  const APP_VERSION = 'v5.76';
+  // 版號常數：同步套用於畫面、標題與備份檔名（v5.80）
+  const APP_VERSION = 'v5.80';
   const STORAGE_KEY = 'saved_locations_v2';
   const SETTINGS_KEY = 'ntice_settings_v1';
   const SNAPSHOT_KEY = 'ntice_snapshot_v1';
@@ -2574,19 +2584,38 @@
     if (changed) persistTripsData();
   }
   function cleanInvalidQuickNavSlots() {
-    const existingIds = new Set(state.locations.map(x => x.id));
+    // v5.77：僅清除既無座標也無地址的無效空槽；原始紀錄已刪除時仍保留獨立捷徑
     let changed = false;
     state.quickNavSlots = state.quickNavSlots.map(s => {
       if (!s) return null;
-      if (s.id && !existingIds.has(s.id)) {
-        changed = true;
-        return null;
-      }
       const validCoord = hasValidCoords(s.lat, s.lng);
       const validAddr = s.address && !String(s.address).startsWith('（');
       if (!validCoord && !validAddr) {
         changed = true;
         return null;
+      }
+      return s;
+    });
+    if (changed) persistQuickNavSlots();
+  }
+  function preserveQuickNavSlotsBeforeRecordDelete(idsSet) {
+    // v5.77：刪除紀錄前先將最新地址／座標／分類同步進對應捷徑快照，確保捷徑獨立保留不受影響
+    if (!idsSet || !idsSet.size) return;
+    const locMap = buildLocationIdMap();
+    let changed = false;
+    state.quickNavSlots = state.quickNavSlots.map(s => {
+      if (!s || !s.id || !idsSet.has(s.id)) return s;
+      const live = locMap.get(s.id);
+      if (!live) return s;
+      const nextTag = normalizeLegacyTag(toTraditionalZhTw(live.tag || s.tag || '行程')) || '行程';
+      const nextAddr = normalizeLegacyAddressText(live.address || s.address || '');
+      const liveHasCoord = hasValidCoords(live.lat, live.lng);
+      const nextLat = liveHasCoord ? live.lat : s.lat;
+      const nextLng = liveHasCoord ? live.lng : s.lng;
+      const nextLabel = (s.label || String(live.note || '快捷地點')).slice(0, 14);
+      if (nextTag !== s.tag || nextAddr !== s.address || nextLat !== s.lat || nextLng !== s.lng || nextLabel !== s.label) {
+        changed = true;
+        return { ...s, label: nextLabel, tag: nextTag, address: nextAddr, lat: nextLat, lng: nextLng };
       }
       return s;
     });
@@ -3051,13 +3080,15 @@
       const cls = ['quick-assign-btn', isSameItem ? 'is-current-item' : (slot ? 'is-occupied' : 'is-empty-slot')];
       const badgeText = `${idx + 1}${isSameItem ? ' · 目前' : (idx < QUICK_NAV_PRIMARY_COUNT ? ' · 常駐' : '')}`;
       const st = isSameItem ? previewTagStyle : (slot ? getTagStyle(slot.tag) : null);
+      // v5.80：已佔用槽位同步套用方案 A 的 CSS 色票變數
+      const slotStyleAttr = (st && !isSameItem) ? ` style="${buildSlotThemeVars(st)}"` : '';
       const iconHtml = st
         ? `<span class="quick-assign-tag-icon" style="background:${st.bg}; color:${st.fg};">${esc(st.icon)}</span>`
         : `<span class="quick-assign-tag-icon">+</span>`;
       const nameText = isSameItem ? previewName : (slot ? (slot.label || slot.fallbackNote || '已指派') : '空槽位');
       const subText = isSameItem ? '點擊更新名稱' : (slot ? '點擊覆蓋' : `指派「${previewName}」`);
       return `
-        <button type="button" class="${cls.join(' ')}" data-direct-slot-idx="${idx}">
+        <button type="button" class="${cls.join(' ')}"${slotStyleAttr} data-direct-slot-idx="${idx}">
           <div class="quick-assign-top">
             <span class="quick-assign-num">${esc(badgeText)}</span>
             ${iconHtml}
@@ -3293,6 +3324,42 @@
     if (!state.slotBatchMode) state.selectedSlotIndices.clear();
     renderQuickNavSlots();
   }
+  function parseHexRgbTuple(hex, fallback) {
+    const clean = String(hex || '').trim().replace('#', '');
+    if (/^[0-9a-fA-F]{6}$/.test(clean)) {
+      return [
+        parseInt(clean.slice(0, 2), 16),
+        parseInt(clean.slice(2, 4), 16),
+        parseInt(clean.slice(4, 6), 16)
+      ];
+    }
+    if (/^[0-9a-fA-F]{3}$/.test(clean)) {
+      return [
+        parseInt(clean[0] + clean[0], 16),
+        parseInt(clean[1] + clean[1], 16),
+        parseInt(clean[2] + clean[2], 16)
+      ];
+    }
+    return fallback || [29, 78, 216];
+  }
+  function mixRgbTriples(weightsAndRgb) {
+    let r = 0, g = 0, b = 0;
+    weightsAndRgb.forEach(([w, rgb]) => {
+      r += w * rgb[0];
+      g += w * rgb[1];
+      b += w * rgb[2];
+    });
+    return `rgb(${Math.round(r)}, ${Math.round(g)}, ${Math.round(b)})`;
+  }
+  function buildSlotThemeVars(st) {
+    // v5.80：統一產生方案 A 柔彩底與邊框 CSS 變數，供主捷徑網格與指派槽位彈窗共用
+    const bgRgb = parseHexRgbTuple(st && st.bg, [239, 246, 255]);
+    const fgRgb = parseHexRgbTuple(st && st.fg, [29, 78, 216]);
+    const whiteRgb = [255, 255, 255];
+    const softBg = mixRgbTriples([[0.50, bgRgb], [0.46, whiteRgb], [0.04, fgRgb]]);
+    const borderSoft = mixRgbTriples([[0.72, bgRgb], [0.28, fgRgb]]);
+    return `--slot-bg:${esc(st.bg)}; --slot-fg:${esc(st.fg)}; --slot-soft-bg:${softBg}; --slot-border:${borderSoft};`;
+  }
   function buildQuickNavSlotHtml(rawSlot, idx, locMap) {
     const slot = resolveQuickNavSlotItem(rawSlot, locMap);
     if (!slot) {
@@ -3309,14 +3376,16 @@
     const st = getTagStyle(slot.tag);
     const displayLabel = slot.label || slot.fallbackNote || '快捷地點';
     const isSlotSelected = state.slotBatchMode && state.selectedSlotIndices.has(idx);
-    const btnCls = ['nav-slot-btn'];
+    // v5.79：全部 9 格統一套用方案 A（柔彩底＋頂部色條）
+    const slotCssVars = buildSlotThemeVars(st);
+    const btnCls = ['nav-slot-btn', 'is-slot-filled'];
     if (isSlotSelected) btnCls.push('is-slot-selected');
     const cornerBadge = state.slotBatchMode
       ? `<span class="nav-slot-check ${isSlotSelected ? 'checked' : ''}">${isSlotSelected ? '✓' : ''}</span>`
       : `<button type="button" class="nav-slot-edit-btn" data-slot-edit="${idx}" title="更換或清空此槽位" aria-label="設定槽位 ${idx + 1}">✎</button>`;
     return `
       <div class="nav-slot-wrap">
-        <button type="button" class="${btnCls.join(' ')}" data-slot-go="${idx}" title="${state.slotBatchMode ? '點擊勾選/取消' : '一鍵導航至：' + esc(displayLabel)}" aria-label="${state.slotBatchMode ? `槽位 ${idx + 1}：${esc(displayLabel)}，點擊勾選移除` : `槽位 ${idx + 1}：導航至 ${esc(displayLabel)}`}">
+        <button type="button" class="${btnCls.join(' ')}" style="${slotCssVars}" data-slot-go="${idx}" title="${state.slotBatchMode ? '點擊勾選/取消' : '一鍵導航至：' + esc(displayLabel)}" aria-label="${state.slotBatchMode ? `槽位 ${idx + 1}：${esc(displayLabel)}，點擊勾選移除` : `槽位 ${idx + 1}：導航至 ${esc(displayLabel)}`}">
           <span class="nav-slot-num">${idx + 1}</span>
           <span class="nav-slot-icon-badge" style="background:${st.bg}; color:${st.fg};">${esc(st.icon)}</span>
           <span class="nav-slot-label">${esc(displayLabel)}</span>
@@ -12114,12 +12183,12 @@
         if (idx === -1) return;
         saveAutoSnapshot(`刪除「${state.locations[idx].note}」前`);
         const snap = snapshotForUndo();
+        // v5.77：刪除紀錄點前同步快照並保留捷徑槽位，不連動移除已設捷徑
+        preserveQuickNavSlotsBeforeRecordDelete(new Set([id]));
         const removed = state.locations.splice(idx, 1)[0];
         invalidateGeoCacheById(id);
         state.selectedIds.delete(id);
         state.expandedIds.delete(id);
-        state.quickNavSlots = state.quickNavSlots.map(s => (s && s.id === id ? null : s));
-        persistQuickNavSlots();
         syncRouteStopsWithState();
         syncQuickParkFollowupState();
         saveData({ trackChange: true });
@@ -12142,9 +12211,9 @@
         abortBatchRetryMissingCoords();
         saveAutoSnapshot(`批次刪除 ${curCount} 筆前`);
         const snap = snapshotForUndo();
+        // v5.77：批次刪除紀錄前同步快照並保留捷徑槽位，不連動移除已設捷徑
+        preserveQuickNavSlotsBeforeRecordDelete(state.selectedIds);
         state.selectedIds.forEach(id => invalidateGeoCacheById(id));
-        state.quickNavSlots = state.quickNavSlots.map(s => (s && s.id && state.selectedIds.has(s.id) ? null : s));
-        persistQuickNavSlots();
         state.locations = state.locations.filter(x => !state.selectedIds.has(x.id));
         state.selectedIds.clear();
         if (!state.locations.length && state.selectMode) {
@@ -14270,7 +14339,7 @@
       if (optAll) optAll.textContent = `✅ 全選 (${items.length})`;
       if (optFound) optFound.textContent = `📍 僅選已查得 (${foundCount})`;
       if (optUniq) {
-        optUniq.textContent = dupCount > 0 ? `🧹 略過重複 (排 ${dupCount} 筆)` : '������ 僅選未重複（無重複）';
+        optUniq.textContent = dupCount > 0 ? `🧹 略過重複 (排 ${dupCount} 筆)` : '🧹 僅選未重複（無重複）';
         optUniq.disabled = dupCount === 0;
       }
       quickPickSel.value = '';
@@ -18253,9 +18322,9 @@
     abortBatchRetryMissingCoords();
     saveAutoSnapshot(reasonLabel);
     const snap = snapshotForUndo();
+    // v5.77：封存清理刪除紀錄前同步快照並保留捷徑槽位，不連動移除已設捷徑
+    preserveQuickNavSlotsBeforeRecordDelete(idsSet);
     idsSet.forEach(id => invalidateGeoCacheById(id));
-    state.quickNavSlots = state.quickNavSlots.map(s => (s && s.id && idsSet.has(s.id) ? null : s));
-    persistQuickNavSlots();
     state.locations = state.locations.filter(x => !idsSet.has(x.id));
     idsSet.forEach(id => {
       state.selectedIds.delete(id);
