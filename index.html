@@ -1,12 +1,12 @@
-<!-- 位置紀錄工作台 v5.89｜更新日期：2026-12-14｜由 v5.88 升級：簡易版地圖頁（html.ui-simple #page-map）同步放大頂部操作鈕、路線與提示文字，並於簡易版搜尋存入純門牌地址時自動開啟好記名稱補填提示（非簡易版完全維持原貌） -->
+<!-- 位置紀錄工作台 v5.91｜更新日期：2026-12-15｜由 v5.90 升級：再精簡「紀錄點窗格」高度與結構，嚴格收斂為 3 排以內（第1排標題＋右上完成／更多、第2排單行標籤＋右側距離、第3排地址＋右下導航；點擊標題或地址仍可展開全文） -->
 <!DOCTYPE html>
 <html lang="zh-TW">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>位置紀錄工作台 v5.89</title>
+  <title>位置紀錄工作台 v5.91</title>
   <meta name="description" content="純單頁式位置紀錄、門牌地址查詢與行程導航工作台" />
-  <meta property="og:title" content="位置紀錄工作台 v5.89" />
+  <meta property="og:title" content="位置紀錄工作台 v5.91" />
   <meta property="og:description" content="純單頁式位置紀錄、門牌地址查詢與行程導航工作台" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
   <style>
@@ -300,38 +300,45 @@
     .cal-day-btn.is-selected .cal-dot { background: #fff; }
     .cal-cnt { font-size: 0.7rem; line-height: 1; font-weight: 700; opacity: 0.9; }
     .active-filter-chip { display: inline-flex; align-items: center; gap: 4px; background: #dbeafe; color: #1e40af; border: 1px solid #93c5fd; border-radius: 999px; padding: 4px 10px; min-height: 30px; font-size: 0.8rem; font-weight: 700; cursor: pointer; }
-    .day-group-block { border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; margin-bottom: 11px; background: #fff; }
+    .day-group-block { border: 1px solid var(--border); border-radius: 12px; padding: 10px 11px; margin-bottom: 11px; background: #f8fafc; }
     .day-group-block:last-child { margin-bottom: 0; }
-    .day-group-head { display: flex; justify-content: space-between; align-items: center; gap: 6px; padding-bottom: 7px; margin-bottom: 5px; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+    .day-group-head { display: flex; justify-content: space-between; align-items: center; gap: 6px; padding-bottom: 8px; margin-bottom: 8px; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
     .day-group-title { font-size: 0.96rem; font-weight: 800; color: #0f172a; }
     .day-group-sub { font-size: 0.82rem; color: var(--muted); font-weight: 700; }
-    .done-status-btn { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 3px; padding: 7px 11px; min-height: 42px; min-width: 42px; border-radius: 8px; font-size: 0.92rem; font-weight: 800; border: 1.5px solid #cbd5e1; background: #f8fafc; color: #1e293b; flex-shrink: 0; line-height: 1.1; transition: all 0.12s ease; }
+    /* v5.91：紀錄點窗格嚴格收斂為 3 排以內（第1排標題＋右上操作、第2排單行標籤＋距離、第3排地址＋右下導航） */
+    .done-status-btn { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 4px; padding: 5px 8px; min-height: 36px; min-width: 36px; border-radius: 8px; font-size: 0.84rem; font-weight: 800; border: 1.5px solid #cbd5e1; background: #f8fafc; color: #334155; flex-shrink: 0; line-height: 1.1; transition: all 0.12s ease; white-space: nowrap; }
     .done-status-btn:active { transform: scale(0.95); }
     .done-status-btn.checked { background: #dcfce7; border-color: #22c55e; color: #15803d; }
-    .multi-box-badge { width: 26px; height: 26px; border-radius: 7px; border: 2px solid #475569; background: #fff; color: transparent; font-size: 0.86rem; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 2px; }
+    .done-status-icon { font-size: 0.96rem; line-height: 1; }
+    .done-status-text { font-size: 0.8rem; line-height: 1; }
+    @media (max-width: 480px) { .done-status-text { display: none; } }
+    .multi-box-badge { width: 24px; height: 24px; border-radius: 7px; border: 2px solid #475569; background: #fff; color: transparent; font-size: 0.82rem; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
     .multi-box-badge.checked { background: var(--primary); border-color: var(--primary); color: #fff; }
     .select-mode-hint { display: none; background: #eff6ff; border: 1px solid #93c5fd; color: #1e40af; border-radius: 9px; padding: 8px 10px; font-size: 0.85rem; font-weight: 700; margin-bottom: 8px; line-height: 1.45; }
     .select-mode-hint.show { display: block; }
-    .record-item { border-bottom: 1px solid #e2e8f0; padding: 12px 0; display: flex; flex-direction: column; gap: 5px; }
-    .record-item:first-child { padding-top: 3px; }
-    .record-item:last-child { border-bottom: none; padding-bottom: 3px; }
-    .record-item.is-pinned { border-left: 4px solid #f59e0b; padding-left: 9px; background: linear-gradient(90deg, rgba(254, 243, 199, 0.42), transparent 60%); border-radius: 7px; }
+    .record-item { background: #ffffff; border: 1px solid #dbe4f0; border-radius: 12px; padding: 10px 12px; margin-bottom: 7px; display: flex; flex-direction: column; gap: 5px; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04); transition: border-color 0.14s ease, box-shadow 0.14s ease, background 0.14s ease; }
+    .record-item:last-child { margin-bottom: 0; }
+    .record-item.is-pinned { border-color: #fcd34d; border-left: 4px solid #f59e0b; padding-left: 10px; background: linear-gradient(180deg, #fffbeb 0%, #ffffff 55%); }
+    .record-item.is-done { background: #f8fafc; border-color: #e2e8f0; opacity: 0.88; }
     .record-item.is-done .record-title { text-decoration: line-through; color: #64748b; }
-    .record-item.is-done { opacity: 0.86; }
-    .record-item.is-archived { opacity: 0.9; background: #f8fafc; padding: 10px 11px; border-radius: 10px; margin-bottom: 7px; border-bottom: none; }
-    .record-item.is-selectable { cursor: pointer; padding: 10px 11px; border-radius: 10px; margin-bottom: 7px; border: 1px solid var(--border); }
-    .record-item.is-selected { background: #eff6ff !important; border-color: #60a5fa !important; opacity: 1 !important; }
-    .record-row-main { display: flex; align-items: flex-start; justify-content: space-between; gap: 9px; }
-    .record-left-cluster { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-width: 0; flex: 1; }
-    .record-title-row { display: flex; align-items: flex-start; gap: 8px; width: 100%; min-width: 0; }
-    .record-meta-line { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; width: 100%; font-size: 0.82rem; color: var(--muted); line-height: 1.4; font-variant-numeric: tabular-nums; }
-    .record-meta-tag { font-weight: 800; display: inline-flex; align-items: center; gap: 3px; }
-    .record-meta-pin { display: inline-flex; align-items: center; font-weight: 800; color: #92400e; background: #fef3c7; border: 1px solid #f59e0b; border-radius: 5px; padding: 1px 6px; font-size: 0.76rem; }
-    .record-meta-sep { color: #94a3b8; user-select: none; }
-    .record-meta-click { cursor: pointer; text-decoration: underline dotted #64748b; text-underline-offset: 2px; color: #1e293b; font-weight: 600; }
-    .record-meta-click:hover { color: var(--primary); }
-    .record-meta-slot { color: #1d4ed8; font-weight: 800; }
-    .record-title { font-weight: 800; font-size: 1.04rem; color: #0f172a; line-height: 1.42; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; word-break: break-word; cursor: pointer; flex: 1; min-width: 0; }
+    .record-item.is-archived { opacity: 0.92; background: #f8fafc; border-color: #cbd5e1; }
+    .record-item.is-selectable { cursor: pointer; border-color: #cbd5e1; }
+    .record-item.is-selected { background: #eff6ff !important; border-color: #3b82f6 !important; box-shadow: 0 0 0 1px rgba(59, 130, 246, 0.25); opacity: 1 !important; }
+    .record-row-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-width: 0; }
+    .record-title-row { display: flex; align-items: center; gap: 7px; flex: 1; min-width: 0; }
+    .record-top-acts { display: flex; align-items: center; gap: 5px; flex-shrink: 0; }
+    .record-row-meta { display: flex; align-items: center; justify-content: space-between; gap: 6px; width: 100%; min-width: 0; }
+    .record-meta-line { display: flex; align-items: center; gap: 4px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; flex: 1; min-width: 0; font-size: 0.76rem; color: var(--muted); line-height: 1.25; font-variant-numeric: tabular-nums; }
+    .record-meta-line::-webkit-scrollbar { display: none; }
+    .record-meta-line > * { flex-shrink: 0; white-space: nowrap; }
+    .record-item.is-expanded .record-meta-line { flex-wrap: wrap; overflow-x: visible; }
+    .record-meta-tag { font-weight: 800; display: inline-flex; align-items: center; gap: 3px; padding: 2px 6px; border-radius: 6px; border: 1px solid rgba(15, 23, 42, 0.08); }
+    .record-meta-pin { display: inline-flex; align-items: center; font-weight: 800; color: #92400e; background: #fef3c7; border: 1px solid #f59e0b; border-radius: 6px; padding: 2px 6px; }
+    .record-meta-time, .record-meta-arch { display: inline-flex; align-items: center; font-weight: 600; color: #475569; background: #f1f5f9; border: 1px solid #e2e8f0; border-radius: 6px; padding: 2px 6px; }
+    .record-meta-click { cursor: pointer; display: inline-flex; align-items: center; gap: 3px; color: #1e293b; background: #f1f5f9; border: 1px solid #dbe4f0; border-radius: 6px; padding: 2px 6px; font-weight: 700; transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease; }
+    .record-meta-click:hover, .record-meta-click:active { background: #eff6ff; border-color: #93c5fd; color: var(--primary); }
+    .record-meta-slot { display: inline-flex; align-items: center; color: #1d4ed8; background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 6px; padding: 2px 6px; font-weight: 800; }
+    .record-title { font-weight: 800; font-size: 1.03rem; color: #0f172a; line-height: 1.32; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; flex: 1; min-width: 0; }
     .manual-status-note { margin: 0 0 7px; padding: 8px 10px; border-radius: 8px; font-size: 0.84rem; line-height: 1.45; background: #f8fafc; border: 1px solid var(--border); color: #1e293b; display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
     .manual-status-note .manual-status-text { flex: 1; min-width: 0; word-break: break-word; }
     .manual-status-note button { flex-shrink: 0; }
@@ -339,25 +346,21 @@
     .manual-status-note.is-warn { background: #fffbeb; border-color: #fcd34d; color: #92400e; }
     .manual-edit-fields { display: none; margin: 0 0 7px; padding: 9px; border-radius: 9px; background: #f8fafc; border: 1px dashed #94a3b8; }
     .manual-edit-fields.show { display: block; }
-    .record-item.is-expanded .record-title { display: block; -webkit-line-clamp: unset; overflow: visible; }
+    .record-item.is-expanded .record-row-top { align-items: flex-start; }
+    .record-item.is-expanded .record-title { white-space: normal; word-break: break-word; overflow: visible; line-height: 1.38; }
     .pill { font-size: 0.76rem; padding: 2px 7px; border-radius: 6px; font-weight: 700; flex-shrink: 0; display: inline-flex; align-items: center; gap: 3px; }
-    .record-subline { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding-left: 0; font-size: 0.85rem; color: #334155; }
-    .record-item.is-selectable .record-subline { padding-left: 34px; }
+    .record-row-bottom { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-width: 0; }
+    .record-subline { display: flex; align-items: center; flex: 1; min-width: 0; font-size: 0.84rem; color: #475569; }
+    .record-item.is-selectable .record-subline { padding-left: 0; }
     .record-sub-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; min-width: 0; cursor: pointer; }
-    .record-item.is-expanded .record-sub-text { white-space: normal; word-break: break-word; line-height: 1.45; }
-    .record-actions { display: flex; gap: 6px; align-items: center; flex-shrink: 0; flex-wrap: wrap; justify-content: flex-end; max-width: 100%; }
-    a.nav-link { position: relative; text-decoration: none; padding: 7px 12px; min-height: 42px; display: inline-flex; align-items: center; justify-content: center; gap: 4px; border-radius: 9px; font-size: 0.88rem; font-weight: 800; white-space: nowrap; background: #15803d; border: 1px solid #166534; color: #ffffff; box-shadow: 0 1px 3px rgba(21,128,61,0.22); }
+    .record-item.is-expanded .record-row-bottom { align-items: flex-end; }
+    .record-item.is-expanded .record-sub-text { white-space: normal; word-break: break-word; line-height: 1.42; }
+    .record-dist-badge { flex-shrink: 0; font-size: 0.75rem; font-weight: 800; color: #1e40af; background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 6px; padding: 2px 6px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    a.nav-link { position: relative; text-decoration: none; padding: 7px 12px; min-height: 40px; display: inline-flex; align-items: center; justify-content: center; gap: 4px; border-radius: 9px; font-size: 0.88rem; font-weight: 800; white-space: nowrap; background: #15803d; border: 1px solid #166534; color: #ffffff; box-shadow: 0 1px 3px rgba(21,128,61,0.22); flex-shrink: 0; }
     a.nav-link:active { transform: scale(0.97); }
-    .more-btn { position: relative; padding: 7px 11px; min-height: 42px; min-width: 42px; display: inline-flex; align-items: center; justify-content: center; font-size: 1rem; line-height: 1.1; background: #f8fafc; border: 1.5px solid var(--border); color: var(--text); }
-    .record-actions .done-status-btn::after, .record-actions a.nav-link::after, .record-actions .more-btn::after { content: ''; position: absolute; inset: -4px -2px; }
-    @media (max-width: 460px) {
-      html.ui-large .record-row-main { flex-direction: column; align-items: stretch; gap: 8px; }
-      html.ui-large .record-actions { justify-content: flex-start; }
-    }
-    @media (max-width: 380px) {
-      .record-row-main { flex-direction: column; align-items: stretch; gap: 8px; }
-      .record-actions { justify-content: flex-start; }
-    }
+    .record-item a.nav-link { min-height: 36px; padding: 5px 11px; font-size: 0.85rem; border-radius: 8px; }
+    .more-btn { position: relative; padding: 5px 8px; min-height: 36px; min-width: 36px; display: inline-flex; align-items: center; justify-content: center; font-size: 1rem; line-height: 1.1; background: #f8fafc; border: 1.5px solid var(--border); color: var(--text); border-radius: 8px; flex-shrink: 0; }
+    .record-top-acts .done-status-btn::after, .record-top-acts .more-btn::after, .record-row-bottom a.nav-link::after { content: ''; position: absolute; inset: -4px -2px; }
     .empty-state { text-align: center; color: #475569; padding: 18px 0; font-size: 0.92rem; font-weight: 600; }
     .collapsible-panel { display: none; margin-top: 7px; padding-top: 7px; border-top: 1px dashed var(--border); }
     .collapsible-panel.show { display: block; }
@@ -804,16 +807,16 @@
   html.ui-simple #page-list .record-list-count-badge { font-size: 0.9rem; padding: 3px 9px; }
   html.ui-simple #page-list #selectModeBtn,
   html.ui-simple #page-list #listInlineSelectAllBtn { min-height: 44px; padding: 8px 13px; font-size: 0.94rem; }
-  html.ui-simple #page-list .record-item { padding: 14px 12px; margin-bottom: 10px; border: 1.5px solid #cbd5e1; border-radius: 14px; background: #ffffff; gap: 7px; }
-  html.ui-simple #page-list .record-item.is-pinned { border-left: 5px solid #f59e0b; }
-  html.ui-simple #page-list .record-row-main { flex-direction: column; align-items: stretch; gap: 10px; }
-  html.ui-simple #page-list .record-title { font-size: 1.16rem; line-height: 1.44; }
-  html.ui-simple #page-list .record-meta-line { font-size: 0.9rem; gap: 7px; }
-  html.ui-simple #page-list .record-subline { font-size: 0.94rem; }
-  html.ui-simple #page-list .record-actions { justify-content: flex-start; gap: 8px; }
-  html.ui-simple #page-list .record-actions a.nav-link { flex: 1 1 130px; min-height: 48px; font-size: 1rem; border-radius: 11px; }
-  html.ui-simple #page-list .record-actions .done-status-btn { min-height: 48px; padding: 8px 14px; font-size: 1rem; border-radius: 11px; }
-  html.ui-simple #page-list .record-actions .more-btn { min-height: 48px; min-width: 50px; padding: 8px 14px; font-size: 1.1rem; border-radius: 11px; }
+  html.ui-simple #page-list .record-item { padding: 11px 12px; margin-bottom: 8px; gap: 6px; border: 1.5px solid #cbd5e1; border-radius: 13px; background: #ffffff; }
+  html.ui-simple #page-list .record-item.is-pinned { border-color: #fcd34d; border-left: 5px solid #f59e0b; padding-left: 10px; background: linear-gradient(180deg, #fffbeb 0%, #ffffff 55%); }
+  html.ui-simple #page-list .record-title { font-size: 1.12rem; line-height: 1.35; }
+  html.ui-simple #page-list .record-meta-line { font-size: 0.84rem; gap: 5px; }
+  html.ui-simple #page-list .record-subline { font-size: 0.92rem; }
+  html.ui-simple #page-list .record-dist-badge { font-size: 0.82rem; padding: 2px 7px; }
+  html.ui-simple #page-list .record-item .done-status-btn,
+  html.ui-simple #page-list .record-item .more-btn { min-height: 42px; min-width: 42px; padding: 6px 10px; font-size: 1rem; border-radius: 10px; }
+  html.ui-simple #page-list .record-item .done-status-text { display: none !important; }
+  html.ui-simple #page-list .record-item a.nav-link { min-height: 42px; padding: 7px 14px; font-size: 0.96rem; border-radius: 10px; }
   /* v5.89：簡易版地圖頁（html.ui-simple #page-map）大按鍵與提示文字放大（非簡易版完全不套用） */
   html.ui-simple #page-map .section-title { font-size: 1.12rem; }
   html.ui-simple #page-map .row-acts { gap: 8px; }
@@ -831,7 +834,7 @@
 <body>
 <div class="container">
   <div class="top-bar">
-    <h1>📍 位置工作台 <span id="appVersionBadge" class="ver-badge">v5.89</span> <span id="totalBadge" class="count-badge" tabindex="0" role="button" aria-label="查看全部地點列表" style="cursor:pointer;" title="點此查看全部地點列表">0 筆</span></h1>
+    <h1>📍 位置工作台 <span id="appVersionBadge" class="ver-badge">v5.91</span> <span id="totalBadge" class="count-badge" tabindex="0" role="button" aria-label="查看全部地點列表" style="cursor:pointer;" title="點此查看全部地點列表">0 筆</span></h1>
     <div class="top-actions">
       <button id="toggleSimpleModeBtn" class="btn-outline btn-xs" type="button" aria-pressed="false" title="切換為精簡實用的大按鍵簡易版介面">🧩 簡易版</button>
       <button id="openToolsBtn" class="btn-outline btn-xs" type="button">🛠️ 工具／設定</button>
@@ -2211,8 +2214,8 @@
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 <script>
 (function() {
-  // 版號常數：同步套用於畫面、標題與備份檔名（v5.89）
-  const APP_VERSION = 'v5.89';
+  // 版號常數：同步套用於畫面、標題與備份檔名（v5.91）
+  const APP_VERSION = 'v5.91';
   const STORAGE_KEY = 'saved_locations_v2';
   const SETTINGS_KEY = 'ntice_settings_v1';
   const SNAPSHOT_KEY = 'ntice_snapshot_v1';
@@ -12878,16 +12881,19 @@
           if (s && s.id === item.id) acc.push(idx + 1);
           return acc;
         }, []);
+    // v5.90：地址文字與距離標籤分離，避免長地址將距離截斷
     const mainSubParts = [];
     if (parkShort) mainSubParts.push(`🅿️ ${parkShort}`);
     const cleanAddr = item.address && !item.address.startsWith('（') ? item.address : '';
     if (cleanAddr) mainSubParts.push(cleanAddr);
     else if (hasValidCoords(item.lat, item.lng)) mainSubParts.push(`${item.lat}, ${item.lng}`);
-    if (Number.isFinite(dist)) mainSubParts.push(`距 ${formatDist(dist)}`);
     const subText = mainSubParts.join(' · ') || '點擊查看詳情';
+    const distBadgeHtml = Number.isFinite(dist)
+      ? `<span class="record-dist-badge" title="與目前參考位置之直線距離">距 ${esc(formatDist(dist))}</span>`
+      : '';
     const shortClock = clockStr ? clockStr.slice(0, 5) : '';
     const dateLabel = state.groupByDate
-      ? (shortClock ? `🕒 ${esc(shortClock)}` : '')
+      ? (shortClock ? `<span class="record-meta-time">🕒 ${esc(shortClock)}</span>` : '')
       : `<span class="record-meta-click" data-filter-date="${esc(dateKey)}" title="點此篩選同日：${esc(item.timestamp)}">📅 ${esc(dateKey.slice(5))}${shortClock ? ' ' + esc(shortClock) : ''}</span>`;
     const tripLabel = item.tripName
       ? `<span class="record-meta-click" data-filter-trip="${esc(item.tripName)}" title="點此篩選此團：${esc(item.tripName)}">🧳 ${esc(item.tripName)}</span>`
@@ -12904,21 +12910,22 @@
     const pinBadge = item.pinned
       ? '<span class="record-meta-pin">📌 置頂</span>'
       : '';
-    const archLabel = item.archived ? '<span>已收起</span>' : '';
+    const archLabel = item.archived ? '<span class="record-meta-arch">📦 已收起</span>' : '';
+    // v5.90：Meta 列改以微標籤呈現並移除雜亂中點分隔符
     const metaParts = [
-      `<span class="record-meta-tag" style="color:${st.fg};">${esc(st.icon)} ${esc(item.tag || '行程')}</span>`,
+      `<span class="record-meta-tag" style="color:${esc(st.fg)}; background:${esc(st.bg)};">${esc(st.icon)} ${esc(item.tag || '行程')}</span>`,
       pinBadge,
       dateLabel,
       tripLabel,
       slotLabel,
       missingCoordBadge,
       archLabel
-    ].filter(Boolean).join('<span class="record-meta-sep">·</span>');
+    ].filter(Boolean).join('');
     const leftControlHtml = isSelecting
       ? `<span class="multi-box-badge ${isSelected ? 'checked' : ''}">${isSelected ? selOrder : ''}</span>`
       : '';
     const doneToggleBtnHtml = (!compact && !isSelecting)
-      ? `<button type="button" class="done-status-btn ${item.done ? 'checked' : ''}" data-act="done" title="${item.done ? '取消完成' : '標記完成'}">${item.done ? '✓' : '○'}</button>`
+      ? `<button type="button" class="done-status-btn ${item.done ? 'checked' : ''}" data-act="done" title="${item.done ? '取消完成' : '標記完成'}" aria-pressed="${item.done ? 'true' : 'false'}"><span class="done-status-icon">${item.done ? '✓' : '○'}</span><span class="done-status-text">${item.done ? '已完成' : '完成'}</span></button>`
       : '';
     const itemClasses = [
       'record-item',
@@ -12929,24 +12936,28 @@
       (isSelecting && isSelected) ? 'is-selected' : '',
       isExpanded ? 'is-expanded' : ''
     ].filter(Boolean).join(' ');
+    // v5.91：紀錄點窗格收斂為嚴格 3 排（1.標題＋右上完成/更多、2.單行Meta＋右側距離、3.地址＋右下導航）
     return `
       <div class="${itemClasses}" data-id="${esc(item.id)}">
-        <div class="record-row-main">
-          <div class="record-left-cluster">
-            <div class="record-title-row">
-              ${leftControlHtml}
-              <span class="record-title" ${isSelecting ? '' : 'data-act="toggle-expand"'} title="點擊展開或收合完整資訊">${esc(item.note)}</span>
-            </div>
-            <div class="record-meta-line">${metaParts}</div>
+        <div class="record-row-top">
+          <div class="record-title-row">
+            ${leftControlHtml}
+            <span class="record-title" ${isSelecting ? '' : 'data-act="toggle-expand"'} title="點擊展開或收合完整資訊">${esc(item.note)}</span>
           </div>
-          <div class="record-actions">
+          <div class="record-top-acts">
             ${doneToggleBtnHtml}
-            <a class="nav-link" href="${preferredHref}" data-scheme="${esc(preferredSchemeHref)}" target="_blank" rel="noopener noreferrer">🧭 導航</a>
             <button class="more-btn" type="button" data-act="more" aria-label="更多操作">⋯</button>
           </div>
         </div>
-        <div class="record-subline">
-          <span class="record-sub-text" ${isSelecting ? '' : 'data-act="toggle-expand"'}>${esc(subText)}</span>
+        <div class="record-row-meta">
+          <div class="record-meta-line">${metaParts}</div>
+          ${distBadgeHtml}
+        </div>
+        <div class="record-row-bottom">
+          <div class="record-subline">
+            <span class="record-sub-text" ${isSelecting ? '' : 'data-act="toggle-expand"'}>${esc(subText)}</span>
+          </div>
+          <a class="nav-link" href="${preferredHref}" data-scheme="${esc(preferredSchemeHref)}" target="_blank" rel="noopener noreferrer">🧭 導航</a>
         </div>
       </div>
     `;
