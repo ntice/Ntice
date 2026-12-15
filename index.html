@@ -1,12 +1,12 @@
-<!-- 位置紀錄工作台 v7.2｜更新日期：2026-12-15｜由 v7.1 升級：版本切換固定於右上角、首次開啟預設簡易版並記憶最後使用版本、極矮螢幕圖示彈窗置中防截斷、簡易版即時推薦相對時間自動刷新、卡片圖示按鈕加上可點擊視覺提示 -->
+<!-- 位置紀錄工作台 v7.3｜更新日期：2026-12-15｜由 v7.2 升級：頂部列改為貼齊置頂、右上角清楚顯示目前版本文字（「簡易版／完整版」）與「⇄ 切換」按鈕、匯入備份保留本機使用版本偏好、簡易版筆數徽章簡化顯示 -->
 <!DOCTYPE html>
 <html lang="zh-TW">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>位置紀錄工作台 v7.2</title>
+  <title>位置紀錄工作台 v7.3</title>
   <meta name="description" content="純單頁式位置紀錄、門牌地址查詢與行程導航工作台" />
-  <meta property="og:title" content="位置紀錄工作台 v7.2" />
+  <meta property="og:title" content="位置紀錄工作台 v7.3" />
   <meta property="og:description" content="純單頁式位置紀錄、門牌地址查詢與行程導航工作台" />
   <script>
     // v7.2：於畫面繪製前預先判斷版本偏好（首次開啟預設簡易版，否則依上次使用版本），避免閃爍
@@ -28,12 +28,16 @@
   * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", sans-serif; -webkit-tap-highlight-color: transparent; }
   body { background: var(--bg); color: var(--text); margin: 0; padding: 10px 10px calc(32px + env(safe-area-inset-bottom, 0px)); display: flex; justify-content: center; min-height: 100vh; min-height: 100dvh; line-height: 1.45; }
   .container { width: 100%; max-width: 760px; min-width: 0; }
-  /* v7.2：頂部預留右上角固定版本切換鈕空間，確保標題與工具鈕不重疊 */
-  .top-bar { position: relative; display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; flex-wrap: wrap; min-height: 44px; padding-right: 112px; }
-  html.ui-large .top-bar { padding-right: 126px; }
-  h1 { font-size: 1.15rem; font-weight: 800; margin: 0; white-space: normal; display: inline-flex; align-items: center; gap: 6px; letter-spacing: -0.01em; flex-wrap: wrap; min-width: 0; max-width: 100%; }
+  /* v7.3：整列頂部導覽改為 sticky 置頂，右上角固定顯示目前版本文字＋切換按鈕，不遮擋下方捲動內容 */
+  .top-bar { position: sticky; top: 0; z-index: 870; display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin: -10px -10px 8px; padding: calc(10px + env(safe-area-inset-top, 0px)) 10px 8px; background: rgba(241, 245, 249, 0.95); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); border-bottom: 1px solid rgba(203, 213, 225, 0.72); }
+  h1 { font-size: 1.15rem; font-weight: 800; margin: 0; white-space: normal; display: inline-flex; align-items: center; gap: 6px; letter-spacing: -0.01em; flex-wrap: wrap; min-width: 0; flex: 1 1 auto; padding-top: 3px; }
   .ver-badge { font-size: 0.78rem; font-weight: 700; color: var(--muted); background: #e2e8f0; border: 1px solid #cbd5e1; border-radius: 6px; padding: 1px 6px; line-height: 1.3; }
-  .top-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; max-width: 100%; }
+  .top-actions { display: flex; flex-direction: column; align-items: flex-end; gap: 5px; flex-shrink: 0; margin-left: auto; max-width: 100%; }
+  @media (min-width: 520px) {
+    .top-bar { align-items: center; }
+    h1 { padding-top: 0; }
+    .top-actions { flex-direction: row-reverse; align-items: center; gap: 6px; }
+  }
   .count-badge { font-size: 0.84rem; color: #1e40af; background: #eff6ff; border: 1px solid #bfdbfe; padding: 2px 7px; border-radius: 999px; white-space: nowrap; font-weight: 700; }
   .nav-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; background: #cbd5e1; padding: 4px; border-radius: 12px; margin-bottom: 10px; }
   .tab-btn { border: none; background: transparent; color: #1e293b; padding: 10px 6px; border-radius: 9px; font-size: 0.96rem; font-weight: 800; cursor: pointer; white-space: nowrap; position: relative; transition: background 0.15s ease, color 0.15s ease; min-height: 46px; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
@@ -148,26 +152,37 @@
   .btn-danger-solid { background: var(--danger); color: #fff; }
   .btn-outline { background: #f8fafc; border: 1.5px solid var(--border); color: var(--text); }
   .btn-xs { padding: 6px 11px; font-size: 0.84rem; border-radius: 8px; min-height: 38px; display: inline-flex; align-items: center; justify-content: center; gap: 4px; }
-  .top-actions .btn-xs { min-height: 40px; padding: 6px 11px; font-size: 0.86rem; }
-  /* v7.2：版本切換鈕固定於畫面右上角，捲動與換行皆不跑位 */
-  #toggleSimpleModeBtn {
-    position: fixed;
-    top: calc(8px + env(safe-area-inset-top, 0px));
-    right: max(10px, calc(50% - 380px));
-    z-index: 870;
-    min-height: 40px;
-    padding: 6px 12px;
+  .top-actions .btn-xs { min-height: 36px; padding: 5px 10px; font-size: 0.84rem; }
+  /* v7.3：右上角版本文字＋切換按鈕組合盒 */
+  .version-switch-group {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 3px 3px 10px;
+    border-radius: 10px;
+    background: #ffffff;
+    border: 1.5px solid #cbd5e1;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+    flex-shrink: 0;
+  }
+  .mode-status-text {
     font-size: 0.86rem;
-    background: rgba(255, 255, 255, 0.94);
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
-    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.14);
+    font-weight: 800;
+    color: #334155;
+    white-space: nowrap;
+    line-height: 1.2;
   }
-  #toggleSimpleModeBtn.active-toggle {
-    background: rgba(219, 234, 254, 0.96);
-    border-color: #60a5fa;
-    color: #1d4ed8;
+  .mode-status-text.is-simple { color: #1d4ed8; }
+  #toggleSimpleModeBtn {
+    min-height: 34px;
+    padding: 4px 10px;
+    font-size: 0.82rem;
+    border-radius: 7px;
+    white-space: nowrap;
   }
+  html.ui-simple .version-switch-group { padding: 3px 3px 3px 11px; border-color: #93c5fd; background: #eff6ff; }
+  html.ui-simple .mode-status-text { font-size: 0.94rem; }
+  html.ui-simple #toggleSimpleModeBtn { min-height: 38px; padding: 5px 11px; font-size: 0.9rem; background: #ffffff; border-color: #60a5fa; color: #1d4ed8; }
   .btn-xs.active-toggle { background: #dbeafe; border-color: #60a5fa; color: #1d4ed8; font-weight: 800; }
   .btn-xs.has-active-filters { background: #fffbeb; border-color: #f59e0b; color: #92400e; font-weight: 800; }
   .scroll-bar { display: flex; flex-wrap: nowrap; overflow-x: auto; gap: 6px; margin-bottom: 7px; padding-bottom: 2px; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
@@ -1049,9 +1064,12 @@
 <body>
 <div class="container">
   <div class="top-bar">
-    <h1>📍 位置工作台 <span id="appVersionBadge" class="ver-badge">v7.2</span> <span id="totalBadge" class="count-badge" tabindex="0" role="button" aria-label="查看全部地點列表" style="cursor:pointer;" title="點此查看全部地點列表">0 筆</span></h1>
+    <h1>📍 位置工作台 <span id="appVersionBadge" class="ver-badge">v7.3</span> <span id="totalBadge" class="count-badge" tabindex="0" role="button" aria-label="查看全部地點列表" style="cursor:pointer;" title="點此查看全部地點列表">0 筆</span></h1>
     <div class="top-actions">
-      <button id="toggleSimpleModeBtn" class="btn-outline btn-xs" type="button" aria-pressed="false" title="切換為精簡實用的大按鍵簡易版介面">🧩 簡易版</button>
+      <div id="versionSwitchGroup" class="version-switch-group" role="group" aria-label="介面版本切換">
+        <span id="currentModeLabel" class="mode-status-text is-simple">簡易版</span>
+        <button id="toggleSimpleModeBtn" class="btn-outline btn-xs" type="button" aria-pressed="true" title="目前為簡易版，點此切換為完整版介面">⇄ 切換</button>
+      </div>
       <button id="openToolsBtn" class="btn-outline btn-xs" type="button">🛠️ 工具／設定</button>
     </div>
   </div>
@@ -2387,8 +2405,8 @@
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 <script>
 (function() {
-  // 版號常數：同步套用於畫面、標題與備份檔名（v7.2）
-  const APP_VERSION = 'v7.2';
+  // 版號常數：同步套用於畫面、標題與備份檔名（v7.3）
+  const APP_VERSION = 'v7.3';
   const STORAGE_KEY = 'saved_locations_v2';
   const SETTINGS_KEY = 'ntice_settings_v1';
   const SNAPSHOT_KEY = 'ntice_snapshot_v1';
@@ -5567,16 +5585,24 @@
       document.documentElement.classList.toggle('ui-simple', on);
       document.documentElement.classList.toggle('ui-simple-subpage', on && state.simpleSubPage !== 'home');
     }
+    const modeLabel = $('currentModeLabel');
+    if (modeLabel) {
+      modeLabel.textContent = on ? '簡易版' : '完整版';
+      modeLabel.classList.toggle('is-simple', on);
+    }
     const btn = $('toggleSimpleModeBtn');
     if (btn) {
       btn.classList.toggle('active-toggle', on);
       btn.setAttribute('aria-pressed', on ? 'true' : 'false');
-      btn.textContent = on ? '↩️ 完整版' : '🧩 簡易版';
-      btn.title = on ? '切回完整功能版介面' : '切換為精簡實用的大按鍵簡易版介面';
+      btn.textContent = '⇄ 切換';
+      const tip = on ? '目前為簡易版，點此切換為完整版介面' : '目前為完整版，點此切換為簡易版介面';
+      btn.title = tip;
+      btn.setAttribute('aria-label', tip);
     }
     syncThumbDockVisibility();
     if (typeof syncAllTagSelects === 'function') syncAllTagSelects();
     if (typeof updateBackupUI === 'function') updateBackupUI();
+    if (typeof updateTotalBadgeText === 'function') updateTotalBadgeText();
     if (on) renderSimpleModeDynamicViews();
   }
   // v7.1：簡易版「即時推薦」親和相對時間（約幾分鐘／小時前）
@@ -6103,6 +6129,21 @@
     });
     if (addedTag) persistCustomTags();
   }
+  // v7.3：簡易版頂部筆數徽章簡化顯示有效筆數，不顯示封存字樣
+  function updateTotalBadgeText() {
+    const badge = $('totalBadge');
+    if (!badge) return;
+    if (idbState.hydrating) {
+      badge.textContent = `${idbState.pendingMarkerCount || 0} 筆(載入中)`;
+      return;
+    }
+    const activeCount = state.locations.filter(x => !x.archived).length;
+    const archCount = state.locations.length - activeCount;
+    const isSimpleMode = !!(settings && settings.simpleMode);
+    badge.textContent = (!isSimpleMode && archCount > 0)
+      ? `${activeCount} 筆 · 已收起 ${archCount}`
+      : `${isSimpleMode ? activeCount : state.locations.length} 筆`;
+  }
   // v5.99：支援局部刷新模式（opts.scope: 'list-state' | 'tag-change'），未傳參數時維持完整刷新
   function refreshViews(opts) {
     const scope = (opts && opts.scope) || 'full';
@@ -6114,15 +6155,7 @@
       Array.from(state.selectedIds).forEach(id => { if (!validLocIds.has(id)) state.selectedIds.delete(id); });
       Array.from(state.expandedIds).forEach(id => { if (!validLocIds.has(id)) state.expandedIds.delete(id); });
     }
-    if (idbState.hydrating) {
-      $('totalBadge').textContent = `${idbState.pendingMarkerCount || 0} 筆(載入中)`;
-    } else {
-      const activeCount = state.locations.filter(x => !x.archived).length;
-      const archCount = state.locations.length - activeCount;
-      $('totalBadge').textContent = archCount > 0
-        ? `${activeCount} 筆 · 已收起 ${archCount}`
-        : `${state.locations.length} 筆`;
-    }
+    updateTotalBadgeText();
     if (isFull) {
       syncAllTagSelects();
       syncActiveContextBadge();
@@ -15823,10 +15856,7 @@
         settings.uiTextScale = p.uiTextScale;
         navPrefChanged = true;
       }
-      if (typeof p.simpleMode === 'boolean') {
-        settings.simpleMode = p.simpleMode;
-        navPrefChanged = true;
-      }
+      // v7.3：匯入備份檔時保留本機目前使用之版本（simpleMode），避免長輩介面意外切換
       if (navPrefChanged) {
         persistSettings();
         syncNavPrefControls();
