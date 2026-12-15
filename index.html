@@ -1,12 +1,12 @@
-<!-- 位置紀錄工作台 v5.87｜更新日期：2026-12-14｜由 v5.86 升級：取消右上角「大字」按鈕、新增「簡易版」精簡大按鍵模式（非簡易版維持原有介面、按鈕與字體設定不變），並修補跨分頁同步、大容量儲存與清理確認流程 -->
+<!-- 位置紀錄工作台 v5.89｜更新日期：2026-12-14｜由 v5.88 升級：簡易版地圖頁（html.ui-simple #page-map）同步放大頂部操作鈕、路線與提示文字，並於簡易版搜尋存入純門牌地址時自動開啟好記名稱補填提示（非簡易版完全維持原貌） -->
 <!DOCTYPE html>
 <html lang="zh-TW">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>位置紀錄工作台 v5.87</title>
+  <title>位置紀錄工作台 v5.89</title>
   <meta name="description" content="純單頁式位置紀錄、門牌地址查詢與行程導航工作台" />
-  <meta property="og:title" content="位置紀錄工作台 v5.87" />
+  <meta property="og:title" content="位置紀錄工作台 v5.89" />
   <meta property="og:description" content="純單頁式位置紀錄、門牌地址查詢與行程導航工作台" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
   <style>
@@ -790,12 +790,48 @@
   .simple-nav-grid-3 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   @media (max-width: 360px) { .simple-nav-grid-3 { grid-template-columns: 1fr; } }
   .simple-nav-span2 { grid-column: 1 / -1; min-height: 58px !important; }
+  /* v5.88：簡易版專用 — 捷徑快速編輯鈕、搜尋分類選擇與清單頁（html.ui-simple #page-list）大字大按鍵優化（非簡易版完全不套用） */
+  .simple-slot-wrap { position: relative; display: flex; min-width: 0; }
+  .simple-slot-btn.is-has-edit { padding-right: 40px; }
+  .simple-slot-edit-btn { position: absolute; top: 7px; right: 6px; width: 32px; height: 32px; min-height: 32px; padding: 0; border-radius: 8px; border: 1px solid rgba(15, 23, 42, 0.14); background: rgba(255, 255, 255, 0.92); color: #334155; font-size: 0.92rem; line-height: 1; display: inline-flex; align-items: center; justify-content: center; }
+  .simple-slot-edit-btn:hover, .simple-slot-edit-btn:active { background: #fff; color: var(--primary); border-color: var(--primary); }
+  .simple-cand-tag-select { width: 100%; min-height: 44px; margin-bottom: 8px; font-size: 0.96rem; font-weight: 700; border-radius: 10px; background: #f8fafc; }
+  html.ui-simple #listFilterCollapsedRow .search-card-collapsed-bar { min-height: 50px; font-size: 0.98rem; flex-basis: 100%; }
+  html.ui-simple #listFilterCollapsedRow .list-collapsed-quick-acts { flex: 1 1 auto; margin-left: 0; }
+  html.ui-simple #listFilterCollapsedRow .list-collapsed-quick-btn { flex: 1 1 0; min-height: 48px; font-size: 0.94rem; justify-content: center; }
+  html.ui-simple #listFilterCollapsedRow #listCollapsedResetBtn { min-height: 48px; font-size: 0.94rem; }
+  html.ui-simple #page-list .record-list-title { font-size: 1.12rem; }
+  html.ui-simple #page-list .record-list-count-badge { font-size: 0.9rem; padding: 3px 9px; }
+  html.ui-simple #page-list #selectModeBtn,
+  html.ui-simple #page-list #listInlineSelectAllBtn { min-height: 44px; padding: 8px 13px; font-size: 0.94rem; }
+  html.ui-simple #page-list .record-item { padding: 14px 12px; margin-bottom: 10px; border: 1.5px solid #cbd5e1; border-radius: 14px; background: #ffffff; gap: 7px; }
+  html.ui-simple #page-list .record-item.is-pinned { border-left: 5px solid #f59e0b; }
+  html.ui-simple #page-list .record-row-main { flex-direction: column; align-items: stretch; gap: 10px; }
+  html.ui-simple #page-list .record-title { font-size: 1.16rem; line-height: 1.44; }
+  html.ui-simple #page-list .record-meta-line { font-size: 0.9rem; gap: 7px; }
+  html.ui-simple #page-list .record-subline { font-size: 0.94rem; }
+  html.ui-simple #page-list .record-actions { justify-content: flex-start; gap: 8px; }
+  html.ui-simple #page-list .record-actions a.nav-link { flex: 1 1 130px; min-height: 48px; font-size: 1rem; border-radius: 11px; }
+  html.ui-simple #page-list .record-actions .done-status-btn { min-height: 48px; padding: 8px 14px; font-size: 1rem; border-radius: 11px; }
+  html.ui-simple #page-list .record-actions .more-btn { min-height: 48px; min-width: 50px; padding: 8px 14px; font-size: 1.1rem; border-radius: 11px; }
+  /* v5.89：簡易版地圖頁（html.ui-simple #page-map）大按鍵與提示文字放大（非簡易版完全不套用） */
+  html.ui-simple #page-map .section-title { font-size: 1.12rem; }
+  html.ui-simple #page-map .row-acts { gap: 8px; }
+  html.ui-simple #page-map .row-acts .btn-xs { min-height: 46px; padding: 8px 13px; font-size: 0.96rem; border-radius: 10px; }
+  html.ui-simple #page-map .map-mode-banner,
+  html.ui-simple #page-map .map-cap-banner { font-size: 0.96rem; padding: 10px 12px; }
+  html.ui-simple #page-map #mapLaunchSelectedRouteBtn,
+  html.ui-simple #page-map #mapToggleRenderCapBtn,
+  html.ui-simple #page-map #mapStopGeocodeBtn { min-height: 46px; padding: 8px 14px; font-size: 0.96rem; border-radius: 10px; }
+  html.ui-simple #page-map #mapHelp { font-size: 0.92rem; line-height: 1.5; }
+  html.ui-simple #page-map .leaflet-popup-content a.map-popup-nav,
+  html.ui-simple #page-map .leaflet-popup-content button.map-popup-btn { min-height: 42px; font-size: 0.92rem; }
 </style>
 </head>
 <body>
 <div class="container">
   <div class="top-bar">
-    <h1>📍 位置工作台 <span id="appVersionBadge" class="ver-badge">v5.87</span> <span id="totalBadge" class="count-badge" tabindex="0" role="button" aria-label="查看全部地點列表" style="cursor:pointer;" title="點此查看全部地點列表">0 筆</span></h1>
+    <h1>📍 位置工作台 <span id="appVersionBadge" class="ver-badge">v5.89</span> <span id="totalBadge" class="count-badge" tabindex="0" role="button" aria-label="查看全部地點列表" style="cursor:pointer;" title="點此查看全部地點列表">0 筆</span></h1>
     <div class="top-actions">
       <button id="toggleSimpleModeBtn" class="btn-outline btn-xs" type="button" aria-pressed="false" title="切換為精簡實用的大按鍵簡易版介面">🧩 簡易版</button>
       <button id="openToolsBtn" class="btn-outline btn-xs" type="button">🛠️ 工具／設定</button>
@@ -2175,8 +2211,8 @@
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 <script>
 (function() {
-  // 版號常數：同步套用於畫面、標題與備份檔名（v5.87）
-  const APP_VERSION = 'v5.87';
+  // 版號常數：同步套用於畫面、標題與備份檔名（v5.89）
+  const APP_VERSION = 'v5.89';
   const STORAGE_KEY = 'saved_locations_v2';
   const SETTINGS_KEY = 'ntice_settings_v1';
   const SNAPSHOT_KEY = 'ntice_snapshot_v1';
@@ -5127,10 +5163,13 @@
           const cssVars = buildSlotThemeVars(st);
           const label = slot.label || slot.fallbackNote || `捷徑 ${idx + 1}`;
           return `
-            <button type="button" class="simple-slot-btn" style="${cssVars}" data-simple-slot-go="${idx}">
-              <span class="simple-slot-icon" style="background:${st.bg}; color:${st.fg};">${esc(st.icon)}</span>
-              <span class="simple-slot-label">${esc(label)}</span>
-            </button>
+            <div class="simple-slot-wrap">
+              <button type="button" class="simple-slot-btn is-has-edit" style="${cssVars}" data-simple-slot-go="${idx}">
+                <span class="simple-slot-icon" style="background:${st.bg}; color:${st.fg};">${esc(st.icon)}</span>
+                <span class="simple-slot-label">${esc(label)}</span>
+              </button>
+              <button type="button" class="simple-slot-edit-btn" data-simple-slot-edit="${idx}" title="編輯常用捷徑 #${idx + 1}" aria-label="編輯常用捷徑 ${esc(label)}">✎</button>
+            </div>
           `;
         }).join('');
         if (firstEmpty) {
@@ -10574,7 +10613,7 @@
       sel.value = preferredTag;
     });
     placeResultsBox.classList.add('show');
-    // v5.87：同步更新簡易版搜尋結果大按鍵卡片
+    // v5.88：同步更新簡易版搜尋結果大按鍵卡片（含分類標籤選擇）
     const simpleResEl = $('simpleSearchResults');
     if (simpleResEl) {
       if (state.lastSearchCandidates.length > 0) {
@@ -10585,6 +10624,7 @@
             <div class="simple-cand-card">
               <div class="simple-cand-name">${esc(c.displayName || c.name)}${distBadge}</div>
               <div class="simple-cand-addr">${esc(c.address || `${c.lat}, ${c.lng}`)}</div>
+              <select class="simple-cand-tag-select" aria-label="選擇存入分類">${tagOptsHtml}</select>
               <div class="simple-cand-acts">
                 <a class="nav-link" href="${preferredHref}" data-scheme="${esc(preferredSchemeHref)}" target="_blank" rel="noopener noreferrer">🧭 直接導航</a>
                 <button class="btn-primary" type="button" data-simple-cand-save="${idx}">📍 記下來</button>
@@ -10592,6 +10632,9 @@
             </div>
           `;
         }).join('');
+        simpleResEl.querySelectorAll('select.simple-cand-tag-select').forEach(sel => {
+          sel.value = preferredTag;
+        });
         simpleResEl.classList.add('show');
       } else {
         simpleResEl.innerHTML = '';
@@ -18030,7 +18073,15 @@
       const idx = parseInt(saveBtn.getAttribute('data-simple-cand-save'), 10);
       const cand = state.lastSearchCandidates[idx];
       if (!cand) return;
-      saveSearchResultRecord(cand.displayName || cand.name, cand.address, cand.lat, cand.lng, '行程');
+      const cardEl = saveBtn.closest('.simple-cand-card');
+      const tagSel = cardEl ? cardEl.querySelector('select.simple-cand-tag-select') : null;
+      const chosenTag = (tagSel && tagSel.value) ? tagSel.value : '行程';
+      const savedRec = saveSearchResultRecord(cand.displayName || cand.name, cand.address, cand.lat, cand.lng, chosenTag);
+      // v5.89：簡易版存入純門牌／地址時亦自動引導補填好記名稱
+      if (savedRec && typeof savedRec === 'object' && savedRec.id && cand.isPureAddressNoPoi) {
+        openEditModal(savedRec.id, { promptRenameHint: true });
+        showToast(`✅ 已存入「${savedRec.note}」，可直接補上朋友家／取貨點等好記名稱`);
+      }
     });
   }
   if ($('simpleSmartReturnWrap')) {
@@ -18049,6 +18100,7 @@
     $('simpleQuickSlotsGrid').addEventListener('click', e => {
       const editBtn = e.target.closest('button[data-simple-slot-edit]');
       if (editBtn) {
+        e.stopPropagation();
         const idx = parseInt(editBtn.getAttribute('data-simple-slot-edit'), 10);
         if (idx >= 0 && idx < QUICK_NAV_SLOT_COUNT) openQuickNavSlotModal(idx);
         return;
