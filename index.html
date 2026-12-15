@@ -1,12 +1,12 @@
-<!-- 位置紀錄工作台 v5.95｜更新日期：2026-12-15｜由 v5.94 升級：第一頁改為「記目前位置／記停車位」雙主鍵、查地址更多改為懸浮下拉選單、列表卡片左滑露出置頂鈕、新增雙軌快速改分類 -->
+<!-- 位置紀錄工作台 v5.96｜更新日期：2026-12-15｜由 v5.95 升級：移除常用捷徑路線功能；整併重複 visibilitychange 監聽、補強 idb-only 跨分頁同步與寫入失敗警示、補齊 esc() 單引號跳脫 -->
 <!DOCTYPE html>
 <html lang="zh-TW">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>位置紀錄工作台 v5.95</title>
+  <title>位置紀錄工作台 v5.96</title>
   <meta name="description" content="純單頁式位置紀錄、門牌地址查詢與行程導航工作台" />
-  <meta property="og:title" content="位置紀錄工作台 v5.95" />
+  <meta property="og:title" content="位置紀錄工作台 v5.96" />
   <meta property="og:description" content="純單頁式位置紀錄、門牌地址查詢與行程導航工作台" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
   <style>
@@ -894,7 +894,7 @@
 <body>
 <div class="container">
   <div class="top-bar">
-    <h1>📍 位置工作台 <span id="appVersionBadge" class="ver-badge">v5.95</span> <span id="totalBadge" class="count-badge" tabindex="0" role="button" aria-label="查看全部地點列表" style="cursor:pointer;" title="點此查看全部地點列表">0 筆</span></h1>
+    <h1>📍 位置工作台 <span id="appVersionBadge" class="ver-badge">v5.96</span> <span id="totalBadge" class="count-badge" tabindex="0" role="button" aria-label="查看全部地點列表" style="cursor:pointer;" title="點此查看全部地點列表">0 筆</span></h1>
     <div class="top-actions">
       <button id="toggleSimpleModeBtn" class="btn-outline btn-xs" type="button" aria-pressed="false" title="切換為精簡實用的大按鍵簡易版介面">🧩 簡易版</button>
       <button id="openToolsBtn" class="btn-outline btn-xs" type="button">🛠️ 工具／設定</button>
@@ -1133,7 +1133,6 @@
         </div>
         <div class="quick-nav-head-acts">
           <button type="button" id="addQuickNavSlotBtn" class="btn-outline btn-xs" title="新增常用捷徑（自動往前遞補順序）">＋ 新增</button>
-          <button type="button" id="launchSlotsRouteBtn" class="btn-success btn-xs" style="display:none;" title="確認或調整站點增減與順序後開啟多點導航">🗺️ 路線</button>
           <button type="button" id="toggleSlotBatchModeBtn" class="btn-outline btn-xs" style="display:none;">🗑️ 清理</button>
           <button type="button" id="toggleQuickNavBtn" class="btn-outline btn-xs" style="display:none;" aria-expanded="false" aria-controls="quickNavExtraWrap" title="展開第 4～9 格擴充捷徑">展開 ▾</button>
         </div>
@@ -1439,7 +1438,6 @@
         <span>🚀 一鍵導航（找車／常用捷徑）</span>
         <div class="row-acts">
           <button id="simpleAddQuickSlotBtn" class="btn-outline btn-xs" type="button" style="min-height:38px;">＋ 新增捷徑</button>
-          <button id="simpleSlotsRouteBtn" class="btn-success btn-xs" type="button" style="display:none; min-height:38px;">🗺️ 捷徑路線</button>
         </div>
       </div>
       <div id="simpleSmartReturnWrap" class="simple-smart-list"></div>
@@ -2307,8 +2305,8 @@
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 <script>
 (function() {
-  // 版號常數：同步套用於畫面、標題與備份檔名（v5.95）
-  const APP_VERSION = 'v5.95';
+  // 版號常數：同步套用於畫面、標題與備份檔名（v5.96）
+  const APP_VERSION = 'v5.96';
   const STORAGE_KEY = 'saved_locations_v2';
   const SETTINGS_KEY = 'ntice_settings_v1';
   const SNAPSHOT_KEY = 'ntice_snapshot_v1';
@@ -2498,12 +2496,21 @@
       return fallbackVal;
     }
   }
-  let storageWarned = false;
+  // v5.96：改為 15 秒冷卻期提示，避免一次寫入失敗後後續永久靜默吞錯
+  let lastStorageWarnAt = 0;
+  function warnStorageWriteFailure() {
+    const now = Date.now();
+    if (now - lastStorageWarnAt >= 15000 && typeof showToast === 'function') {
+      lastStorageWarnAt = now;
+      showToast('⚠️ 瀏覽器儲存空間已滿或寫入失敗，請立即下載備份檔以免資料遺失', null, null, 5000);
+    }
+  }
   function safeSetStorage(key, val) {
     const strVal = String(val);
     memoryStore[key] = strVal;
     try {
       window.localStorage.setItem(key, strVal);
+      return true;
     } catch (e) {
       if (key === SNAPSHOT_KEY || key === GEO_CACHE_STORAGE_KEY) {
         try { window.localStorage.removeItem(key); } catch (e2) {}
@@ -2512,7 +2519,7 @@
           idbState.lastSnapBytes = 0;
           delete memoryStore[SNAPSHOT_KEY];
         }
-        return;
+        return false;
       }
       try {
         window.localStorage.removeItem(GEO_CACHE_STORAGE_KEY);
@@ -2523,12 +2530,10 @@
         cachedSnapshotObj = null;
         idbState.lastSnapBytes = 0;
         window.localStorage.setItem(key, strVal);
-        return;
+        return true;
       } catch (e3) {
-        if (!storageWarned && typeof showToast === 'function') {
-          storageWarned = true;
-          showToast('⚠️ 瀏覽器儲存空間已滿，請立即下載備份檔以免資料遺失', null, null, 5000);
-        }
+        warnStorageWriteFailure();
+        return false;
       }
     }
   }
@@ -3911,11 +3916,6 @@
     Array.from(state.selectedSlotIndices).forEach(idx => {
       if (!filledIndices.includes(idx)) state.selectedSlotIndices.delete(idx);
     });
-    const routeBtn = $('launchSlotsRouteBtn');
-    if (routeBtn) {
-      routeBtn.style.display = (!state.slotBatchMode && filledIndices.length >= 2) ? 'inline-flex' : 'none';
-      routeBtn.textContent = `🗺️ 路線(${filledIndices.length})`;
-    }
     toggleBtn.style.display = (!state.slotBatchMode && filledIndices.length > 0) ? 'inline-flex' : 'none';
     toggleBtn.classList.toggle('active-toggle', state.slotBatchMode);
     toggleBtn.textContent = '🗑️ 清理';
@@ -5783,7 +5783,6 @@
     // 2) v5.94：常用捷徑大按鍵網格（修復 getEffectiveSlotStyle、僅顯示已設定捷徑窗框，未設定不留空白佔位）
     const quickSec = $('simpleQuickNavSection');
     const slotsGrid = $('simpleQuickSlotsGrid');
-    const routeBtn = $('simpleSlotsRouteBtn');
     const addSlotBtn = $('simpleAddQuickSlotBtn');
     if (slotsGrid) {
       const locMap = buildLocationIdMap();
@@ -5822,10 +5821,6 @@
       }
       if (addSlotBtn) {
         addSlotBtn.style.display = filled.length < QUICK_NAV_SLOT_COUNT ? 'inline-flex' : 'none';
-      }
-      if (routeBtn) {
-        const routableSlots = filled.filter(x => hasValidCoords(x.slot.lat, x.slot.lng) || x.slot.address);
-        routeBtn.style.display = routableSlots.length >= 2 ? 'inline-flex' : 'none';
       }
     }
   }
@@ -6427,19 +6422,6 @@
       .filter(Boolean);
     if (chosen.length < 2) { showToast('請先勾選至少 2 個地點'); return; }
     openRouteOrderModalWithStops(chosen, '↕️ 調整路線與增減地點', 'select');
-  }
-  function openSlotsRouteModal() {
-    const locMap = buildLocationIdMap();
-    const slotStops = [];
-    for (let i = 0; i < QUICK_NAV_SLOT_COUNT; i++) {
-      const st = buildRouteStopFromSlot(i, locMap);
-      if (st) slotStops.push(st);
-    }
-    if (slotStops.length < 2) {
-      showToast('⚠️ 至少需要設定 2 個導航槽位才能規劃依序路線');
-      return;
-    }
-    openRouteOrderModalWithStops(slotStops, '🧭 槽位依序路線（導航前增減／調整）', 'slots');
   }
   function syncRouteAddStopSelect() {
     const sel = $('routeAddStopSelect');
@@ -14790,7 +14772,8 @@
           if (!writePointerToLs()) safeSetStorage(STORAGE_KEY, jsonStr);
           else delete memoryStore[STORAGE_KEY];
         } else {
-          safeSetStorage(STORAGE_KEY, jsonStr);
+          // v5.96：若 IndexedDB 與 localStorage 皆寫入失敗，明確警示使用者備份
+          if (!safeSetStorage(STORAGE_KEY, jsonStr)) warnStorageWriteFailure();
         }
         broadcastSync('locations');
       });
@@ -14807,14 +14790,17 @@
           idbState.lastMode = 'idb-only';
           memoryStore[STORAGE_KEY] = jsonStr;
         } else {
-          safeSetStorage(STORAGE_KEY, jsonStr);
+          lsOk = safeSetStorage(STORAGE_KEY, jsonStr);
           idbState.lastMode = 'localStorage';
         }
       }
       if (idbState.supported) {
         idbSet(STORAGE_KEY, jsonStr).then(ok => {
           if (seq !== idbState.saveSeq) return;
-          if (!lsOk && ok) writePointerToLs();
+          if (!lsOk) {
+            if (ok) writePointerToLs();
+            else warnStorageWriteFailure();
+          }
           broadcastSync('locations');
         });
       } else {
@@ -18222,9 +18208,10 @@
       try { batchMissingGeoController.abort(); } catch {}
     }
   }
+  // v5.96：補齊單引號跳脫，確保套入單引號屬性模板時安全無誤
   function esc(str) {
     return String(str == null ? '' : str)
-      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
   }
   /* ================= 事件綁定 ================= */
   const modalCleanupHandlers = [];
@@ -18811,9 +18798,6 @@
       openQuickNavSlotModal(nextIdx);
     });
   }
-  $('launchSlotsRouteBtn').addEventListener('click', () => {
-    openSlotsRouteModal();
-  });
   $('toggleSlotBatchModeBtn').addEventListener('click', () => {
     setSlotBatchMode(!state.slotBatchMode);
   });
@@ -19646,11 +19630,6 @@
         return;
       }
       openQuickNavSlotModal(nextIdx);
-    });
-  }
-  if ($('simpleSlotsRouteBtn')) {
-    $('simpleSlotsRouteBtn').addEventListener('click', () => {
-      openSlotsRouteModal();
     });
   }
   if ($('simpleOpenListBtn')) {
@@ -22353,12 +22332,26 @@
           }
         }
       };
-      loadData();
-      if (idbState.supported && (idbState.hydrating || fromBroadcast || idbState.lastMode === 'idb-only')) {
+      // v5.96：收到跨分頁更新時取消本分頁尚未落盤的舊延遲計時器，避免回寫覆蓋；且 idb-only 不先清空畫面避免閃白
+      if (pendingSaveTimer) {
+        clearTimeout(pendingSaveTimer);
+        pendingSaveTimer = null;
+        pendingSaveTrackChange = false;
+      }
+      const lsPtr = parseIdbPointer(safeGetStorage(STORAGE_KEY, ''));
+      if (lsPtr && idbState.supported) {
+        idbState.pendingMarkerCount = Number(lsPtr.count) || 0;
+        idbState.lastLocBytes = Number(lsPtr.bytes) || 0;
+        idbState.lastMode = 'idb-only';
         hydrateFromIdb({ locationsOnly: true, forceSync: true }).then(checkEditingExistsAfterSync);
       } else {
-        refreshViews();
-        checkEditingExistsAfterSync();
+        loadData();
+        if (idbState.supported && (idbState.hydrating || fromBroadcast || idbState.lastMode === 'idb-only')) {
+          hydrateFromIdb({ locationsOnly: true, forceSync: true }).then(checkEditingExistsAfterSync);
+        } else {
+          refreshViews();
+          checkEditingExistsAfterSync();
+        }
       }
       return;
     }
@@ -22370,9 +22363,10 @@
     }
     if (kind === 'geo_cache') { loadPersistedGeoCache(); return; }
     if (kind === 'settings') { settings = loadSettings(); syncNavPrefControls(); updateBackupUI(); refreshViews(); return; }
-    if (kind === 'tag_styles') { state.tagStyles = loadTagStyles(); refreshViews(); return; }
-    if (kind === 'trips') { state.trips = loadTripsData(); refreshViews(); return; }
-    if (kind === 'custom_tags') { state.customTags = loadCustomTags(); refreshViews(); return; }
+    // v5.96：同步標籤樣式／自訂標籤／團名時，一併刷新下拉選單確保工具箱與編輯框選項同步
+    if (kind === 'tag_styles') { state.tagStyles = loadTagStyles(); syncAllTagSelects(); refreshViews(); return; }
+    if (kind === 'trips') { state.trips = loadTripsData(); syncTripSelectors(); refreshViews(); return; }
+    if (kind === 'custom_tags') { state.customTags = loadCustomTags(); syncAllTagSelects(); refreshViews(); return; }
     if (kind === 'quick_nav_slots') { state.quickNavSlots = loadQuickNavSlots(); renderQuickNavSlots(); renderSimpleModeDynamicViews(); return; }
     if (kind === 'recent_open') { initRecentOpenPref(); syncRecentCollapseUI(); return; }
     if (kind === 'search_history') { state.searchHistory = loadSearchHistory(); renderSearchHistoryBar(); }
@@ -22404,13 +22398,7 @@
       applyCrossTabSyncKind(msg.kind, true);
     };
   }
-  // v5.87：頁面進入背景時即刻觸發 flush，減少 idb-only 模式下關閉分頁來不及落盤的風險
-  document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'hidden') {
-      flushPendingSaveData();
-      if (persistGeoCacheTimer) persistGeoCacheNow();
-    }
-  });
+  // v5.96：已整併重複的 visibilitychange 監聽器，統一由上方單一監聽器處理背景存檔與回前景刷新
   window.addEventListener('pagehide', () => {
     flushPendingSaveData();
     if (persistGeoCacheTimer) persistGeoCacheNow();
