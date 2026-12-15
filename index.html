@@ -1,12 +1,12 @@
-<!-- 位置紀錄工作台 v7.3｜更新日期：2026-12-15｜由 v7.2 升級：頂部列改為貼齊置頂、右上角清楚顯示目前版本文字（「簡易版／完整版」）與「⇄ 切換」按鈕、匯入備份保留本機使用版本偏好、簡易版筆數徽章簡化顯示 -->
+<!-- 位置紀錄工作台 v7.4｜更新日期：2026-12-15｜由 v7.3 升級：極矮橫向螢幕自動取消置頂列以保留可視高度、右上角版本文字加上「目前：」前綴（「目前：簡易版／目前：完整版」）提升長輩辨識直覺度 -->
 <!DOCTYPE html>
 <html lang="zh-TW">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>位置紀錄工作台 v7.3</title>
+  <title>位置紀錄工作台 v7.4</title>
   <meta name="description" content="純單頁式位置紀錄、門牌地址查詢與行程導航工作台" />
-  <meta property="og:title" content="位置紀錄工作台 v7.3" />
+  <meta property="og:title" content="位置紀錄工作台 v7.4" />
   <meta property="og:description" content="純單頁式位置紀錄、門牌地址查詢與行程導航工作台" />
   <script>
     // v7.2：於畫面繪製前預先判斷版本偏好（首次開啟預設簡易版，否則依上次使用版本），避免閃爍
@@ -37,6 +37,10 @@
     .top-bar { align-items: center; }
     h1 { padding-top: 0; }
     .top-actions { flex-direction: row-reverse; align-items: center; gap: 6px; }
+  }
+  /* v7.4：極矮橫向螢幕停用頂部列固定吸頂，避免壓縮捲動可視區域 */
+  @media (max-height: 480px) {
+    .top-bar { position: static; }
   }
   .count-badge { font-size: 0.84rem; color: #1e40af; background: #eff6ff; border: 1px solid #bfdbfe; padding: 2px 7px; border-radius: 999px; white-space: nowrap; font-weight: 700; }
   .nav-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; background: #cbd5e1; padding: 4px; border-radius: 12px; margin-bottom: 10px; }
@@ -181,8 +185,14 @@
     white-space: nowrap;
   }
   html.ui-simple .version-switch-group { padding: 3px 3px 3px 11px; border-color: #93c5fd; background: #eff6ff; }
-  html.ui-simple .mode-status-text { font-size: 0.94rem; }
+  html.ui-simple .mode-status-text { font-size: 0.92rem; }
   html.ui-simple #toggleSimpleModeBtn { min-height: 38px; padding: 5px 11px; font-size: 0.9rem; background: #ffffff; border-color: #60a5fa; color: #1d4ed8; }
+  @media (max-width: 340px) {
+    .version-switch-group { padding: 2px 2px 2px 8px; gap: 4px; }
+    html.ui-simple .version-switch-group { padding: 2px 2px 2px 8px; gap: 4px; }
+    .mode-status-text, html.ui-simple .mode-status-text { font-size: 0.8rem; }
+    #toggleSimpleModeBtn, html.ui-simple #toggleSimpleModeBtn { padding: 4px 8px; font-size: 0.8rem; }
+  }
   .btn-xs.active-toggle { background: #dbeafe; border-color: #60a5fa; color: #1d4ed8; font-weight: 800; }
   .btn-xs.has-active-filters { background: #fffbeb; border-color: #f59e0b; color: #92400e; font-weight: 800; }
   .scroll-bar { display: flex; flex-wrap: nowrap; overflow-x: auto; gap: 6px; margin-bottom: 7px; padding-bottom: 2px; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
@@ -1064,10 +1074,10 @@
 <body>
 <div class="container">
   <div class="top-bar">
-    <h1>📍 位置工作台 <span id="appVersionBadge" class="ver-badge">v7.3</span> <span id="totalBadge" class="count-badge" tabindex="0" role="button" aria-label="查看全部地點列表" style="cursor:pointer;" title="點此查看全部地點列表">0 筆</span></h1>
+    <h1>📍 位置工作台 <span id="appVersionBadge" class="ver-badge">v7.4</span> <span id="totalBadge" class="count-badge" tabindex="0" role="button" aria-label="查看全部地點列表" style="cursor:pointer;" title="點此查看全部地點列表">0 筆</span></h1>
     <div class="top-actions">
       <div id="versionSwitchGroup" class="version-switch-group" role="group" aria-label="介面版本切換">
-        <span id="currentModeLabel" class="mode-status-text is-simple">簡易版</span>
+        <span id="currentModeLabel" class="mode-status-text is-simple">目前：簡易版</span>
         <button id="toggleSimpleModeBtn" class="btn-outline btn-xs" type="button" aria-pressed="true" title="目前為簡易版，點此切換為完整版介面">⇄ 切換</button>
       </div>
       <button id="openToolsBtn" class="btn-outline btn-xs" type="button">🛠️ 工具／設定</button>
@@ -2405,8 +2415,8 @@
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 <script>
 (function() {
-  // 版號常數：同步套用於畫面、標題與備份檔名（v7.3）
-  const APP_VERSION = 'v7.3';
+  // 版號常數：同步套用於畫面、標題與備份檔名（v7.4）
+  const APP_VERSION = 'v7.4';
   const STORAGE_KEY = 'saved_locations_v2';
   const SETTINGS_KEY = 'ntice_settings_v1';
   const SNAPSHOT_KEY = 'ntice_snapshot_v1';
@@ -5587,7 +5597,8 @@
     }
     const modeLabel = $('currentModeLabel');
     if (modeLabel) {
-      modeLabel.textContent = on ? '簡易版' : '完整版';
+      // v7.4：版本狀態文字加上「目前：」前綴，提升直覺辨識度
+      modeLabel.textContent = on ? '目前：簡易版' : '目前：完整版';
       modeLabel.classList.toggle('is-simple', on);
     }
     const btn = $('toggleSimpleModeBtn');
