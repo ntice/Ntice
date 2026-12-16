@@ -1,12 +1,12 @@
-<!-- 位置紀錄工作台 v7.6｜更新日期：2026-12-15｜由 v7.5 升級：固定抬頭左側標題與徽章 px 尺寸不受「加大舒適」影響、為門牌補查負向快取加上 60 秒 TTL，並新增超大量資料 idb-only 非同步寫入關閉防護 -->
+<!-- 位置紀錄工作台 v7.13｜更新日期：2026-12-15｜由 v7.12 升級：極矮橫向螢幕（max-height: 480px）停用紀錄表雙列標頭固定吸頂並清除吸頂陰影，避免壓縮手機橫放時之列表捲動可視區域 -->
 <!DOCTYPE html>
 <html lang="zh-TW">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>位置紀錄工作台 v7.6</title>
+  <title>位置紀錄工作台 v7.13</title>
   <meta name="description" content="純單頁式位置紀錄、門牌地址查詢與行程導航工作台" />
-  <meta property="og:title" content="位置紀錄工作台 v7.6" />
+  <meta property="og:title" content="位置紀錄工作台 v7.13" />
   <meta property="og:description" content="純單頁式位置紀錄、門牌地址查詢與行程導航工作台" />
   <script>
     // v7.2：於畫面繪製前預先判斷版本偏好（首次開啟預設簡易版，否則依上次使用版本），避免閃爍
@@ -39,9 +39,11 @@
     h1 { padding-top: 0; }
     .top-actions { flex-direction: row-reverse; align-items: center; gap: 6px; }
   }
-  /* v7.4：極矮橫向螢幕停用頂部列固定吸頂，避免壓縮捲動可視區域 */
+  /* v7.4／v7.13：極矮橫向螢幕停用頂部列與紀錄表雙列標頭固定吸頂，避免壓縮捲動可視區域 */
   @media (max-height: 480px) {
     .top-bar { position: static; }
+    .record-list-header { position: static; }
+    .record-list-header.is-stuck { box-shadow: none; border-bottom-color: #e2e8f0; }
   }
   .count-badge { font-size: 13.4px; color: #1e40af; background: #eff6ff; border: 1px solid #bfdbfe; padding: 2px 7px; border-radius: 999px; white-space: nowrap; font-weight: 700; }
   .nav-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; background: #cbd5e1; padding: 4px; border-radius: 12px; margin-bottom: 10px; }
@@ -131,6 +133,10 @@
     .sub-label { font-size: 0.85rem; font-weight: 700; color: #334155; margin-bottom: 6px; display: flex; justify-content: space-between; align-items: center; gap: 6px; flex-wrap: wrap; }
     .input-row { display: flex; gap: 6px; margin-bottom: 7px; align-items: center; flex-wrap: wrap; }
     .input-row:last-child { margin-bottom: 0; }
+    /* v7.9：新增地點「詳細填寫」分類與名稱強制同行不換行 */
+    .detail-name-tag-row { flex-wrap: nowrap; }
+    .detail-name-tag-row > select { flex: 0 0 auto; width: auto; min-width: 86px; max-width: 128px; }
+    .detail-name-tag-row > input[type="text"] { flex: 1 1 0; width: auto; min-width: 0; }
     .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; margin-bottom: 7px; }
     .grid-2 > * { min-width: 0; max-width: 100%; }
     @media (max-width: 400px) { .grid-2 { grid-template-columns: 1fr; } }
@@ -157,7 +163,7 @@
   .btn-danger-solid { background: var(--danger); color: #fff; }
   .btn-outline { background: #f8fafc; border: 1.5px solid var(--border); color: var(--text); }
   .btn-xs { padding: 6px 11px; font-size: 0.84rem; border-radius: 8px; min-height: 38px; display: inline-flex; align-items: center; justify-content: center; gap: 4px; }
-  /* v7.5：固定完整版／簡易版外框與文字尺寸完全一致（含工具／設定鈕），完整版採淡暖黃色外框 */
+  /* v7.5／v7.8：固定專業版／簡易版外框與文字尺寸完全一致（含工具／設定鈕），專業版採淡暖黃色外框 */
   .top-actions .btn-xs { min-height: 47px; height: 47px; padding: 5px 12px; font-size: 14.4px; font-weight: 800; border-radius: 10px; }
   .version-switch-group {
     display: inline-flex;
@@ -214,6 +220,8 @@
     color: #1d4ed8;
   }
   @media (max-width: 340px) {
+    /* v7.8：<340px 極窄螢幕微調抬頭左側標題字級，避免左右擁擠 */
+    h1 { font-size: 16.5px; }
     .version-switch-group { min-height: 40px; height: 40px; padding: 2px 2px 2px 8px; gap: 4px; }
     .mode-status-text { font-size: 13px; }
     #toggleSimpleModeBtn { min-height: 33px; height: 33px; padding: 3px 8px; font-size: 13px; }
@@ -469,6 +477,8 @@
     .banner { display: none; align-items: center; justify-content: space-between; gap: 8px; border-radius: 10px; padding: 9px 11px; margin-bottom: 9px; font-size: 0.86rem; line-height: 1.4; flex-wrap: wrap; }
     .banner.show { display: flex; }
     .banner-warn { background: #fffbeb; border: 1px solid #f59e0b; color: #92400e; }
+    /* v7.9：瀏覽器儲存空間已滿或雙雙寫入失敗之常駐紅色警示橫幅 */
+    .banner-danger { background: #fef2f2; border: 1.5px solid #ef4444; color: #991b1b; font-weight: 700; }
     .banner-geo { background: #ecfdf5; border: 1px solid #6ee7b7; color: #065f46; }
     .banner-route { background: #eff6ff; border: 1px solid #60a5fa; color: #1e3a8a; font-weight: 700; }
     .banner-btns { display: flex; gap: 6px; flex-shrink: 0; }
@@ -477,67 +487,38 @@
     .filter-dual-row > select { min-width: 0; max-width: 100%; min-height: 40px; padding: 6px 9px; font-weight: 700; }
     @media (max-width: 340px) { .filter-dual-row { grid-template-columns: 1fr; } }
     @media (max-width: 480px) { html.ui-large .filter-dual-row { grid-template-columns: 1fr; } }
-    /* v6.9：日期範圍（全期／📅今日）分段列 */
-    .filter-status-row { display: flex; align-items: center; gap: 5px; margin: 0 0 6px; min-width: 0; }
-    .filter-seg-group { flex: 1; min-width: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 2px; padding: 3px; background: #e2e8f0; border-radius: 10px; }
-    .filter-seg-group.is-date-group { flex: 1 1 0; }
-    .filter-seg-btn { border: none; background: transparent; color: #475569; font-weight: 700; font-size: 0.82rem; padding: 6px 6px; min-height: 34px; border-radius: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: background 0.14s ease, color 0.14s ease, box-shadow 0.14s ease; }
-    .filter-seg-btn:hover:not(:disabled):not(.active) { color: #0f172a; background: rgba(255, 255, 255, 0.55); }
-    .filter-seg-btn.active { background: #fff; color: var(--primary); box-shadow: 0 1px 3px rgba(15, 23, 42, 0.12); }
-    .filter-seg-btn:disabled { opacity: 0.45; cursor: not-allowed; }
-    @media (max-width: 520px) {
-      .filter-status-row { gap: 4px; }
-      .filter-seg-btn { font-size: 0.76rem; padding: 5px 3px; }
-      html.ui-large .filter-status-row { gap: 3px; flex-wrap: nowrap; }
-      html.ui-large .filter-seg-btn { font-size: 0.72rem; padding: 4px 2px; }
-    }
     .filter-select-active { border-color: var(--primary) !important; background: #eff6ff !important; color: #1e40af !important; }
-    /* v6.6：列表頁「分類＋搜尋＋進階篩選」常駐頂端單列、橫向滑動分類膠囊列與單層雙分頁抽屜 */
-    .list-filter-card { padding: 9px 10px 8px; }
-    .list-search-filter-row { flex-wrap: nowrap; gap: 5px; margin-bottom: 6px; min-width: 0; }
-    .list-filter-tag-select { flex: 0 1 118px; width: auto; min-width: 86px; max-width: 138px; height: 40px; min-height: 40px; padding: 5px 6px; font-weight: 700; box-sizing: border-box; }
-    .list-search-box { flex: 1 1 105px; min-width: 0; gap: 4px; }
+    /* v6.6／v7.8／v7.10：精簡頂端搜尋列（移除重複筆數與日期篩選，將重設整合至同列） */
+    .list-filter-card { padding: 9px 10px; }
+    .list-search-filter-row { flex-wrap: nowrap; gap: 6px; margin-bottom: 0; min-width: 0; }
+    .list-search-box { flex: 1 1 90px; min-width: 0; gap: 4px; }
     .list-search-box input { height: 40px; min-height: 40px; padding: 6px 8px; box-sizing: border-box; }
     .list-search-box .clear-search-btn { min-height: 36px; height: 36px; padding: 0 8px; line-height: 1; }
     .list-adv-filter-btn { flex-shrink: 0; height: 40px; min-height: 40px; padding: 0 9px; box-sizing: border-box; white-space: nowrap; }
-    .list-quick-tag-strip { display: flex; align-items: center; gap: 5px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; margin: 0 0 6px; padding-bottom: 1px; }
+    /* v7.7／v7.8：紀錄表內置分類分頁標籤列（專業版緊湊分頁＋簡易版放大好點選） */
+    .list-quick-tag-strip { display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; margin: 0; padding-bottom: 0; }
     .list-quick-tag-strip::-webkit-scrollbar { display: none; }
-    .list-quick-tag-chip { flex-shrink: 0; display: inline-flex; align-items: center; gap: 3px; min-height: 30px; height: 30px; padding: 3px 9px; border-radius: 999px; border: 1px solid #cbd5e1; background: #f8fafc; color: #334155; font-size: 0.77rem; font-weight: 700; white-space: nowrap; line-height: 1; transition: border-color 0.12s ease, background 0.12s ease, color 0.12s ease; }
+    .list-quick-tag-chip { flex-shrink: 0; display: inline-flex; align-items: center; gap: 4px; min-height: 31px; height: 31px; padding: 4px 10px; border-radius: 9px; border: 1px solid #cbd5e1; background: #ffffff; color: #334155; font-size: 0.78rem; font-weight: 700; white-space: nowrap; line-height: 1; transition: border-color 0.12s ease, background 0.12s ease, color 0.12s ease, box-shadow 0.12s ease; }
     .list-quick-tag-chip:hover { border-color: #93c5fd; background: #eff6ff; color: #1e40af; }
-    .list-quick-tag-chip.active { border-color: var(--primary); background: #dbeafe; color: #1d4ed8; font-weight: 800; box-shadow: inset 0 0 0 1px rgba(37, 99, 235, 0.18); }
+    .list-quick-tag-chip.active { border-color: var(--primary); background: #dbeafe; color: #1d4ed8; font-weight: 800; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.1), inset 0 0 0 1px rgba(37, 99, 235, 0.16); }
     .list-quick-tag-chip .chip-cnt { font-size: 0.7rem; opacity: 0.78; font-variant-numeric: tabular-nums; }
-    .list-quick-strip-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; min-width: 0; }
-    .list-quick-acts { display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap; min-width: 0; }
-    .list-collapsed-quick-btn { flex-shrink: 0; min-height: 31px; height: 31px; padding: 3px 9px; border-radius: 8px; border: 1px solid var(--border); background: #f8fafc; color: #334155; font-size: 0.76rem; font-weight: 700; white-space: nowrap; display: inline-flex; align-items: center; justify-content: center; gap: 3px; transition: border-color 0.14s ease, background 0.14s ease, color 0.14s ease; }
+    .record-list-tag-tabs-wrap { margin: 0 -15px 10px; padding: 7px 14px 8px; background: #f8fafc; border-bottom: 1.5px solid #e2e8f0; }
+    .list-collapsed-quick-btn { flex-shrink: 0; min-height: 32px; height: 32px; padding: 3px 9px; border-radius: 8px; border: 1px solid var(--border); background: #f8fafc; color: #334155; font-size: 0.78rem; font-weight: 700; white-space: nowrap; display: inline-flex; align-items: center; justify-content: center; gap: 3px; transition: border-color 0.14s ease, background 0.14s ease, color 0.14s ease; }
     .list-collapsed-quick-btn:hover { border-color: #93c5fd; background: #eff6ff; color: #1e40af; }
     .list-collapsed-quick-btn.active,
     .list-collapsed-quick-btn.active-toggle { border-color: var(--primary); background: #dbeafe; color: #1d4ed8; font-weight: 800; }
-    .list-quick-reset-btn { flex-shrink: 0; min-height: 31px; height: 31px; padding: 3px 9px; border-radius: 8px; border: 1px solid #93c5fd; background: #eff6ff; color: #1e40af; font-size: 0.75rem; font-weight: 800; align-items: center; justify-content: center; gap: 2px; }
+    /* v7.10：重設按鈕整併入搜尋列右側，高度與篩選鈕／搜尋框一致 */
+    .list-quick-reset-btn { flex-shrink: 0; min-height: 40px; height: 40px; padding: 0 9px; border-radius: 9px; border: 1.5px solid #93c5fd; background: #eff6ff; color: #1e40af; font-size: 0.82rem; font-weight: 800; align-items: center; justify-content: center; gap: 2px; white-space: nowrap; box-sizing: border-box; }
     .list-quick-reset-btn:hover, .list-quick-reset-btn:active { background: #dbeafe; border-color: #60a5fa; color: #1e3a8a; }
-    .list-quick-meta { margin-left: auto; display: inline-flex; align-items: center; gap: 5px; flex-shrink: 0; }
-    .list-filter-count-text { font-size: 0.74rem; color: var(--muted); font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
-    .list-active-chips-row { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; margin-top: 6px; }
+    .list-active-chips-row { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; margin-top: 7px; }
     .list-filter-drawer { margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--border); }
-    .list-drawer-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 7px; }
-    .list-drawer-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3px; padding: 3px; background: #e2e8f0; border-radius: 9px; flex: 1; min-width: 0; }
-    .list-drawer-tab-btn { border: none; background: transparent; color: #475569; font-weight: 700; font-size: 0.79rem; padding: 5px 8px; min-height: 31px; border-radius: 7px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: background 0.14s ease, color 0.14s ease; }
-    .list-drawer-tab-btn.active { background: #fff; color: var(--primary); font-weight: 800; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.12); }
-    .list-drawer-close-btn { flex-shrink: 0; min-height: 35px; padding: 4px 10px; font-size: 0.78rem; }
-    .list-drawer-pane { display: none; }
-    .list-drawer-pane.show { display: block; }
-    #listFilterCard .mini-cal-wrap { margin-top: 2px; padding-top: 2px; border-top: none; }
-    @media (min-width: 600px) {
-      .list-filter-tag-select { flex: 0 1 164px; max-width: 192px; font-size: 0.88rem; padding: 6px 9px; }
-    }
-    @media (max-width: 340px) {
-      .list-search-filter-row { flex-wrap: wrap; }
-      .list-filter-tag-select { flex: 1 1 100%; max-width: 100%; }
-    }
+    .list-drawer-actions-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; margin-top: 2px; }
+    .list-drawer-actions-left { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; min-width: 0; }
+    .list-drawer-actions-row .btn-xs { min-height: 35px; padding: 4px 10px; font-size: 0.8rem; }
+    .list-drawer-close-btn { flex-shrink: 0; }
+    .record-list-mini-cal { margin: 0 -15px; padding: 9px 14px 10px; background: #f8fafc; border-top: none; border-bottom: 1.5px solid #e2e8f0; }
     @media (max-width: 480px) {
-      html.ui-large .list-search-filter-row { flex-wrap: wrap; }
-      html.ui-large .list-filter-tag-select { flex: 1 1 100%; max-width: 100%; }
-      html.ui-large .list-collapsed-quick-btn,
-      html.ui-large .list-quick-reset-btn { min-height: 38px; height: 38px; font-size: 0.84rem; }
+      html.ui-large .list-quick-reset-btn { min-height: 40px; height: 40px; font-size: 0.86rem; }
       html.ui-large .list-quick-tag-chip { min-height: 34px; height: 34px; font-size: 0.84rem; }
     }
     .load-more { width: 100%; margin-top: 9px; padding: 11px; min-height: 46px; font-size: 0.94rem; }
@@ -644,32 +625,87 @@
   .scroll-list-box { max-height: 44vh; max-height: 44dvh; overflow-y: auto; margin-bottom: 8px; }
   #slotSwapTargetSelect { flex: 1; min-width: 0; padding: 6px 7px; }
   @media (min-width: 600px) { #slotSwapTargetSelect { font-size: 0.8rem; } }
+  /* v7.12：紀錄表標頭改為兩列式排版（標題筆數列＋獨立操作工具列），視覺更清晰且不與筆數互相擠壓 */
   .record-list-header {
     position: sticky;
     top: 0;
     z-index: 40;
     display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    flex-wrap: wrap;
-    margin: -14px -15px 10px;
-    padding: 11px 15px 9px;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 7px;
+    margin: -14px -15px 0;
+    padding: 10px 15px 8px;
     background: rgba(255, 255, 255, 0.96);
     backdrop-filter: blur(8px);
     -webkit-backdrop-filter: blur(8px);
     border-radius: 14px 14px 0 0;
-    border-bottom: 1.5px solid #e2e8f0;
+    border-bottom: 1px solid #e2e8f0;
     transition: box-shadow 0.16s ease, border-color 0.16s ease;
   }
   .record-list-header.is-stuck {
     box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
     border-bottom-color: #cbd5e1;
   }
-  .record-list-header-left { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; min-width: 0; }
-  .record-list-title { font-size: 0.96rem; font-weight: 800; color: #0f172a; }
+  .record-list-header-left { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; min-width: 0; width: 100%; }
+  .record-list-title { font-size: 0.97rem; font-weight: 800; color: #0f172a; }
   .record-list-count-badge { font-size: 0.76rem; font-weight: 700; color: #1e40af; background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 999px; padding: 1px 8px; font-variant-numeric: tabular-nums; }
-  .record-list-header-acts { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-left: auto; }
+  .record-list-header-acts {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    flex-wrap: wrap;
+    width: 100%;
+    padding-top: 7px;
+    border-top: 1px dashed #e2e8f0;
+  }
+  .record-list-header-acts-group {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    min-width: 0;
+  }
+  .record-list-header-acts-group.is-select {
+    margin-left: auto;
+    flex-shrink: 0;
+  }
+  /* v7.10／v7.12：統一獨立操作列按鈕高度、字級、邊框與內距，固定多選鈕寬度使切換時外框不跳動 */
+  #recordListHeader .record-list-header-acts button {
+    min-height: 34px;
+    height: 34px;
+    padding: 4px 10px;
+    font-size: 0.8rem;
+    font-weight: 700;
+    border-radius: 8px;
+    border-width: 1px;
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    line-height: 1.1;
+    white-space: nowrap;
+  }
+  #recordListHeader #selectModeBtn {
+    width: 6.8em;
+    min-width: 6.8em;
+    padding-left: 4px;
+    padding-right: 4px;
+    flex-shrink: 0;
+  }
+  html.ui-large #recordListHeader .record-list-header-acts button {
+    min-height: 37px;
+    height: 37px;
+    font-size: 0.84rem;
+  }
+  /* v7.11／v7.12：極窄手機螢幕下微調第二列按鈕間距與多選鈕寬度，確保四鈕同時顯示時單列不溢位 */
+  @media (max-width: 390px) {
+    #recordListHeader .record-list-header-acts { gap: 4px; padding-top: 6px; }
+    #recordListHeader .record-list-header-acts-group { gap: 4px; }
+    #recordListHeader .record-list-header-acts button { min-height: 32px; height: 32px; padding: 3px 7px; font-size: 0.76rem; }
+    #recordListHeader #selectModeBtn { width: 6.3em; min-width: 6.3em; padding-left: 3px; padding-right: 3px; }
+  }
   .route-stats-bar { background: #eff6ff; border: 1px solid #93c5fd; color: #1e3a8a; border-radius: 9px; padding: 8px 10px; font-size: 0.84rem; font-weight: 700; margin-bottom: 8px; line-height: 1.45; }
   .mobile-thumb-dock { display: none; }
   @media (max-width: 600px) {
@@ -930,8 +966,9 @@
   .simple-nav-grid-3 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   @media (max-width: 360px) { .simple-nav-grid-3 { grid-template-columns: 1fr; } }
   .simple-nav-span2 { grid-column: 1 / -1; min-height: 58px !important; }
-  /* v6.0：完整版列表紀錄緊湊排版（僅限非簡易版 html:not(.ui-simple)，提升單頁可見筆數） */
-  html:not(.ui-simple) #page-list .record-list-header { margin: -14px -15px 7px; padding: 9px 14px 7px; }
+  /* v6.0／v7.7／v7.8／v7.12：專業版列表紀錄緊湊排版與雙列標頭間距 */
+  html:not(.ui-simple) #page-list .record-list-header { margin: -14px -15px 0; padding: 9px 14px 8px; gap: 6px; }
+  html:not(.ui-simple) #page-list .record-list-tag-tabs-wrap { margin: 0 -15px 8px; padding: 6px 14px 7px; }
   html:not(.ui-simple) .day-group-toolbar { padding: 5px 8px; margin-bottom: 6px; font-size: 0.76rem; }
   html:not(.ui-simple) .day-group-block { padding: 7px 8px; margin-bottom: 7px; border-radius: 10px; }
   html:not(.ui-simple) .day-group-head { padding-bottom: 5px; margin-bottom: 5px; gap: 4px; }
@@ -950,7 +987,7 @@
   html:not(.ui-simple) .record-row-bottom { gap: 6px; }
   html:not(.ui-simple) .record-item .more-btn { min-height: 30px; min-width: 30px; padding: 3px 7px; border-radius: 7px; }
   html:not(.ui-simple) .record-item a.nav-link { min-height: 30px; padding: 3px 9px; font-size: 0.79rem; border-radius: 7px; }
-  /* v6.1：完整版「記地點」分頁下方近期紀錄基礎卡片間距 */
+  /* v6.1／v7.8：專業版「記地點」分頁下方近期紀錄基礎卡片間距 */
   html:not(.ui-simple) .record-item.is-compact { padding: 5px 8px; margin-bottom: 4px; gap: 2px; border-radius: 9px; }
   html:not(.ui-simple) .record-item.is-compact.is-pinned { padding-left: 7px; }
   /* v6.7／v7.0：雙模式共用左分類錨點＋右退格兩排基礎骨架（紀錄表移除分類文字標籤並完整展示地址與紀錄時間） */
@@ -978,7 +1015,7 @@
   .record-item.is-anchor-card .anchor-inline-slot { color: #1d4ed8; font-weight: 800; }
   .record-item.is-anchor-card .anchor-inline-dist { flex-shrink: 0; font-size: 0.72rem; font-weight: 800; color: #1e40af; white-space: nowrap; font-variant-numeric: tabular-nums; }
   .record-item.is-anchor-card .missing-coord-badge { height: 20px; padding: 0 5px; line-height: 1; flex-shrink: 0; }
-  /* 完整版（非簡易版）緊湊按鈕尺寸與記地點「近期紀錄」迷你錨點樣式 */
+  /* 專業版（非簡易版）緊湊按鈕尺寸與記地點「近期紀錄」迷你錨點樣式 */
   html:not(.ui-simple) .record-item.is-anchor-card .more-btn,
   html:not(.ui-simple) .record-item.is-anchor-card a.nav-link { min-height: 28px; height: 28px; box-sizing: border-box; }
   html:not(.ui-simple) .record-item.is-anchor-card:not(.is-compact) a.nav-link { min-width: 66px; justify-content: center; }
@@ -1003,6 +1040,10 @@
   html.ui-simple #simpleExitFromSubBtn,
   html.ui-simple #listFilterCard,
   html.ui-simple #filterMissingAddrQuickBtn,
+  html.ui-simple #recordListHeader .record-list-header-acts,
+  html.ui-simple #listCollapsedTodayBtn,
+  html.ui-simple #toggleMiniCalBtn,
+  html.ui-simple #miniCalWrap,
   html.ui-simple #selectModeBtn,
   html.ui-simple #listInlineSelectAllBtn,
   html.ui-simple #selectBar,
@@ -1055,6 +1096,11 @@
   html.ui-simple #importPreviewModal #importPreviewMetaBox { display: none !important; }
   html.ui-simple #page-list .record-list-title { font-size: 1.14rem; }
   html.ui-simple #page-list .record-list-count-badge { font-size: 0.92rem; padding: 3px 9px; }
+  /* v7.7：簡易版紀錄表分類分頁標籤放大好點選 */
+  html.ui-simple #page-list .record-list-tag-tabs-wrap { padding: 8px 12px 9px; }
+  html.ui-simple #page-list .list-quick-tag-strip { gap: 7px; }
+  html.ui-simple #page-list .list-quick-tag-chip { min-height: 40px; height: 40px; padding: 6px 13px; font-size: 0.94rem; border-radius: 10px; border-width: 1.5px; }
+  html.ui-simple #page-list .list-quick-tag-chip .chip-cnt { font-size: 0.82rem; }
   html.ui-simple #page-list .record-item { padding: 13px 12px; margin-bottom: 10px; gap: 6px; border: 1.5px solid #cbd5e1; border-radius: 14px; background: #ffffff; }
   html.ui-simple #page-list .record-item.is-pinned { border-color: #fcd34d; border-left: 5px solid #f59e0b; padding-left: 10px; background: linear-gradient(180deg, #fffbeb 0%, #ffffff 55%); }
   html.ui-simple #page-list .record-item.is-anchor-card .anchor-card-body { gap: 10px; }
@@ -1100,18 +1146,18 @@
 <body>
 <div class="container">
   <div class="top-bar">
-    <h1>📍 位置工作台 <span id="appVersionBadge" class="ver-badge">v7.6</span> <span id="totalBadge" class="count-badge" tabindex="0" role="button" aria-label="查看全部地點列表" style="cursor:pointer;" title="點此查看全部地點列表">0 筆</span></h1>
+    <h1>📍 位置工作台 <span id="appVersionBadge" class="ver-badge">v7.13</span> <span id="totalBadge" class="count-badge" tabindex="0" role="button" aria-label="查看全部地點列表" style="cursor:pointer;" title="點此查看全部地點列表">0 筆</span></h1>
     <div class="top-actions">
       <div id="versionSwitchGroup" class="version-switch-group" role="group" aria-label="介面版本切換">
         <span id="currentModeLabel" class="mode-status-text is-simple">目前：簡易版</span>
-        <button id="toggleSimpleModeBtn" class="btn-outline btn-xs" type="button" aria-pressed="true" title="目前為簡易版，點此切換為完整版介面">⇄ 切換</button>
+        <button id="toggleSimpleModeBtn" class="btn-outline btn-xs" type="button" aria-pressed="true" title="目前為簡易版，點此切換為專業版介面">⇄ 切換</button>
       </div>
       <button id="openToolsBtn" class="btn-outline btn-xs" type="button">🛠️ 工具／設定</button>
     </div>
   </div>
   <div id="simpleBackHomeBar" aria-label="簡易版返回導覽">
     <button id="simpleBackHomeBtn" class="simple-back-home-btn" type="button">⬅️ 回主畫面</button>
-    <button id="simpleExitFromSubBtn" class="btn-outline simple-exit-sub-btn" type="button">↩️ 完整版</button>
+    <button id="simpleExitFromSubBtn" class="btn-outline simple-exit-sub-btn" type="button">↩️ 專業版</button>
   </div>
   <div id="geoFenceBanner" class="banner banner-geo">
     <span id="geoFenceText"></span>
@@ -1122,6 +1168,14 @@
     <span class="banner-btns">
       <button id="bannerBackupBtn" class="btn-primary btn-xs" type="button">立即備份</button>
       <button id="bannerSnoozeBtn" class="btn-outline btn-xs" type="button">明天再說</button>
+    </span>
+  </div>
+  <!-- v7.9：瀏覽器儲存空間全滿或寫入受限時之常駐警示橫幅 -->
+  <div id="storageErrorBanner" class="banner banner-danger" role="alert">
+    <span id="storageErrorText">⚠️ 瀏覽器儲存空間已滿或寫入受限，新異動暫存於記憶體，建議立即下載備份檔以免資料遺失！</span>
+    <span class="banner-btns">
+      <button id="storageErrorBackupBtn" class="btn-danger-solid btn-xs" type="button">⬇️ 立即備份</button>
+      <button id="storageErrorCloseBtn" class="btn-outline btn-xs" type="button">暫時關閉</button>
     </span>
   </div>
   <div id="chainedRouteBanner" class="banner banner-route">
@@ -1288,11 +1342,12 @@
             <button type="button" id="setPlanTodayBtn" class="btn-outline btn-xs">今天</button>
           </div>
           <div class="sub-label">
-            <span>📌 名稱、分類與車格（套用於搜尋、補登與下方定位）</span>
+            <span>📌 分類、名稱與車格（套用於搜尋、補登與下方定位）</span>
           </div>
-          <div class="input-row">
+          <!-- v7.9：分類與名稱並排同一行（不因寬度 100% 自動換行） -->
+          <div class="input-row detail-name-tag-row">
+            <select id="tagInput" aria-label="選擇地點分類"></select>
             <input type="text" id="noteInput" placeholder="自訂名稱或備註（不填自動帶路名／地標）">
-            <select id="tagInput" style="max-width: 128px;"></select>
           </div>
           <div class="help-text" style="margin:-2px 0 6px;">💡 供下方「依上方設定記下位置」、搜尋與手動補登使用；快速記地點請直接點上方雙主鍵。</div>
           <div id="customTagBox" class="input-row" style="display: none;">
@@ -1311,7 +1366,7 @@
               <input type="text" id="parkSlotInput" placeholder="車格／柱號（例：B2 黃區 148）">
             </div>
             <label style="font-size: 0.74rem; color: #78350f; display: inline-flex; align-items: center; gap: 5px; cursor: pointer;">
-              <input type="checkbox" id="keepOldParkingChk"> 保留先前車位（不自動收起舊車位）
+              <input type="checkbox" id="keepOldParkingChk"> 保留所有舊車位（預設超過 2 筆才自動收起）
             </label>
           </div>
           <div id="detailRecordBtnRow" class="input-row" style="margin-top:8px;">
@@ -1380,25 +1435,14 @@
   </section>
   <section id="page-list" class="page">
     <div id="listFilterCard" class="card search-card-collapsible list-filter-card">
-      <!-- v6.6：分類＋搜尋＋進階篩選鈕常駐頂端單列，下方附橫向滑動分類膠囊與快捷控制列 -->
+      <!-- v6.6／v7.8／v7.10：搜尋＋進階篩選＋重設整合於頂端單列（取消重複筆數與日期篩選） -->
       <div class="input-row list-search-filter-row">
-        <select id="filterTagSelect" class="list-filter-tag-select" aria-label="篩選分類"></select>
         <div class="search-box list-search-box">
           <input type="text" id="searchInput" placeholder="搜尋名稱、車格、地址...">
           <button type="button" id="clearSearchBtn" class="clear-search-btn" aria-label="清除搜尋" title="清除搜尋">✕</button>
         </div>
-        <button id="toggleAdvancedFilterBtn" class="btn-outline btn-xs list-adv-filter-btn" type="button" aria-expanded="false" title="展開進階篩選（狀態／距離／排序／分組）">🎛️ 篩選</button>
-      </div>
-      <div id="listQuickTagStrip" class="list-quick-tag-strip" role="tablist" aria-label="快速切換分類"></div>
-      <div id="listFilterQuickRow" class="list-quick-strip-row">
-        <div class="list-quick-acts" role="group" aria-label="快捷篩選">
-          <button type="button" id="listCollapsedTodayBtn" class="list-collapsed-quick-btn" aria-pressed="false" title="一鍵切換只看今日／全期">📅今日</button>
-          <button type="button" id="toggleMiniCalBtn" class="list-collapsed-quick-btn" aria-expanded="false" title="展開或收合月曆篩選" aria-label="月曆篩選">📅<span class="cal-btn-label"> 月曆</span></button>
-          <button type="button" id="listCollapsedResetBtn" class="list-quick-reset-btn" style="display:none;" title="清除搜尋與所有篩選條件，恢復查看全部紀錄" aria-label="重設列表篩選">↺ 重設</button>
-        </div>
-        <div class="list-quick-meta">
-          <span id="filterCount" class="list-filter-count-text">顯示 0 筆</span>
-        </div>
+        <button id="toggleAdvancedFilterBtn" class="btn-outline btn-xs list-adv-filter-btn" type="button" aria-expanded="false" title="展開進階篩選（距離／排序／地址／分組）">🎛️ 篩選</button>
+        <button type="button" id="listCollapsedResetBtn" class="list-quick-reset-btn" style="display:none;" title="清除搜尋與所有篩選條件，恢復查看全部紀錄" aria-label="重設列表篩選">↺ 重設</button>
       </div>
       <div id="listActiveChipsRow" class="list-active-chips-row" style="display:none;">
         <span id="activeDateChip" class="active-filter-chip" style="display:none;" title="點此取消日期篩選"></span>
@@ -1406,20 +1450,7 @@
         <span id="activeMissingAddrChip" class="active-filter-chip" style="display:none;" title="點此取消僅顯示無詳細地址（僅座標）紀錄">📍 無詳細地址 ✕</span>
       </div>
       <div id="listFilterExpandedBody" class="search-card-expanded-body list-filter-drawer">
-        <div class="list-drawer-head">
-          <div class="list-drawer-tabs" role="tablist" aria-label="進階篩選抽屜分頁">
-            <button type="button" id="listDrawerTabAdvBtn" class="list-drawer-tab-btn active" role="tab" aria-selected="true">⚙️ 進階條件</button>
-            <button type="button" id="listDrawerTabCalBtn" class="list-drawer-tab-btn" role="tab" aria-selected="false">📅 月曆選日</button>
-          </div>
-          <button type="button" id="collapseListFilterBtn" class="btn-outline btn-xs list-drawer-close-btn" aria-label="收合篩選抽屜">✕ 收合</button>
-        </div>
-        <div id="advancedFilterPanel" class="list-drawer-pane show">
-          <div id="listStatusFilterRow" class="filter-status-row">
-            <div id="listDateScopeGroup" class="filter-seg-group is-date-group" role="group" aria-label="篩選日期範圍">
-              <button type="button" class="filter-seg-btn active" data-date-scope="all" title="不限日期，顯示全部日期的紀錄">全期</button>
-              <button type="button" class="filter-seg-btn" data-date-scope="today" title="只顯示今天行程日期的紀錄">📅今日</button>
-            </div>
-          </div>
+        <div id="advancedFilterPanel">
           <div class="filter-dual-row" style="margin-top:0;">
             <select id="filterRadiusSelect" aria-label="篩選距離半徑">
               <option value="0">📍 距離：不限範圍</option>
@@ -1435,24 +1466,13 @@
               <option value="dist">🧭 排序：離我最近</option>
             </select>
           </div>
-          <div class="input-row mb-0" style="justify-content:flex-end; gap:6px; flex-wrap:wrap;">
-            <button id="toggleMissingAddrFilterBtn" class="btn-outline btn-xs" type="button" title="僅顯示已有座標但尚未取得詳細地址的紀錄（例：離線或弱網儲存）">📍 無詳細地址</button>
-            <button id="toggleGroupModeBtn" class="btn-outline btn-xs" type="button">🗂️ 依日期分組</button>
-          </div>
-        </div>
-        <div id="miniCalWrap" class="mini-cal-wrap">
-          <div class="cal-header">
-            <button type="button" id="prevMonthBtn" class="btn-outline btn-xs">◀ 上月</button>
-            <div style="display:flex; align-items:center; gap:6px;">
-              <span id="calMonthTitle" class="cal-month-title"></span>
-              <button type="button" id="jumpCalTodayBtn" class="btn-outline btn-xs">本月</button>
+          <div class="list-drawer-actions-row">
+            <div class="list-drawer-actions-left">
+              <button id="toggleMissingAddrFilterBtn" class="btn-outline btn-xs" type="button" title="僅顯示已有座標但尚未取得詳細地址的紀錄（例：離線或弱網儲存）">📍 無詳細地址</button>
+              <button id="toggleGroupModeBtn" class="btn-outline btn-xs" type="button">🗂️ 依日期分組</button>
             </div>
-            <button type="button" id="nextMonthBtn" class="btn-outline btn-xs">下月 ▶</button>
+            <button type="button" id="collapseListFilterBtn" class="btn-outline btn-xs list-drawer-close-btn" aria-label="收合篩選抽屜">✕ 收合</button>
           </div>
-          <div class="cal-weekdays">
-            <div>日</div><div>一</div><div>二</div><div>三</div><div>四</div><div>五</div><div>六</div>
-          </div>
-          <div id="calGrid" class="cal-grid"></div>
         </div>
       </div>
     </div>
@@ -1462,10 +1482,36 @@
           <span class="record-list-title">📋 紀錄表</span>
           <span id="recordListCountBadge" class="record-list-count-badge">0 筆</span>
         </div>
+        <!-- v7.12：將日期篩選（今日／月曆）與多選操作按鈕獨立下移至第二列並分組對齊，維持固定寬度不跳動 -->
         <div class="record-list-header-acts">
-          <button id="listInlineSelectAllBtn" class="btn-outline btn-xs" type="button" style="display:none;">全選目前</button>
-          <button id="selectModeBtn" class="btn-outline btn-xs" type="button" title="勾選紀錄進行批次導航、路線、編輯或刪除">☑️ 多選</button>
+          <div class="record-list-header-acts-group is-filters">
+            <button type="button" id="listCollapsedTodayBtn" class="list-collapsed-quick-btn" aria-pressed="false" title="一鍵切換只看今日／全期">📅 今日</button>
+            <button type="button" id="toggleMiniCalBtn" class="list-collapsed-quick-btn" aria-expanded="false" title="展開或收合月曆篩選" aria-label="月曆篩選">📅<span class="cal-btn-label"> 月曆</span></button>
+          </div>
+          <div class="record-list-header-acts-group is-select">
+            <button id="listInlineSelectAllBtn" class="btn-outline btn-xs" type="button" style="display:none;">全選目前</button>
+            <button id="selectModeBtn" class="btn-outline btn-xs" type="button" title="勾選紀錄進行批次導航、路線、編輯或刪除">☑️ 多選</button>
+          </div>
         </div>
+      </div>
+      <!-- v7.10：月曆選日就近掛載於紀錄表標頭下方，由標頭「📅 月曆」展開／收合 -->
+      <div id="miniCalWrap" class="mini-cal-wrap record-list-mini-cal">
+        <div class="cal-header">
+          <button type="button" id="prevMonthBtn" class="btn-outline btn-xs">◀ 上月</button>
+          <div style="display:flex; align-items:center; gap:6px;">
+            <span id="calMonthTitle" class="cal-month-title"></span>
+            <button type="button" id="jumpCalTodayBtn" class="btn-outline btn-xs">本月</button>
+          </div>
+          <button type="button" id="nextMonthBtn" class="btn-outline btn-xs">下月 ▶</button>
+        </div>
+        <div class="cal-weekdays">
+          <div>日</div><div>一</div><div>二</div><div>三</div><div>四</div><div>五</div><div>六</div>
+        </div>
+        <div id="calGrid" class="cal-grid"></div>
+      </div>
+      <!-- v7.7／v7.8：紀錄表內置分類分頁標籤列（專業版與簡易版皆直接於紀錄表上方切換分類） -->
+      <div id="recordListTagTabsWrap" class="record-list-tag-tabs-wrap">
+        <div id="listQuickTagStrip" class="list-quick-tag-strip" role="tablist" aria-label="紀錄表分類分頁"></div>
       </div>
       <div id="missingCoordRetryBar" class="missing-retry-bar" aria-live="polite">
         <div class="missing-retry-head">
@@ -2441,8 +2487,8 @@
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 <script>
 (function() {
-  // 版號常數：同步套用於畫面、標題與備份檔名（v7.6）
-  const APP_VERSION = 'v7.6';
+  // 版號常數：同步套用於畫面、標題與備份檔名（v7.13）
+  const APP_VERSION = 'v7.13';
   const STORAGE_KEY = 'saved_locations_v2';
   const SETTINGS_KEY = 'ntice_settings_v1';
   const SNAPSHOT_KEY = 'ntice_snapshot_v1';
@@ -2632,9 +2678,21 @@
       return fallbackVal;
     }
   }
-  // v5.96：改為 15 秒冷卻期提示，避免一次寫入失敗後後續永久靜默吞錯
+  // v5.96／v7.9：儲存空間寫入失敗時，除 15 秒冷卻 Toast 外並顯示可手動關閉之常駐警示橫幅（完成備份後自動消除）
   let lastStorageWarnAt = 0;
+  let storageWriteFailedSticky = false;
+  function showStorageErrorBanner() {
+    storageWriteFailedSticky = true;
+    const el = typeof document !== 'undefined' ? document.getElementById('storageErrorBanner') : null;
+    if (el) el.classList.add('show');
+  }
+  function clearStorageErrorBanner() {
+    storageWriteFailedSticky = false;
+    const el = typeof document !== 'undefined' ? document.getElementById('storageErrorBanner') : null;
+    if (el) el.classList.remove('show');
+  }
   function warnStorageWriteFailure() {
+    showStorageErrorBanner();
     const now = Date.now();
     if (now - lastStorageWarnAt >= 15000 && typeof showToast === 'function') {
       lastStorageWarnAt = now;
@@ -2678,6 +2736,11 @@
   }
   function isIosDevice() {
     return /iPhone|iPad|iPod/i.test((typeof navigator !== 'undefined' && navigator.userAgent) || '');
+  }
+  // v7.11：偵測常見內建瀏覽器 WebView（其 <a download> 常遭系統攔截而未實際寫出檔案）
+  function isInAppWebView() {
+    const ua = (typeof navigator !== 'undefined' && navigator.userAgent) || '';
+    return /Line\/|FBAN|FBAV|Instagram|MicroMessenger|;\s*wv\b/i.test(ua);
   }
   function openExternalUrl(url, opts) {
     const schemeUrl = opts && opts.schemeUrl ? String(opts.schemeUrl) : '';
@@ -2817,7 +2880,6 @@
     returnToSelectMode: false,
     searchCardExpanded: false,
     listFilterExpanded: false,
-    listDrawerTab: 'adv',
     manualMode: false,
     detailUserOpen: false,
     manualAutoNote: false,
@@ -3016,6 +3078,9 @@
   }
   let leafletMap = null;
   let mapLayerGroup = null;
+  // v7.8：記錄使用者於地圖背景補查期間是否手動拖曳或縮放，避免視角被強制拉回
+  let mapUserMovedDuringUpdate = false;
+  let mapProgrammaticViewport = false;
   let toastTimer = null;
   let toastActionFn = null;
   let settings = { lastBackupMs: 0, baselineMs: Date.now(), changes: 0, snoozeUntil: 0 };
@@ -3054,7 +3119,6 @@
   const searchInput = $('searchInput');
   const clearSearchBtn = $('clearSearchBtn');
   const sortSelect = $('sortSelect');
-  const filterTagSelect = $('filterTagSelect');
   const filterRadiusSelect = $('filterRadiusSelect');
   const activeDateChip = $('activeDateChip');
   const activeMissingChip = $('activeMissingChip');
@@ -4390,7 +4454,7 @@
     const finalIdx = trackedIdx >= 0 ? trackedIdx : slotIdx;
     persistQuickNavSlots();
     syncRouteStopsWithState();
-    // v5.94：設定後自動往前遞補並同步刷新完整版與簡易版捷徑
+    // v5.94／v7.8：設定後自動往前遞補並同步刷新專業版與簡易版捷徑
     renderQuickNavSlots();
     cancelActiveSlotGeoTask(true);
     $('quickNavSlotModal').classList.remove('show');
@@ -5018,12 +5082,14 @@
     const snapBytes = utf8BytesOf(snapStr);
     const useIdbOnlySnap = idbState.supported && snapStr.length > SNAPSHOT_LS_CHAR_LIMIT;
     if (useIdbOnlySnap) {
-      // v5.70：大容量還原點僅存 IndexedDB 時，先確認寫入成功再更新快取與 UI，避免寫入失敗造成假陽性
+      // v5.70／v7.8：大容量還原點僅存 IndexedDB 時納入 pendingAsyncWrites 追蹤（供關閉前防呆），且先確認寫入成功再更新快取
       const prevCached = cachedSnapshotObj;
       const prevBytes = idbState.lastSnapBytes;
       delete memoryStore[SNAPSHOT_KEY];
       try { window.localStorage.removeItem(SNAPSHOT_KEY); } catch (e) {}
+      idbState.pendingAsyncWrites += 1;
       idbSet(SNAPSHOT_KEY, snapStr).then(ok => {
+        idbState.pendingAsyncWrites = Math.max(0, idbState.pendingAsyncWrites - 1);
         if (seq !== idbState.snapSeq) return;
         if (ok) {
           cachedSnapshotObj = normObj;
@@ -5038,15 +5104,22 @@
         }
         updateSnapshotUI();
         updateStorageCapacityUI();
+      }, () => {
+        idbState.pendingAsyncWrites = Math.max(0, idbState.pendingAsyncWrites - 1);
       });
       return;
     }
     cachedSnapshotObj = normObj;
     idbState.lastSnapBytes = snapBytes;
-    safeSetStorage(SNAPSHOT_KEY, snapStr);
+    const snapLsOk = safeSetStorage(SNAPSHOT_KEY, snapStr);
     if (idbState.supported) {
+      const trackSnapPending = !snapLsOk;
+      if (trackSnapPending) idbState.pendingAsyncWrites += 1;
       idbSet(SNAPSHOT_KEY, snapStr).then(ok => {
+        if (trackSnapPending) idbState.pendingAsyncWrites = Math.max(0, idbState.pendingAsyncWrites - 1);
         if (seq === idbState.snapSeq && ok) broadcastSync('snapshot');
+      }, () => {
+        if (trackSnapPending) idbState.pendingAsyncWrites = Math.max(0, idbState.pendingAsyncWrites - 1);
       });
     } else {
       broadcastSync('snapshot');
@@ -5541,16 +5614,24 @@
     };
     modal.classList.add('show');
   }
+  // v7.7／v7.8：記停車位預設保留最近 2 筆未收起停車紀錄，超過兩筆才自動收起較舊車位（已置頂車位不被自動收起）
+  const DEFAULT_MAX_ACTIVE_PARKING = 2;
   function prependRecord(partial, opts) {
     if (guardIdbHydrating('新增紀錄')) return null;
     const track = !!(opts && opts.trackChange);
     const keepOld = !!(opts && opts.keepOldParking);
     let archivedOldParking = 0;
     if (partial.tag === '停車' && !keepOld) {
+      let keptExistingParking = 0;
+      const keepExistingLimit = Math.max(0, DEFAULT_MAX_ACTIVE_PARKING - 1);
       state.locations.forEach(item => {
-        if (!item.archived && item.tag === '停車') {
-          item.archived = true;
-          archivedOldParking++;
+        if (!item.archived && !item.pinned && item.tag === '停車') {
+          if (keptExistingParking < keepExistingLimit) {
+            keptExistingParking++;
+          } else {
+            item.archived = true;
+            archivedOldParking++;
+          }
         }
       });
     }
@@ -5628,8 +5709,8 @@
     }
     const modeLabel = $('currentModeLabel');
     if (modeLabel) {
-      // v7.4：版本狀態文字加上「目前：」前綴，提升直覺辨識度
-      modeLabel.textContent = on ? '目前：簡易版' : '目前：完整版';
+      // v7.4／v7.8：版本狀態文字加上「目前：」前綴，並將完整版更名為專業版
+      modeLabel.textContent = on ? '目前：簡易版' : '目前：專業版';
       modeLabel.classList.toggle('is-simple', on);
     }
     const btn = $('toggleSimpleModeBtn');
@@ -5637,7 +5718,7 @@
       btn.classList.toggle('active-toggle', on);
       btn.setAttribute('aria-pressed', on ? 'true' : 'false');
       btn.textContent = '⇄ 切換';
-      const tip = on ? '目前為簡易版，點此切換為完整版介面' : '目前為完整版，點此切換為簡易版介面';
+      const tip = on ? '目前為簡易版，點此切換為專業版介面' : '目前為專業版，點此切換為簡易版介面';
       btn.title = tip;
       btn.setAttribute('aria-label', tip);
     }
@@ -5841,6 +5922,7 @@
     settings.lastBackupMs = Date.now();
     settings.changes = 0;
     settings.snoozeUntil = 0;
+    clearStorageErrorBanner();
     persistSettings();
     updateBackupUI();
   }
@@ -6196,6 +6278,8 @@
       const validLocIds = new Set(state.locations.map(x => x.id));
       Array.from(state.selectedIds).forEach(id => { if (!validLocIds.has(id)) state.selectedIds.delete(id); });
       Array.from(state.expandedIds).forEach(id => { if (!validLocIds.has(id)) state.expandedIds.delete(id); });
+      // v7.11：同步清理已刪除紀錄在批次匯出勾選集合內的殘留 ID
+      Array.from(state.batchExportCheckedIds).forEach(id => { if (!validLocIds.has(id)) state.batchExportCheckedIds.delete(id); });
     }
     updateTotalBadgeText();
     if (isFull) {
@@ -6642,6 +6726,7 @@
       if (st.kind === 'cur') {
         let cur = state.currentRefCoords;
         if (!cur) {
+          // v7.12：修正殘缺代理字元編碼為標準 UTF-8 圖示
           showToast('📍 正在取得目前位置作為起點...');
           cur = await ensureCurrentCoordsAsync(9000);
         }
@@ -6850,8 +6935,11 @@
     const { valid, mapHref, googleSchemeHref } = getItemNavAndMapLinks(item);
     const cleanAddr = (item.address && !String(item.address).startsWith('（')) ? String(item.address).trim() : '';
     const subInfo = cleanAddr || (valid ? `${item.lat}, ${item.lng}` : '無座標');
-    // v7.0／v7.1：簡易版操作面板極度簡化，保留修改名稱／圖示、看地圖、分享、設首頁常用與刪除
+    // v7.0／v7.1／v7.8：簡易版操作面板保留修改名稱／圖示、看地圖、分享、設首頁常用與刪除；若為已收起紀錄則提供取消收起恢復顯示
     if (settings && settings.simpleMode) {
+      const simpleUnarchiveBtn = item.archived
+        ? `<button class="sheet-item" type="button" data-sheet="archive">📤 恢復顯示（取消收起）</button>`
+        : '';
       sheetBody.innerHTML = `
         <div class="sheet-title">${esc(item.note)}</div>
         <div class="sheet-sub">${esc(subInfo)}</div>
@@ -6861,6 +6949,7 @@
           <button class="sheet-tile" type="button" data-sheet="share"><span class="sheet-tile-icon">📤</span><span>分享給親友</span></button>
           <button class="sheet-tile" type="button" data-sheet="assign-slot"><span class="sheet-tile-icon">⭐</span><span>放首頁常用</span></button>
         </div>
+        ${simpleUnarchiveBtn}
         <button class="sheet-item danger" type="button" data-sheet="delete">🗑️ 刪除這個地點</button>
         <button class="sheet-item cancel" type="button" data-sheet="close">取消</button>
       `;
@@ -7167,7 +7256,9 @@
     const snap = snapshotForUndo();
     item.archived = !item.archived;
     saveData({ trackChange: true });
-    refreshViews();
+    updateBackupUI();
+    // v7.12：單筆收起／還原改用局部列表與地圖重繪，避免重建整個日曆與標籤下拉選單
+    refreshViews({ scope: 'list-state', updateMap: true });
     offerUndo(item.archived ? `📦 已收起「${item.note}」` : `📤 已還原「${item.note}」`, snap);
   }
   // v5.99：整併批次完成／置頂切換共用邏輯，並套用延遲寫入與局部刷新
@@ -12033,11 +12124,15 @@
     clearRecordRescueBar();
     const archNote = archivedOldParking > 0 ? `，自動收起先前 ${archivedOldParking} 筆停車` : '';
     const shortNow = extractClockTime(record.timestamp).slice(0, 5);
+    // v7.11：記錄背景反查期間狀態字樣，便於紀錄遭刪除時精準清除殘留提示
+    let bgStatusMsg = '';
     if (isLastKnownFallback) {
-      setRecordStatusMsg(`📍 已套用${coordPayload.lastKnownAgeText}定位儲存「${record.note}」，正補查地址...${archNote}`, 0);
+      bgStatusMsg = `📍 已套用${coordPayload.lastKnownAgeText}定位儲存「${record.note}」，正補查地址...${archNote}`;
+      setRecordStatusMsg(bgStatusMsg, 0);
       showToast(`📍 已使用${coordPayload.lastKnownAgeText}位置儲存「${record.note}」`);
     } else if (isLowAcc) {
-      setRecordStatusMsg(`⚠️ 已儲存「${record.note}」座標（±${acc}m 精度較低，正背景補查地址...）${archNote}`, 0);
+      bgStatusMsg = `⚠️ 已儲存「${record.note}」座標（±${acc}m 精度較低，正背景補查地址...）${archNote}`;
+      setRecordStatusMsg(bgStatusMsg, 0);
       showToast(
         `⚠️ 定位精度僅 ±${acc}m（可能受室內遮蔽影響）`,
         '🎯 高精度重試',
@@ -12045,24 +12140,38 @@
         6500
       );
     } else {
-      setRecordStatusMsg(`✅ 已儲存「${record.note}」座標（${shortNow} · ±${acc}m），正背景補查地址...${archNote}`, 0);
+      bgStatusMsg = `✅ 已儲存「${record.note}」座標（${shortNow} · ±${acc}m），正背景補查地址...${archNote}`;
+      setRecordStatusMsg(bgStatusMsg, 0);
       showToast(`✅ 已記下「${record.note}」（${shortNow}）`);
     }
     const revCtrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
-    const revCap = new Promise(resolve => setTimeout(() => {
-      if (revCtrl) { try { revCtrl.abort(); } catch (e) {} }
-      resolve({ address: '（暫未取得地址，已保留座標）', timedOut: true, failed: true });
-    }, 5500));
+    let revCapTimer = null;
+    const revCap = new Promise(resolve => {
+      revCapTimer = setTimeout(() => {
+        revCapTimer = null;
+        if (revCtrl) { try { revCtrl.abort(); } catch (e) {} }
+        resolve({ address: '（暫未取得地址，已保留座標）', timedOut: true, failed: true });
+      }, 5500);
+    });
     Promise.race([
       reverseGeocode(lat, lng, { signal: revCtrl ? revCtrl.signal : undefined }),
       revCap
-    ]).then(geo => {
+    ]).finally(() => {
+      // v7.11：反查完成或提早結束時立即回收逾時計時器
+      if (revCapTimer) { clearTimeout(revCapTimer); revCapTimer = null; }
+    }).then(geo => {
       if (geo && geo.city) {
         state.detectedCity = geo.city;
         syncDetectedCityUI();
       }
       const liveRec = state.locations.find(x => x.id === record.id);
-      if (!liveRec) return;
+      if (!liveRec) {
+        // v7.11：若反查尚未回傳前該筆紀錄已被刪除，同步清掉未自動關閉的「正補查地址...」狀態提示
+        if (bgStatusMsg && ((statusMsg && statusMsg.textContent === bgStatusMsg) || ($('simpleStatusMsg') && $('simpleStatusMsg').textContent === bgStatusMsg))) {
+          setRecordStatusMsg('', 0);
+        }
+        return;
+      }
       const revFailed = !geo || !geo.address || geo.failed || geo.timedOut || geo.aborted;
       const hasValidAddr = !!(geo && geo.address && !String(geo.address).startsWith('（'));
       let updated = false;
@@ -12080,19 +12189,23 @@
         }
       }
       if (updated) {
+        let slotUpdated = false;
         state.quickNavSlots.forEach(s => {
           if (s && s.id === liveRec.id && !s.detached) {
             s.address = liveRec.address || '';
+            slotUpdated = true;
             if (!s.label || s.label === placeholderNote.slice(0, 14)) {
               s.label = String(liveRec.note || '快捷地點').slice(0, 14);
             }
           }
         });
-        persistQuickNavSlots();
+        if (slotUpdated) persistQuickNavSlots();
         syncRouteStopsWithState();
         syncQuickParkFollowupState();
         saveData({ trackChange: false });
-        refreshViews();
+        // v7.11：單筆背景補查僅重繪列表、近期與地圖視圖，避免重建完整日曆與所有標籤選單
+        refreshViews({ scope: 'light', updateMap: true });
+        if (slotUpdated) renderQuickNavSlots({ skipSimple: true });
       }
       if (revFailed || !hasValidAddr) {
         setRecordStatusMsg(`⚠️ 已儲存「${liveRec.note}」座標（網路較慢未取得地址，已保留座標）${archNote}`, 5500);
@@ -13417,6 +13530,9 @@
         tileLayer.on('tileerror', () => { if (warnEl) warnEl.classList.add('show'); });
         tileLayer.addTo(leafletMap);
         mapLayerGroup = L.layerGroup().addTo(leafletMap);
+        // v7.8：偵測使用者手動拖曳／縮放，避免背景補查完成時強行拉回地圖視角
+        leafletMap.on('dragstart', () => { mapUserMovedDuringUpdate = true; });
+        leafletMap.on('zoomstart', () => { if (!mapProgrammaticViewport) mapUserMovedDuringUpdate = true; });
       }
       setTimeout(() => {
         if (leafletMap) leafletMap.invalidateSize();
@@ -13492,6 +13608,11 @@
     if (!leafletMap || !mapLayerGroup) return;
     const preserveViewport = !!(opts && opts.preserveViewport) || !!state.mapPreserveViewportOnce;
     state.mapPreserveViewportOnce = false;
+    mapUserMovedDuringUpdate = false;
+    const applyMapViewport = fn => {
+      mapProgrammaticViewport = true;
+      try { fn(); } finally { mapProgrammaticViewport = false; }
+    };
     const token = ++mapToken;
     if (mapGeocodeController) {
       mapGeocodeController.abort();
@@ -13677,8 +13798,10 @@
     }
     syncSelectionPolyline();
     if (!preserveViewport) {
-      if (bounds.length === 1) leafletMap.setView(bounds[0], 16);
-      else if (bounds.length > 1) leafletMap.fitBounds(bounds, { padding: [34, 34], maxZoom: 16 });
+      applyMapViewport(() => {
+        if (bounds.length === 1) leafletMap.setView(bounds[0], 16);
+        else if (bounds.length > 1) leafletMap.fitBounds(bounds, { padding: [34, 34], maxZoom: 16 });
+      });
     }
     let deferredCount = pendingGeocodeList.length;
     let stoppedByUser = false;
@@ -13731,9 +13854,11 @@
             newlyGeocodedMap.set(entry.item.id, { id: entry.item.id, lat: cached.lat.toFixed(6), lng: cached.lng.toFixed(6) });
             addItemMarkerToMap(entry.item, entry.orderIdx, cached.lat, cached.lng);
             syncSelectionPolyline();
-            if (!preserveViewport && bounds.length > 0) {
-              if (bounds.length === 1) leafletMap.setView(bounds[0], 16);
-              else leafletMap.fitBounds(bounds, { padding: [34, 34], maxZoom: 16 });
+            if (!preserveViewport && !mapUserMovedDuringUpdate && bounds.length > 0) {
+              applyMapViewport(() => {
+                if (bounds.length === 1) leafletMap.setView(bounds[0], 16);
+                else leafletMap.fitBounds(bounds, { padding: [34, 34], maxZoom: 16 });
+              });
             }
           } else {
             geocodeUnresolvedCount++;
@@ -13789,7 +13914,6 @@
     }
   }
   function syncFilterTagSelect() {
-    if (!filterTagSelect) return;
     const allTags = getAllKnownTags();
     const tagCounts = new Map();
     let activeTotal = 0;
@@ -13803,27 +13927,20 @@
         tagCounts.set(t, (tagCounts.get(t) || 0) + 1);
       }
     });
-    const options = [
-      `<option value="ALL">🏷️ 全部 (${activeTotal})</option>`
-    ];
-    allTags.forEach(t => {
-      const st = getTagStyle(t);
-      options.push(`<option value="${esc(t)}">${esc(st.icon)} ${esc(t)} (${tagCounts.get(t) || 0})</option>`);
-    });
-    options.push(`<option value="ARCHIVED">📦 已收起 (${archCount})</option>`);
-    filterTagSelect.innerHTML = options.join('');
-    if (state.activeTag === 'ALL' || state.activeTag === 'ARCHIVED' || allTags.includes(state.activeTag)) {
-      filterTagSelect.value = state.activeTag;
-    } else {
+    if (state.activeTag !== 'ALL' && state.activeTag !== 'ARCHIVED' && !allTags.includes(state.activeTag)) {
       state.activeTag = 'ALL';
-      filterTagSelect.value = 'ALL';
     }
-    // v6.6：同步渲染橫向滑動常用分類快速膠囊列（有筆數之常用分類優先排列）
+    // v6.6／v7.8：精簡移除重複下拉選單後，直接渲染紀錄表內置分類分頁列，並將常用「停車」分類優先排在最前方
     const quickStripEl = $('listQuickTagStrip');
     if (quickStripEl) {
       const sortedTags = allTags
         .filter(t => (tagCounts.get(t) || 0) > 0 || state.activeTag === t)
-        .sort((a, b) => (tagCounts.get(b) || 0) - (tagCounts.get(a) || 0));
+        .sort((a, b) => {
+          const aPark = a === '停車' ? 1 : 0;
+          const bPark = b === '停車' ? 1 : 0;
+          if (aPark !== bPark) return bPark - aPark;
+          return (tagCounts.get(b) || 0) - (tagCounts.get(a) || 0);
+        });
       const chipBtns = [
         `<button type="button" class="list-quick-tag-chip ${state.activeTag === 'ALL' ? 'active' : ''}" data-quick-tag="ALL" role="tab" aria-selected="${state.activeTag === 'ALL' ? 'true' : 'false'}">🏷️ 全部 <span class="chip-cnt">${activeTotal}</span></button>`
       ];
@@ -14098,21 +14215,10 @@
       mainListRafId = 0;
     }
     const listEl = $('recordList');
-    const countEl = $('filterCount');
     const filtered = getFilteredRecords();
     state.currentFilteredIds = filtered.map(x => x.item.id);
-    countEl.textContent = `顯示 ${filtered.length} 筆`;
     if ($('recordListCountBadge')) $('recordListCountBadge').textContent = `${filtered.length} 筆`;
     const todayKey = getTodayDateKey();
-    // v6.9：同步日期範圍分段按鈕（「全期／📅今日」）與缺座標徽章
-    const dateScopeEl = $('listDateScopeGroup');
-    if (dateScopeEl) {
-      const dateScopeVal = !state.filterDate ? 'all' : (state.filterDate === todayKey ? 'today' : '');
-      dateScopeEl.querySelectorAll('button[data-date-scope]').forEach(btn => {
-        btn.classList.toggle('active', btn.getAttribute('data-date-scope') === dateScopeVal);
-      });
-    }
-    if (filterTagSelect) filterTagSelect.classList.toggle('filter-select-active', state.activeTag !== 'ALL');
     if (filterRadiusSelect) {
       filterRadiusSelect.value = String(state.radiusMetersFilter || 0);
       filterRadiusSelect.classList.toggle('filter-select-active', state.radiusMetersFilter > 0);
@@ -14797,6 +14903,7 @@
         invalidateGeoCacheById(id);
         state.selectedIds.delete(id);
         state.expandedIds.delete(id);
+        state.batchExportCheckedIds.delete(id);
         syncRouteStopsWithState();
         syncQuickParkFollowupState();
         saveData({ trackChange: true });
@@ -14821,7 +14928,10 @@
         const snap = snapshotForUndo();
         // v5.77：批次刪除紀錄前同步快照並保留捷徑槽位，不連動移除已設捷徑
         preserveQuickNavSlotsBeforeRecordDelete(state.selectedIds);
-        state.selectedIds.forEach(id => invalidateGeoCacheById(id));
+        state.selectedIds.forEach(id => {
+          invalidateGeoCacheById(id);
+          state.batchExportCheckedIds.delete(id);
+        });
         state.locations = state.locations.filter(x => !state.selectedIds.has(x.id));
         state.selectedIds.clear();
         if (!state.locations.length && state.selectMode) {
@@ -14933,6 +15043,8 @@
       if (typeof showToast === 'function') showToast('⏳ 大容量資料庫仍在載入中，請稍候再試');
       return;
     }
+    // v7.9：無論立即或延遲寫入，於呼叫 saveData 當下即重置搜尋索引快取，避免 260ms 防抖期間搜尋命中舊字串
+    recordSearchIndexCache = new WeakMap();
     const wantTrack = !!(opts && opts.trackChange);
     if (opts && opts.deferred) {
       pendingSaveTrackChange = pendingSaveTrackChange || wantTrack;
@@ -14987,6 +15099,8 @@
     const snapshotOnly = !!(opts && opts.snapshotOnly);
     const forceSync = !!(opts && opts.forceSync);
     const seq = ++idbState.hydrateSeq;
+    // v7.8：記錄開始讀取時的 saveSeq，避免非同步讀取期間若本頁已產生新存檔卻被舊資料覆蓋
+    const startSaveSeq = idbState.saveSeq;
     if (!locationsOnly && (forceSync || !cachedSnapshotObj)) {
       idbState.snapHydrating = true;
       updateSnapshotUI();
@@ -14999,9 +15113,10 @@
       if (seq !== idbState.hydrateSeq) return;
       let shouldRefresh = false;
       if (!snapshotOnly) {
+        const noNewLocalSave = idbState.saveSeq === startSaveSeq;
         if (typeof idbLocRaw === 'string' && idbLocRaw) {
           const lsPtr = parseIdbPointer(safeGetStorage(STORAGE_KEY, ''));
-          if (forceSync || idbState.hydrating || lsPtr || (!state.locations.length && idbLocRaw !== '[]')) {
+          if (noNewLocalSave && (forceSync || idbState.hydrating || lsPtr || (!state.locations.length && idbLocRaw !== '[]'))) {
             try {
               const parsed = JSON.parse(idbLocRaw);
               state.locations = normalizeRecords(parsed);
@@ -15011,11 +15126,15 @@
               shouldRefresh = true;
             } catch (e) {}
           }
-        } else if (state.locations.length > 0 && !forceSync) {
-          // 舊版 localStorage 資料首次升級自動備援寫入 IndexedDB
+        } else if (noNewLocalSave && state.locations.length > 0 && !forceSync) {
+          // 舊版 localStorage 資料首次升級自動備援寫入 IndexedDB（v7.8：納入 pendingAsyncWrites 追蹤）
           const curStr = JSON.stringify(state.locations);
           idbState.lastLocBytes = utf8BytesOf(curStr);
-          idbSet(STORAGE_KEY, curStr);
+          idbState.pendingAsyncWrites += 1;
+          idbSet(STORAGE_KEY, curStr).then(
+            () => { idbState.pendingAsyncWrites = Math.max(0, idbState.pendingAsyncWrites - 1); },
+            () => { idbState.pendingAsyncWrites = Math.max(0, idbState.pendingAsyncWrites - 1); }
+          );
         }
         if (idbState.hydrating) {
           idbState.hydrating = false;
@@ -15195,10 +15314,15 @@
     }
   }
   const CSV_EXPORT_HEADERS = ['名稱', '分類', '行程日期', '已置頂', '車格', '地址', '緯度', '經度', '精準度', '建立時間', '已收起', '紀錄ID'];
+  // v7.9：為 CSV 文字欄位加上試算表公式前綴防護（不更動數值經緯度，並於匯入時還原）
+  function csvFormulaSafe(v) {
+    const s = String(v == null ? '' : v);
+    return /^[=+\-@\t\r]/.test(s) ? `'${s}` : s;
+  }
   function buildCsvRowString(x, csvEsc) {
     return [
-      x.note, x.tag, getRecordDateKey(x), x.pinned ? '是' : '否',
-      x.parkSlot, x.address, x.lat, x.lng, x.accuracy, x.timestamp, x.archived ? '是' : '否', x.id || ''
+      csvFormulaSafe(x.note), csvFormulaSafe(x.tag), getRecordDateKey(x), x.pinned ? '是' : '否',
+      csvFormulaSafe(x.parkSlot), csvFormulaSafe(x.address), x.lat, x.lng, x.accuracy, x.timestamp, x.archived ? '是' : '否', csvFormulaSafe(x.id || '')
     ].map(csvEsc).join(',');
   }
   function buildCsvContentFromItems(items, opts) {
@@ -15746,13 +15870,14 @@
   }
   function buildCsvRowRecord(cols, colIdx, explicitIdSet) {
     const get = idx => (idx >= 0 && idx < cols.length ? cols[idx].trim() : '');
+    const unCsvFormula = s => String(s || '').replace(/^'(?=[=+\-@\t\r])/, '');
     const rawLat = get(colIdx.iLat);
     const rawLng = get(colIdx.iLng);
     const validCoord = hasValidCoords(rawLat, rawLng);
-    const note = normalizeLegacyNoteText(get(colIdx.iNote));
-    const address = normalizeLegacyAddressText(get(colIdx.iAddr));
+    const note = normalizeLegacyNoteText(unCsvFormula(get(colIdx.iNote)));
+    const address = normalizeLegacyAddressText(unCsvFormula(get(colIdx.iAddr)));
     if (!note && !address && !validCoord) return null;
-    const rawId = get(colIdx.iId).slice(0, 80);
+    const rawId = unCsvFormula(get(colIdx.iId)).slice(0, 80);
     let rowId = rawId;
     if (rowId && !explicitIdSet.has(rowId)) {
       explicitIdSet.add(rowId);
@@ -15762,10 +15887,10 @@
     return {
       id: rowId,
       note: note || '匯入地點',
-      tag: normalizeLegacyTag(toTraditionalZhTw(get(colIdx.iTag) || '行程')),
+      tag: normalizeLegacyTag(toTraditionalZhTw(unCsvFormula(get(colIdx.iTag)) || '行程')),
       planDate: normalizeDateKey(get(colIdx.iPlanDate)) || normalizeDateKey(get(colIdx.iTime)) || getTodayDateKey(),
       pinned: /^(是|true|1|yes|📌|★)$/i.test(get(colIdx.iPinned)),
-      parkSlot: toTraditionalZhTw(get(colIdx.iSlot)),
+      parkSlot: toTraditionalZhTw(unCsvFormula(get(colIdx.iSlot))),
       address,
       lat: validCoord ? Number(rawLat).toFixed(6) : '0.000000',
       lng: validCoord ? Number(rawLng).toFixed(6) : '0.000000',
@@ -18993,28 +19118,10 @@
     syncActiveContextBadge();
     showToast('📅 已切回今天日期');
   });
-  function setListFilterExpanded(expanded, focusSearch, drawerTab) {
+  function setListFilterExpanded(expanded, focusSearch) {
     state.listFilterExpanded = !!expanded;
-    if (drawerTab === 'adv' || drawerTab === 'cal') {
-      state.listDrawerTab = drawerTab;
-    }
-    const activeTab = state.listDrawerTab === 'cal' ? 'cal' : 'adv';
-    state.calOpen = state.listFilterExpanded && activeTab === 'cal';
     const cardEl = $('listFilterCard');
     if (cardEl) cardEl.classList.toggle('is-expanded', state.listFilterExpanded);
-    const advPane = $('advancedFilterPanel');
-    if (advPane) advPane.classList.toggle('show', activeTab === 'adv');
-    const tabAdvBtn = $('listDrawerTabAdvBtn');
-    const tabCalBtn = $('listDrawerTabCalBtn');
-    if (tabAdvBtn) {
-      tabAdvBtn.classList.toggle('active', activeTab === 'adv');
-      tabAdvBtn.setAttribute('aria-selected', activeTab === 'adv' ? 'true' : 'false');
-    }
-    if (tabCalBtn) {
-      tabCalBtn.classList.toggle('active', activeTab === 'cal');
-      tabCalBtn.setAttribute('aria-selected', activeTab === 'cal' ? 'true' : 'false');
-    }
-    if (typeof renderMiniCalendar === 'function') renderMiniCalendar();
     syncListFilterSummaryUI();
     if (state.listFilterExpanded && focusSearch && searchInput) {
       try { searchInput.focus(); } catch (e) {}
@@ -19038,16 +19145,15 @@
     const hasCustomSort = state.sortMode !== 'new';
     const showReset = anyFilterActive || hasSearch || hasCategoryFilter || hasCustomSort || !!state.groupByDate;
     const advBtn = $('toggleAdvancedFilterBtn');
-    const advDrawerOpen = state.listFilterExpanded && state.listDrawerTab !== 'cal';
+    const advDrawerOpen = !!state.listFilterExpanded;
     if (advBtn) {
       advBtn.textContent = advActiveCount > 0 ? `🎛️ 篩選(${advActiveCount})` : '🎛️ 篩選';
       advBtn.classList.toggle('active-toggle', advDrawerOpen);
       advBtn.classList.toggle('has-active-filters', !advDrawerOpen && advActiveCount > 0);
       advBtn.setAttribute('aria-expanded', advDrawerOpen ? 'true' : 'false');
     }
-    const calDrawerOpen = state.listFilterExpanded && state.listDrawerTab === 'cal';
     if (toggleMiniCalBtn) {
-      toggleMiniCalBtn.setAttribute('aria-expanded', calDrawerOpen ? 'true' : 'false');
+      toggleMiniCalBtn.setAttribute('aria-expanded', state.calOpen ? 'true' : 'false');
     }
     const collapsedResetBtn = $('listCollapsedResetBtn');
     if (collapsedResetBtn) {
@@ -19080,7 +19186,8 @@
     if (sortSelect) sortSelect.value = 'new';
     if (filterRadiusSelect) filterRadiusSelect.value = '0';
     syncFilterTagSelect();
-    setListFilterExpanded(false, false, 'adv');
+    if (typeof renderMiniCalendar === 'function') renderMiniCalendar();
+    setListFilterExpanded(false, false);
   }
   function resetAllListFilters() {
     resetListFilterStateOnly();
@@ -19111,15 +19218,13 @@
   });
   onEl('collapseListFilterBtn', 'click', () => setListFilterExpanded(false, false));
   onEl('listCollapsedResetBtn', 'click', resetAllListFilters);
-  onEl('listDrawerTabAdvBtn', 'click', () => setListFilterExpanded(true, false, 'adv'));
-  onEl('listDrawerTabCalBtn', 'click', () => setListFilterExpanded(true, false, 'cal'));
   $('toggleAdvancedFilterBtn').addEventListener('click', () => {
-    const nextOpen = !(state.listFilterExpanded && state.listDrawerTab === 'adv');
-    setListFilterExpanded(nextOpen, false, 'adv');
+    setListFilterExpanded(!state.listFilterExpanded, false);
   });
   toggleMiniCalBtn.addEventListener('click', () => {
-    const nextOpen = !(state.listFilterExpanded && state.listDrawerTab === 'cal');
-    setListFilterExpanded(nextOpen, false, 'cal');
+    state.calOpen = !state.calOpen;
+    if (typeof renderMiniCalendar === 'function') renderMiniCalendar();
+    syncListFilterSummaryUI();
   });
   $('prevMonthBtn').addEventListener('click', () => {
     state.calMonth -= 1;
@@ -19174,21 +19279,6 @@
   toggleGroupModeBtn.addEventListener('click', () => {
     state.groupByDate = !state.groupByDate;
     renderMainList();
-  });
-  onEl('listDateScopeGroup', 'click', e => {
-    const btn = e.target.closest('button[data-date-scope]');
-    if (!btn) return;
-    const scope = btn.getAttribute('data-date-scope');
-    if (scope === 'today') {
-      const tk = getTodayDateKey();
-      state.filterDate = tk;
-      const parts = tk.split('-');
-      state.calYear = parseInt(parts[0], 10);
-      state.calMonth = parseInt(parts[1], 10) - 1;
-    } else {
-      state.filterDate = '';
-    }
-    refreshListAndCal(true);
   });
   // v5.84：當清單篩選為「今日」而新增區行程日期非今日時，提供一鍵切回今日新增或改看該日清單
   function syncTodayPlanDateMismatchBar() {
@@ -19262,7 +19352,7 @@
     }
     applySimpleMode(on);
     persistSettings();
-    // v6.5：切換簡易版／完整版時同步重繪清單與近期紀錄，確保完整版錨點樣式即時切換
+    // v6.5／v7.8：切換簡易版／專業版時同步重繪清單與近期紀錄，確保專業版錨點樣式即時切換
     if (typeof renderMainList === 'function') renderMainList();
     if (typeof renderRecentList === 'function') renderRecentList();
     if (!on) {
@@ -19270,7 +19360,7 @@
     } else {
       try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) { window.scrollTo(0, 0); }
     }
-    const msg = on ? '🧩 已切換為「簡易版」精簡大按鍵介面' : '↩️ 已切回「完整版」介面';
+    const msg = on ? '🧩 已切換為「簡易版」精簡大按鍵介面' : '↩️ 已切回「專業版」介面';
     announceA11y(msg);
     showToast(msg);
   }
@@ -20024,13 +20114,6 @@
       renderMainList();
     }
   });
-  if (filterTagSelect) {
-    filterTagSelect.addEventListener('change', () => {
-      state.activeTag = filterTagSelect.value || 'ALL';
-      syncFilterTagSelect();
-      refreshListAndCal(true);
-    });
-  }
   if (filterRadiusSelect) {
     filterRadiusSelect.addEventListener('change', () => {
       const rad = parseInt(filterRadiusSelect.value, 10) || 0;
@@ -20366,7 +20449,15 @@
   onEl('batchExportCsvFileBtn', 'click', () => triggerBatchExportFile('csv'));
   onEl('batchExportFbLink', 'click', () => {
     const f = state.batchExportLastFile;
-    if (f && f.pendingBackupMark) { f.pendingBackupMark = false; markBackedUp(); }
+    if (f && f.pendingBackupMark) {
+      // v7.11：內建瀏覽器 WebView 下載易遭攔截，避免點按連結即誤判已完成備份
+      if (isInAppWebView()) {
+        showToast('⚠️ 內建瀏覽器可能攔截直接下載，建議改用「分享另存」或「複製內容」以確保備份成功');
+        return;
+      }
+      f.pendingBackupMark = false;
+      markBackedUp();
+    }
   });
   onEl('batchExportFbShareBtn', 'click', async () => {
     const f = state.batchExportLastFile;
@@ -21336,6 +21427,11 @@
   });
   onEl('fbLink', 'click', () => {
     if (state.lastExport && state.lastExport.pendingBackupMark) {
+      // v7.11：內建瀏覽器 WebView 下載易遭攔截，避免點按連結即誤判已完成備份
+      if (isInAppWebView()) {
+        showToast('⚠️ 內建瀏覽器可能攔截直接下載，建議改用「📤 分享另存」或「📋 複製內容」完成備份');
+        return;
+      }
       state.lastExport.pendingBackupMark = false;
       markBackedUp();
     }
@@ -21446,8 +21542,8 @@
     toastActionFn = null;
     if (fn) fn();
   });
-  $('bannerBackupBtn').addEventListener('click', async () => {
-    const bBtn = $('bannerBackupBtn');
+  async function triggerQuickBannerBackup(triggerBtn) {
+    const bBtn = triggerBtn || $('bannerBackupBtn');
     const origText = bBtn ? bBtn.textContent : '';
     if (bBtn) bBtn.disabled = true;
     try {
@@ -21484,6 +21580,12 @@
         if (origText) bBtn.textContent = origText;
       }
     }
+  }
+  $('bannerBackupBtn').addEventListener('click', () => triggerQuickBannerBackup($('bannerBackupBtn')));
+  onEl('storageErrorBackupBtn', 'click', () => triggerQuickBannerBackup($('storageErrorBackupBtn')));
+  onEl('storageErrorCloseBtn', 'click', () => {
+    const el = $('storageErrorBanner');
+    if (el) el.classList.remove('show');
   });
   $('bannerSnoozeBtn').addEventListener('click', () => {
     settings.snoozeUntil = Date.now() + 86400000;
@@ -21723,6 +21825,7 @@
     idsSet.forEach(id => {
       state.selectedIds.delete(id);
       state.expandedIds.delete(id);
+      state.batchExportCheckedIds.delete(id);
     });
     if (!state.locations.length && state.selectMode) setSelectMode(false, false);
     syncRouteStopsWithState();
@@ -21859,12 +21962,20 @@
   function handleCrossTabClearAll() {
     abortBatchRetryMissingCoords();
     Object.keys(memoryStore).forEach(k => delete memoryStore[k]);
+    // v7.11：推進 IndexedDB 讀寫序號並重設載入狀態，防止清空前的非同步回呼回寫覆蓋已清除資料
+    idbState.hydrateSeq += 1;
+    idbState.saveSeq += 1;
+    idbState.hydrating = false;
+    idbState.snapHydrating = false;
+    idbState.pendingMarkerCount = 0;
     idbClearAll();
     cachedSnapshotObj = null;
     idbState.lastLocBytes = 0;
     idbState.lastSnapBytes = 0;
     idbState.pendingAsyncWrites = 0;
     idbState.lastMode = idbState.supported ? 'idb+ls' : 'localStorage';
+    state.batchExportCheckedIds.clear();
+    state.lastBatchTripSavedMeta = null;
     geoCache.clear();
     revGeoCache.clear();
     nearbyPoiCache.clear();
