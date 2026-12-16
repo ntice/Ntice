@@ -1,12 +1,12 @@
-<!-- 位置紀錄工作台 v7.13｜更新日期：2026-12-15｜由 v7.12 升級：極矮橫向螢幕（max-height: 480px）停用紀錄表雙列標頭固定吸頂並清除吸頂陰影，避免壓縮手機橫放時之列表捲動可視區域 -->
+<!-- 位置紀錄工作台 v7.15｜更新日期：2026-12-15｜由 v7.14 升級：簡易版「即時推薦」區塊比照固定按鈕尺寸（維持固定雙欄寬度與固定按鈕高度，不隨推薦筆數或字數縮放高低） -->
 <!DOCTYPE html>
 <html lang="zh-TW">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>位置紀錄工作台 v7.13</title>
+  <title>位置紀錄工作台 v7.15</title>
   <meta name="description" content="純單頁式位置紀錄、門牌地址查詢與行程導航工作台" />
-  <meta property="og:title" content="位置紀錄工作台 v7.13" />
+  <meta property="og:title" content="位置紀錄工作台 v7.15" />
   <meta property="og:description" content="純單頁式位置紀錄、門牌地址查詢與行程導航工作台" />
   <script>
     // v7.2：於畫面繪製前預先判斷版本偏好（首次開啟預設簡易版，否則依上次使用版本），避免閃爍
@@ -242,17 +242,14 @@
   .quick-nav-head-acts { display: inline-flex; align-items: center; gap: 5px; flex-wrap: wrap; }
   .quick-nav-head-acts .btn-xs { min-height: 34px; padding: 5px 10px; font-size: 0.82rem; }
   .quick-nav-head-acts .btn-xs.has-extra-slots { background: #f0f9ff; border-color: #bae6fd; color: #0369a1; }
+  /* v7.14：常用捷徑維持固定欄寬，不隨新增數量在 1/2/3 欄間跳動縮放 */
   .quick-nav-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-  .quick-nav-grid.is-cols-1 { grid-template-columns: minmax(0, 1fr); }
-  .quick-nav-grid.is-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .quick-nav-extra-wrap { display: none; margin-top: 10px; padding-top: 9px; border-top: 1px solid #e2e8f0; }
   .quick-nav-extra-wrap.show { display: block; }
   .quick-nav-extra-divider { display: flex; align-items: center; justify-content: space-between; font-size: 0.76rem; font-weight: 700; color: #64748b; margin-bottom: 8px; letter-spacing: 0.01em; }
-  @media (max-width: 340px) { .quick-nav-grid:not(.is-cols-1) { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 340px) { .quick-nav-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   html.ui-large .quick-nav-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  html.ui-large .quick-nav-grid.is-cols-1 { grid-template-columns: minmax(0, 1fr); }
-  html.ui-large .quick-nav-grid.is-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  @media (max-width: 480px) { html.ui-large .quick-nav-grid:not(.is-cols-1) { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 480px) { html.ui-large .quick-nav-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
     /* v5.80：指派槽位彈窗同步套用方案 A（柔彩底＋頂部色條）與加粗繁中字型 */
     .quick-assign-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 10px; }
   @media (max-width: 440px) { .quick-assign-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
@@ -285,7 +282,9 @@
     .nav-slot-wrap { position: relative; display: flex; flex-direction: column; min-width: 0; }
     .nav-slot-wrap.is-dragging { opacity: 0.45; }
     .nav-slot-wrap.is-drag-over .nav-slot-btn { outline: 2px dashed var(--primary); outline-offset: 2px; background: #eff6ff; border-color: var(--primary); }
-    .nav-slot-btn { width: 100%; min-height: 76px; padding: 17px 7px 8px; border-radius: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; text-align: center; overflow: hidden; min-width: 0; font-family: "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", -apple-system, BlinkMacSystemFont, sans-serif; transition: transform 0.08s ease, border-color 0.14s ease, background 0.14s ease; border: 1px solid #d5dfec; background: #ffffff; color: #0f172a; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04); }
+    /* v7.14：固定捷徑按鈕高度，確保無論名稱 1 行或 2 行皆保持統一大小 */
+    .nav-slot-btn { width: 100%; height: 94px; min-height: 94px; padding: 17px 7px 8px; border-radius: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; text-align: center; overflow: hidden; min-width: 0; font-family: "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", -apple-system, BlinkMacSystemFont, sans-serif; transition: transform 0.08s ease, border-color 0.14s ease, background 0.14s ease; border: 1px solid #d5dfec; background: #ffffff; color: #0f172a; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04); }
+    html.ui-large .nav-slot-btn { height: 100px; min-height: 100px; }
     .nav-slot-btn:hover:not(:disabled) { border-color: #93c5fd; background: #f8fbff; }
     .nav-slot-btn:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
     .nav-slot-btn:active:not(:disabled) { transform: scale(0.97); }
@@ -851,7 +850,7 @@
   .slot-modal-pane.active { display: block; }
   .slot-live-preview-box { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 11px; background: #f8fafc; border: 1px solid var(--border); margin-bottom: 9px; }
   .slot-live-preview-btn-wrap { width: 106px; flex-shrink: 0; }
-  .slot-live-preview-btn-wrap .nav-slot-btn { pointer-events: none; min-height: 70px; }
+  .slot-live-preview-btn-wrap .nav-slot-btn { pointer-events: none; height: 94px; min-height: 94px; }
   .slot-live-preview-meta { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; font-size: 0.78rem; color: var(--muted); }
   .slot-live-preview-title { font-weight: 800; color: #0f172a; font-size: 0.84rem; }
   .slot-live-preview-addr { overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; word-break: break-word; }
@@ -929,11 +928,12 @@
   .simple-subhead { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; margin-bottom: 5px; }
   .simple-subhead.has-divider { margin-top: 9px; padding-top: 8px; border-top: 1.5px dashed #cbd5e1; }
   .simple-subhead-title { font-size: 0.84rem; font-weight: 800; color: #334155; display: inline-flex; align-items: center; gap: 4px; letter-spacing: 0.01em; }
+  /* v7.15：簡易版即時推薦比照常用捷徑維持固定雙欄與固定按鈕高度，不因僅 1 筆或字數差異而縮放 */
   .simple-smart-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; margin-bottom: 0; align-items: stretch; }
-  .simple-smart-list.is-single { grid-template-columns: minmax(0, 1fr); }
   .simple-smart-list:empty { display: none; }
   @media (max-width: 299px) { .simple-smart-list { grid-template-columns: 1fr; } }
-  .simple-smart-item-btn { width: 100%; min-width: 0; min-height: 56px; padding: 7px 9px; border-radius: 10px; text-align: left; display: flex; flex-direction: column; align-items: stretch; justify-content: space-between; gap: 3px; white-space: normal; }
+  .simple-smart-item-btn { width: 100%; min-width: 0; height: 96px; min-height: 96px; padding: 7px 9px; border-radius: 10px; text-align: left; display: flex; flex-direction: column; align-items: stretch; justify-content: space-between; gap: 3px; white-space: normal; overflow: hidden; }
+  html.ui-large .simple-smart-item-btn { height: 100px; min-height: 100px; }
   .simple-smart-item-btn.simple-big-btn.is-amber { background: linear-gradient(180deg, #fffbeb 0%, #ffffff 42%); color: #0f172a; border: 1.5px solid #f59e0b; border-left: 4px solid #d97706; box-shadow: 0 1px 4px rgba(180,83,9,0.08); }
   .simple-smart-item-btn.simple-big-btn.is-sky { background: linear-gradient(180deg, #f0f9ff 0%, #ffffff 42%); color: #0f172a; border: 1.5px solid #38bdf8; border-left: 4px solid #0284c7; box-shadow: 0 1px 4px rgba(2,132,199,0.08); }
   .simple-smart-item-head { display: flex; align-items: center; justify-content: space-between; gap: 4px; width: 100%; min-width: 0; }
@@ -955,14 +955,15 @@
     .simple-smart-item-btn { padding: 6px 7px; }
     .simple-smart-item-go { padding: 2px 5px; font-size: 0.7rem; }
   }
+  /* v7.14：簡易版常用捷徑維持固定欄寬與固定按鈕高度，不因新增數量或字數而縮放高低 */
   .simple-slots-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
   .simple-slots-grid:empty { display: none; }
-  .simple-slots-grid.is-single { grid-template-columns: minmax(0, 1fr); }
   @media (max-width: 320px) { .simple-slots-grid { grid-template-columns: 1fr; } }
-  .simple-slot-btn { width: 100%; min-height: 72px; padding: 12px 10px; border-radius: 12px; border: 1.5px solid var(--slot-border, #cbd5e1); background: var(--slot-soft-bg, #f8fafc); box-shadow: inset 0 4px 0 0 var(--slot-fg, var(--primary)); color: #0f172a; display: flex; align-items: center; gap: 9px; text-align: left; white-space: normal; }
+  .simple-slot-btn { width: 100%; height: 76px; min-height: 76px; padding: 10px; border-radius: 12px; border: 1.5px solid var(--slot-border, #cbd5e1); background: var(--slot-soft-bg, #f8fafc); box-shadow: inset 0 4px 0 0 var(--slot-fg, var(--primary)); color: #0f172a; display: flex; align-items: center; gap: 9px; text-align: left; white-space: normal; overflow: hidden; }
+  html.ui-large .simple-slot-btn { height: 84px; min-height: 84px; }
   .simple-slot-btn.is-empty { border-style: dashed; background: #f8fafc; box-shadow: none; color: #475569; justify-content: center; text-align: center; }
   .simple-slot-icon { width: 36px; height: 36px; border-radius: 9px; font-size: 1.25rem; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; border: 1px solid var(--slot-border, #cbd5e1); }
-  .simple-slot-label { font-size: 1.02rem; font-weight: 800; line-height: 1.28; word-break: break-word; }
+  .simple-slot-label { font-size: 1.02rem; font-weight: 800; line-height: 1.28; min-width: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; word-break: break-word; overflow-wrap: anywhere; }
   .simple-nav-grid-3 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   @media (max-width: 360px) { .simple-nav-grid-3 { grid-template-columns: 1fr; } }
   .simple-nav-span2 { grid-column: 1 / -1; min-height: 58px !important; }
@@ -1146,7 +1147,7 @@
 <body>
 <div class="container">
   <div class="top-bar">
-    <h1>📍 位置工作台 <span id="appVersionBadge" class="ver-badge">v7.13</span> <span id="totalBadge" class="count-badge" tabindex="0" role="button" aria-label="查看全部地點列表" style="cursor:pointer;" title="點此查看全部地點列表">0 筆</span></h1>
+    <h1>📍 位置工作台 <span id="appVersionBadge" class="ver-badge">v7.15</span> <span id="totalBadge" class="count-badge" tabindex="0" role="button" aria-label="查看全部地點列表" style="cursor:pointer;" title="點此查看全部地點列表">0 筆</span></h1>
     <div class="top-actions">
       <div id="versionSwitchGroup" class="version-switch-group" role="group" aria-label="介面版本切換">
         <span id="currentModeLabel" class="mode-status-text is-simple">目前：簡易版</span>
@@ -2487,8 +2488,8 @@
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 <script>
 (function() {
-  // 版號常數：同步套用於畫面、標題與備份檔名（v7.13）
-  const APP_VERSION = 'v7.13';
+  // 版號常數：同步套用於畫面、標題與備份檔名（v7.15）
+  const APP_VERSION = 'v7.15';
   const STORAGE_KEY = 'saved_locations_v2';
   const SETTINGS_KEY = 'ntice_settings_v1';
   const SNAPSHOT_KEY = 'ntice_snapshot_v1';
@@ -4056,13 +4057,12 @@
     const primaryEntries = filledEntries.slice(0, QUICK_NAV_PRIMARY_COUNT);
     const extraEntries = filledEntries.slice(QUICK_NAV_PRIMARY_COUNT);
     if (primaryGrid && extraGrid) {
-      primaryGrid.classList.toggle('is-cols-1', primaryEntries.length === 1);
-      primaryGrid.classList.toggle('is-cols-2', primaryEntries.length === 2);
+      // v7.14：固定捷徑欄數不隨數量切換，確保新增後每顆按鈕大小一致
+      primaryGrid.classList.remove('is-cols-1', 'is-cols-2');
       primaryGrid.innerHTML = primaryEntries
         .map(({ rawSlot, idx }) => buildQuickNavSlotHtml(rawSlot, idx, locMap))
         .join('');
-      extraGrid.classList.toggle('is-cols-1', extraEntries.length === 1);
-      extraGrid.classList.toggle('is-cols-2', extraEntries.length === 2);
+      extraGrid.classList.remove('is-cols-1', 'is-cols-2');
       extraGrid.innerHTML = extraEntries
         .map(({ rawSlot, idx }) => buildQuickNavSlotHtml(rawSlot, idx, locMap))
         .join('');
@@ -5784,7 +5784,8 @@
       smartCount = smartItems.length;
       if ($('simpleSmartSubhead')) $('simpleSmartSubhead').style.display = smartCount > 0 ? 'flex' : 'none';
       smartWrap.style.display = smartCount > 0 ? 'grid' : 'none';
-      smartWrap.classList.toggle('is-single', smartCount === 1);
+      // v7.15：即時推薦維持固定雙欄尺寸，不因僅有 1 筆時拉寬變形
+      smartWrap.classList.remove('is-single');
       smartWrap.innerHTML = smartItems.map((it, i) => {
         const { preferredHref, preferredSchemeHref } = getItemNavAndMapLinks(it.rec);
         return `
@@ -5815,7 +5816,8 @@
       const filled = resolvedList.filter(x => !!x.slot);
       if (filled.length > 0) {
         slotsGrid.style.display = '';
-        slotsGrid.classList.toggle('is-single', filled.length === 1);
+        // v7.14：簡易版常用捷徑維持固定雙欄尺寸，不因僅有 1 筆時拉寬變形
+        slotsGrid.classList.remove('is-single');
         slotsGrid.innerHTML = filled.map(({ idx, slot }) => {
           const st = getEffectiveSlotStyle(slot);
           const cssVars = buildSlotThemeVars(st);
