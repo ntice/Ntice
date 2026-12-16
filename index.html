@@ -1,12 +1,12 @@
-<!-- 位置紀錄工作台 v7.4｜更新日期：2026-12-15｜由 v7.3 升級：極矮橫向螢幕自動取消置頂列以保留可視高度、右上角版本文字加上「目前：」前綴（「目前：簡易版／目前：完整版」）提升長輩辨識直覺度 -->
+<!-- 位置紀錄工作台 v7.6｜更新日期：2026-12-15｜由 v7.5 升級：固定抬頭左側標題與徽章 px 尺寸不受「加大舒適」影響、為門牌補查負向快取加上 60 秒 TTL，並新增超大量資料 idb-only 非同步寫入關閉防護 -->
 <!DOCTYPE html>
 <html lang="zh-TW">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>位置紀錄工作台 v7.4</title>
+  <title>位置紀錄工作台 v7.6</title>
   <meta name="description" content="純單頁式位置紀錄、門牌地址查詢與行程導航工作台" />
-  <meta property="og:title" content="位置紀錄工作台 v7.4" />
+  <meta property="og:title" content="位置紀錄工作台 v7.6" />
   <meta property="og:description" content="純單頁式位置紀錄、門牌地址查詢與行程導航工作台" />
   <script>
     // v7.2：於畫面繪製前預先判斷版本偏好（首次開啟預設簡易版，否則依上次使用版本），避免閃爍
@@ -30,9 +30,10 @@
   .container { width: 100%; max-width: 760px; min-width: 0; }
   /* v7.3：整列頂部導覽改為 sticky 置頂，右上角固定顯示目前版本文字＋切換按鈕，不遮擋下方捲動內容 */
   .top-bar { position: sticky; top: 0; z-index: 870; display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin: -10px -10px 8px; padding: calc(10px + env(safe-area-inset-top, 0px)) 10px 8px; background: rgba(241, 245, 249, 0.95); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); border-bottom: 1px solid rgba(203, 213, 225, 0.72); }
-  h1 { font-size: 1.15rem; font-weight: 800; margin: 0; white-space: normal; display: inline-flex; align-items: center; gap: 6px; letter-spacing: -0.01em; flex-wrap: wrap; min-width: 0; flex: 1 1 auto; padding-top: 3px; }
-  .ver-badge { font-size: 0.78rem; font-weight: 700; color: var(--muted); background: #e2e8f0; border: 1px solid #cbd5e1; border-radius: 6px; padding: 1px 6px; line-height: 1.3; }
-  .top-actions { display: flex; flex-direction: column; align-items: flex-end; gap: 5px; flex-shrink: 0; margin-left: auto; max-width: 100%; }
+  /* v7.6：固定抬頭左側標題、版號與筆數徽章為 px 基準，避免切換「加大舒適」時抬頭比例跳動 */
+  h1 { font-size: 18.4px; font-weight: 800; margin: 0; white-space: normal; display: inline-flex; align-items: center; gap: 6px; letter-spacing: -0.01em; flex-wrap: wrap; min-width: 0; flex: 1 1 auto; padding-top: 3px; }
+  .ver-badge { font-size: 12.5px; font-weight: 700; color: var(--muted); background: #e2e8f0; border: 1px solid #cbd5e1; border-radius: 6px; padding: 1px 6px; line-height: 1.3; }
+  .top-actions { display: flex; flex-direction: column; align-items: stretch; gap: 5px; flex-shrink: 0; margin-left: auto; max-width: 100%; }
   @media (min-width: 520px) {
     .top-bar { align-items: center; }
     h1 { padding-top: 0; }
@@ -42,7 +43,7 @@
   @media (max-height: 480px) {
     .top-bar { position: static; }
   }
-  .count-badge { font-size: 0.84rem; color: #1e40af; background: #eff6ff; border: 1px solid #bfdbfe; padding: 2px 7px; border-radius: 999px; white-space: nowrap; font-weight: 700; }
+  .count-badge { font-size: 13.4px; color: #1e40af; background: #eff6ff; border: 1px solid #bfdbfe; padding: 2px 7px; border-radius: 999px; white-space: nowrap; font-weight: 700; }
   .nav-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; background: #cbd5e1; padding: 4px; border-radius: 12px; margin-bottom: 10px; }
   .tab-btn { border: none; background: transparent; color: #1e293b; padding: 10px 6px; border-radius: 9px; font-size: 0.96rem; font-weight: 800; cursor: pointer; white-space: nowrap; position: relative; transition: background 0.15s ease, color 0.15s ease; min-height: 46px; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   .tab-btn.active { background: var(--card); color: var(--primary); box-shadow: 0 1px 4px rgba(15,23,42,0.12); }
@@ -156,42 +157,67 @@
   .btn-danger-solid { background: var(--danger); color: #fff; }
   .btn-outline { background: #f8fafc; border: 1.5px solid var(--border); color: var(--text); }
   .btn-xs { padding: 6px 11px; font-size: 0.84rem; border-radius: 8px; min-height: 38px; display: inline-flex; align-items: center; justify-content: center; gap: 4px; }
-  .top-actions .btn-xs { min-height: 36px; padding: 5px 10px; font-size: 0.84rem; }
-  /* v7.3：右上角版本文字＋切換按鈕組合盒 */
+  /* v7.5：固定完整版／簡易版外框與文字尺寸完全一致（含工具／設定鈕），完整版採淡暖黃色外框 */
+  .top-actions .btn-xs { min-height: 47px; height: 47px; padding: 5px 12px; font-size: 14.4px; font-weight: 800; border-radius: 10px; }
   .version-switch-group {
     display: inline-flex;
     align-items: center;
+    justify-content: space-between;
     gap: 6px;
-    padding: 3px 3px 3px 10px;
+    min-height: 47px;
+    height: 47px;
+    padding: 3px 3px 3px 11px;
     border-radius: 10px;
-    background: #ffffff;
-    border: 1.5px solid #cbd5e1;
+    background: #fffbeb;
+    border: 1.5px solid #fcd34d;
     box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
     flex-shrink: 0;
   }
   .mode-status-text {
-    font-size: 0.86rem;
+    font-size: 14.5px;
     font-weight: 800;
-    color: #334155;
+    color: #92400e;
     white-space: nowrap;
     line-height: 1.2;
   }
   .mode-status-text.is-simple { color: #1d4ed8; }
   #toggleSimpleModeBtn {
-    min-height: 34px;
-    padding: 4px 10px;
-    font-size: 0.82rem;
+    min-height: 38px;
+    height: 38px;
+    padding: 5px 11px;
+    font-size: 14.4px;
+    font-weight: 800;
     border-radius: 7px;
+    background: #ffffff;
+    border: 1.5px solid #f59e0b;
+    color: #92400e;
     white-space: nowrap;
   }
-  html.ui-simple .version-switch-group { padding: 3px 3px 3px 11px; border-color: #93c5fd; background: #eff6ff; }
-  html.ui-simple .mode-status-text { font-size: 0.92rem; }
-  html.ui-simple #toggleSimpleModeBtn { min-height: 38px; padding: 5px 11px; font-size: 0.9rem; background: #ffffff; border-color: #60a5fa; color: #1d4ed8; }
+  #openToolsBtn {
+    min-height: 47px;
+    height: 47px;
+    padding: 5px 12px;
+    font-size: 14.4px;
+    font-weight: 800;
+    border-radius: 10px;
+    border: 1.5px solid var(--border);
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+    white-space: nowrap;
+  }
+  html.ui-simple .version-switch-group {
+    border-color: #93c5fd;
+    background: #eff6ff;
+  }
+  html.ui-simple #toggleSimpleModeBtn {
+    background: #ffffff;
+    border-color: #60a5fa;
+    color: #1d4ed8;
+  }
   @media (max-width: 340px) {
-    .version-switch-group { padding: 2px 2px 2px 8px; gap: 4px; }
-    html.ui-simple .version-switch-group { padding: 2px 2px 2px 8px; gap: 4px; }
-    .mode-status-text, html.ui-simple .mode-status-text { font-size: 0.8rem; }
-    #toggleSimpleModeBtn, html.ui-simple #toggleSimpleModeBtn { padding: 4px 8px; font-size: 0.8rem; }
+    .version-switch-group { min-height: 40px; height: 40px; padding: 2px 2px 2px 8px; gap: 4px; }
+    .mode-status-text { font-size: 13px; }
+    #toggleSimpleModeBtn { min-height: 33px; height: 33px; padding: 3px 8px; font-size: 13px; }
+    .top-actions .btn-xs, #openToolsBtn { min-height: 40px; height: 40px; padding: 4px 9px; font-size: 13px; }
   }
   .btn-xs.active-toggle { background: #dbeafe; border-color: #60a5fa; color: #1d4ed8; font-weight: 800; }
   .btn-xs.has-active-filters { background: #fffbeb; border-color: #f59e0b; color: #92400e; font-weight: 800; }
@@ -1074,7 +1100,7 @@
 <body>
 <div class="container">
   <div class="top-bar">
-    <h1>📍 位置工作台 <span id="appVersionBadge" class="ver-badge">v7.4</span> <span id="totalBadge" class="count-badge" tabindex="0" role="button" aria-label="查看全部地點列表" style="cursor:pointer;" title="點此查看全部地點列表">0 筆</span></h1>
+    <h1>📍 位置工作台 <span id="appVersionBadge" class="ver-badge">v7.6</span> <span id="totalBadge" class="count-badge" tabindex="0" role="button" aria-label="查看全部地點列表" style="cursor:pointer;" title="點此查看全部地點列表">0 筆</span></h1>
     <div class="top-actions">
       <div id="versionSwitchGroup" class="version-switch-group" role="group" aria-label="介面版本切換">
         <span id="currentModeLabel" class="mode-status-text is-simple">目前：簡易版</span>
@@ -2415,8 +2441,8 @@
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 <script>
 (function() {
-  // 版號常數：同步套用於畫面、標題與備份檔名（v7.4）
-  const APP_VERSION = 'v7.4';
+  // 版號常數：同步套用於畫面、標題與備份檔名（v7.6）
+  const APP_VERSION = 'v7.6';
   const STORAGE_KEY = 'saved_locations_v2';
   const SETTINGS_KEY = 'ntice_settings_v1';
   const SNAPSHOT_KEY = 'ntice_snapshot_v1';
@@ -2464,6 +2490,7 @@
     hydrateSeq: 0,
     saveSeq: 0,
     snapSeq: 0,
+    pendingAsyncWrites: 0,
     pendingMarkerCount: 0,
     dbPromise: null,
     lastLocBytes: 0,
@@ -2864,6 +2891,10 @@
   const MAX_PERSISTED_GEO_CACHE = 200;
   const GEO_CACHE_TTL_MS = 30 * 24 * 60 * 60 * 1000;
   const GEO_NEG_CACHE_TTL_MS = 60 * 1000;
+  // v7.5：周邊 POI 負向快取 TTL（60 秒），避免 Overpass 暫時逾時導致整段期間無法重試
+  const NEARBY_POI_NEG_CACHE_TTL_MS = 60 * 1000;
+  // v7.6：門牌補查負向快取 TTL（60 秒），避免單邊逾時後同工作階段無法重查
+  const NAMED_POI_HOUSE_NEG_CACHE_TTL_MS = 60 * 1000;
   const geoCache = new Map();
   const revGeoCache = new Map();
   const nearbyPoiCache = new Map();
@@ -9301,9 +9332,19 @@
     const cacheKey = `${latNum.toFixed(5)},${lngNum.toFixed(5)}|r${radiusMeters}|m${majorRadiusMeters}`;
     if (nearbyPoiCache.has(cacheKey)) {
       const hit = nearbyPoiCache.get(cacheKey);
-      nearbyPoiCache.delete(cacheKey);
-      nearbyPoiCache.set(cacheKey, hit);
-      return hit;
+      // v7.5：若為負向快取物件，檢查 60 秒 TTL 是否過期
+      if (hit && hit.neg) {
+        if (Date.now() - (Number(hit.ts) || 0) <= NEARBY_POI_NEG_CACHE_TTL_MS) {
+          nearbyPoiCache.delete(cacheKey);
+          nearbyPoiCache.set(cacheKey, hit);
+          return null;
+        }
+        nearbyPoiCache.delete(cacheKey);
+      } else {
+        nearbyPoiCache.delete(cacheKey);
+        nearbyPoiCache.set(cacheKey, hit);
+        return hit;
+      }
     }
     const outerLink = createLinkedTimeoutCtrl(parentSignal, 3800);
     const sig = outerLink.signal;
@@ -9396,8 +9437,12 @@
       const best = uniqueScored.length
         ? { ...wrapPoiHit(uniqueScored[0]), extraPois: uniqueScored.slice(1, 3).map(wrapPoiHit) }
         : null;
-      // v7.0：第 4 參數改傳 skipPersist 布林值 true，符合 setBoundedCache 介面語意
-      setBoundedCache(nearbyPoiCache, cacheKey, best, true);
+      // v7.5：僅在有結果或 Overpass 正常完成無資料時才寫入帶 TTL 的負向快取，避免逾時鎖死重查
+      if (best) {
+        setBoundedCache(nearbyPoiCache, cacheKey, best, true);
+      } else if (overpassOk) {
+        setBoundedCache(nearbyPoiCache, cacheKey, { neg: true, ts: Date.now() }, true);
+      }
       return best;
     } catch (e) {
       // v7.0：修正為清理 outerLink，避免誤參考已移除的 timer／localCtrl 造成 ReferenceError
@@ -9522,9 +9567,19 @@
     const cacheKey = `${bucketLat},${bucketLng}|${normalizeMatchTokenText(candName)}|r:${candRoadKey}`;
     if (namedPoiHouseCache.has(cacheKey)) {
       const hit = namedPoiHouseCache.get(cacheKey);
-      namedPoiHouseCache.delete(cacheKey);
-      namedPoiHouseCache.set(cacheKey, hit);
-      return hit;
+      // v7.6：門牌補查負向快取檢查 60 秒 TTL，逾期後清除重查
+      if (hit && hit.neg) {
+        if (Date.now() - (Number(hit.ts) || 0) <= NAMED_POI_HOUSE_NEG_CACHE_TTL_MS) {
+          namedPoiHouseCache.delete(cacheKey);
+          namedPoiHouseCache.set(cacheKey, hit);
+          return null;
+        }
+        namedPoiHouseCache.delete(cacheKey);
+      } else {
+        namedPoiHouseCache.delete(cacheKey);
+        namedPoiHouseCache.set(cacheKey, hit);
+        return hit;
+      }
     }
     const outerLink = createLinkedTimeoutCtrl(parentSignal, 3600);
     const sig = outerLink.signal;
@@ -9718,7 +9773,12 @@
       if (!overpassOk && !arcgisOk && !nomOk) return null;
       allHits.sort((a, b) => (b.score - a.score) || (a.dist - b.dist));
       const best = allHits.length ? allHits[0] : null;
-      setBoundedCache(namedPoiHouseCache, cacheKey, best, true);
+      // v7.6：有結果才永久快取；無結果僅在主要來源（Overpass／ArcGIS）正常回應時寫入 60 秒負向快取
+      if (best) {
+        setBoundedCache(namedPoiHouseCache, cacheKey, best, true);
+      } else if (overpassOk || arcgisOk) {
+        setBoundedCache(namedPoiHouseCache, cacheKey, { neg: true, ts: Date.now() }, true);
+      }
       return best;
     } catch (e) {
       return null;
@@ -11318,7 +11378,7 @@
       return { address: '（離線模式，已保留座標）', shortRoad: '', placeName: '', poiDisplayName: '', poiChecked: false, failed: true };
     }
     // v5.92：弱網路下縮短單次反查等待並跳過次要周邊／門牌補查，避免整體流程卡死
-    const revStartAt = Date.now();
+    const onBaseAddress = opts && typeof opts.onBaseAddress === 'function' ? opts.onBaseAddress : null;
     const weakNet = isWeakNetworkHint();
     const reqTimeoutMs = weakNet ? 3800 : 4800;
     const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
@@ -11327,12 +11387,15 @@
       extSignal.addEventListener('abort', onExtAbort, { once: true });
     }
     let timer = null;
+    let baseResult = null;
     try {
-      // v5.98：反查請求亦納入 Nominatim 共用節流閘道，且取得閘道後才啟動單次請求逾時計時器
+      // v5.98：反查請求亦納入 Nominatim 共用節流閘道，且取得閘道後才啟動單次請求逾時計時器與二次補查預算
       const slotOk = await acquireNominatimSlot(controller ? controller.signal : extSignal);
       if (!slotOk || (extSignal && extSignal.aborted)) {
         return { address: '（已中止查詢）', shortRoad: '', placeName: '', poiDisplayName: '', poiChecked: false, aborted: true };
       }
+      // v7.5：取得節流閘道後才起算補查時間預算，避免排隊時間吃掉周邊 POI／門牌補查機會
+      const revQueryStartAt = Date.now();
       timer = controller ? setTimeout(() => controller.abort(), reqTimeoutMs) : null;
       const url = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}&addressdetails=1&namedetails=1&extratags=1&accept-language=zh-TW`;
       const res = await fetch(url, controller ? { signal: controller.signal } : undefined);
@@ -11353,11 +11416,26 @@
       if (isBareAddressOrHouseNumberName(placeName, data, address)) {
         placeName = '';
       }
-      const skipSecondaryEnrich = skipNearbyPoi || weakNet || (Date.now() - revStartAt >= 2600);
+      const basePoiDisplayName = placeName ? formatCandidateDisplayName(placeName, { address: mergedAddrObj }, address) : '';
+      baseResult = {
+        address,
+        city,
+        shortRoad: [district, road].filter(Boolean).join(''),
+        placeName,
+        poiDisplayName: basePoiDisplayName,
+        rawAddressObj: mergedAddrObj,
+        poiChecked: false
+      };
+      if (onBaseAddress) {
+        try { onBaseAddress(baseResult); } catch (e) {}
+      }
+      const skipSecondaryEnrich = skipNearbyPoi || weakNet || (Date.now() - revQueryStartAt >= 2600);
       if (!skipSecondaryEnrich && !placeName) {
         const nearby = await lookupNearbyPoiWithin50m(Number(lat), Number(lng), addr, extSignal || undefined);
         if (extSignal && extSignal.aborted) {
-          return { address: '（已中止查詢）', shortRoad: '', placeName: '', poiDisplayName: '', poiChecked: false, aborted: true };
+          return baseResult && baseResult.address && !String(baseResult.address).startsWith('無法')
+            ? { ...baseResult, timedOut: true }
+            : { address: '（已中止查詢）', shortRoad: '', placeName: '', poiDisplayName: '', poiChecked: false, aborted: true };
         }
         if (nearby && nearby.name) {
           placeName = nearby.name;
@@ -11382,7 +11460,9 @@
           };
           const houseHit = await lookupHouseNumberForNamedPoi(revBackfillCand, extSignal || undefined);
           if (extSignal && extSignal.aborted) {
-            return { address: '（已中止查詢）', shortRoad: '', placeName: '', poiDisplayName: '', poiChecked: false, aborted: true };
+            return baseResult && baseResult.address && !String(baseResult.address).startsWith('無法')
+              ? { ...baseResult, timedOut: true }
+              : { address: '（已中止查詢）', shortRoad: '', placeName: '', poiDisplayName: '', poiChecked: false, aborted: true };
           }
           if (houseHit && houseHit.house_number) {
             mergedAddrObj = {
@@ -11415,6 +11495,9 @@
       return result;
     } catch (err) {
       if (timer) clearTimeout(timer);
+      if (baseResult && baseResult.address && !String(baseResult.address).startsWith('無法')) {
+        return { ...baseResult, timedOut: true };
+      }
       const isAborted = !!(extSignal && extSignal.aborted);
       return {
         address: isAborted ? '（已中止查詢）' : '（暫未取得地址，已保留座標）',
@@ -11605,14 +11688,29 @@
           checkGeoFence(latNum, lngNum);
           if (textEl) textEl.textContent = `已取得座標，反查地址中...`;
           if (metaEl) metaEl.textContent = `座標：${lat}, ${lng}${acc ? ` · ±${acc}m` : ''}，正在反查街道...`;
-          const revCapPromise = new Promise(resolve => setTimeout(() => {
-            if (task.controller) { try { task.controller.abort(); } catch (e) {} }
-            resolve({ address: '（暫未取得地址，已保留座標）', shortRoad: '', placeName: '', poiDisplayName: '', poiChecked: false, timedOut: true });
-          }, 6000));
+          // v7.5：若 6 秒上限前 Nominatim 已先取得街道地址，逾時中止二次補查時保留已得街道地址不退回座標
+          let bestBaseGeo = null;
+          let revCapTimer = null;
+          const revCapPromise = new Promise(resolve => {
+            revCapTimer = setTimeout(() => {
+              if (task.controller) { try { task.controller.abort(); } catch (e) {} }
+              resolve(bestBaseGeo
+                ? { ...bestBaseGeo, timedOut: true }
+                : { address: '（暫未取得地址，已保留座標）', shortRoad: '', placeName: '', poiDisplayName: '', poiChecked: false, timedOut: true });
+            }, 6000);
+          });
           const geo = await Promise.race([
-            reverseGeocode(lat, lng, { signal: task.controller ? task.controller.signal : undefined }),
+            reverseGeocode(lat, lng, {
+              signal: task.controller ? task.controller.signal : undefined,
+              onBaseAddress: base => {
+                if (base && base.address && !String(base.address).startsWith('無法') && !String(base.address).startsWith('（')) {
+                  bestBaseGeo = base;
+                }
+              }
+            }),
             revCapPromise
           ]);
+          if (revCapTimer) clearTimeout(revCapTimer);
           if (task.cancelled || activeCurrentAddrTask !== task) return;
           if (geo && geo.city) {
             state.detectedCity = geo.city;
@@ -14772,7 +14870,10 @@
     if (idbState.supported && jsonStr.length > LS_MIRROR_CHAR_LIMIT) {
       idbState.lastMode = 'idb-only';
       memoryStore[STORAGE_KEY] = jsonStr;
+      // v7.6：追蹤 idb-only 非同步寫入進行中計數，供 beforeunload 防護避免資料未落盤即關閉頁面
+      idbState.pendingAsyncWrites += 1;
       idbSet(STORAGE_KEY, jsonStr).then(ok => {
+        idbState.pendingAsyncWrites = Math.max(0, idbState.pendingAsyncWrites - 1);
         if (seq !== idbState.saveSeq) return;
         if (ok) {
           if (!writePointerToLs()) safeSetStorage(STORAGE_KEY, jsonStr);
@@ -14782,6 +14883,8 @@
           if (!safeSetStorage(STORAGE_KEY, jsonStr)) warnStorageWriteFailure();
         }
         broadcastSync('locations');
+      }, () => {
+        idbState.pendingAsyncWrites = Math.max(0, idbState.pendingAsyncWrites - 1);
       });
     } else {
       let lsOk = false;
@@ -14801,13 +14904,18 @@
         }
       }
       if (idbState.supported) {
+        const trackPending = !lsOk;
+        if (trackPending) idbState.pendingAsyncWrites += 1;
         idbSet(STORAGE_KEY, jsonStr).then(ok => {
+          if (trackPending) idbState.pendingAsyncWrites = Math.max(0, idbState.pendingAsyncWrites - 1);
           if (seq !== idbState.saveSeq) return;
           if (!lsOk) {
             if (ok) writePointerToLs();
             else warnStorageWriteFailure();
           }
           broadcastSync('locations');
+        }, () => {
+          if (trackPending) idbState.pendingAsyncWrites = Math.max(0, idbState.pendingAsyncWrites - 1);
         });
       } else {
         if (!lsOk) idbState.lastMode = 'localStorage';
@@ -20166,34 +20274,7 @@
       }
     });
   }
-  document.addEventListener('click', e => {
-    const addrDetails = $('currentAddrExtraDetails');
-    const addrMoreBtn = $('toggleCurrentAddrDetailsBtn');
-    if (addrDetails && $('currentAddrBox') && $('currentAddrBox').classList.contains('is-details-open')) {
-      if (!addrDetails.contains(e.target) && (!addrMoreBtn || !addrMoreBtn.contains(e.target))) {
-        setCurrentAddrDetailsOpen(false);
-      }
-    }
-    const qPop = $('quickTagPopover');
-    if (qPop && qPop.classList.contains('show')) {
-      if (!qPop.contains(e.target) && !e.target.closest('[data-act="quick-tag"]')) {
-        closeQuickTagPopover();
-      }
-    }
-    if (!e.target.closest('.record-item.is-swipe-open')) {
-      closeAllRecordSwipes();
-    }
-  });
-  window.addEventListener('scroll', () => {
-    closeAllRecordSwipes();
-    const qPop = $('quickTagPopover');
-    if (qPop && qPop.classList.contains('show')) {
-      const activeEl = document.activeElement;
-      if (!activeEl || !qPop.contains(activeEl)) {
-        closeQuickTagPopover();
-      }
-    }
-  }, { passive: true });
+  // v7.5：原此處之全域 document click 與 window scroll 已整併至下方單一節流／委託處理器
   $('recordList').addEventListener('keydown', e => {
     if (e.key !== 'Enter' && e.key !== ' ') return;
     const toggleDayEl = e.target.closest('[data-toggle-day-group]');
@@ -21143,7 +21224,24 @@
   bindModalDismiss(editModal, 'cancelEditBtn', resetEditGeoSearchUI);
   $('saveEditBtn').addEventListener('click', saveEditModal);
   actionSheet.addEventListener('click', handleSheetClick);
+  // v7.5：整併全域 document click（外部點擊收合＋行動端外部導航攔截）
   document.addEventListener('click', e => {
+    const addrDetails = $('currentAddrExtraDetails');
+    const addrMoreBtn = $('toggleCurrentAddrDetailsBtn');
+    if (addrDetails && $('currentAddrBox') && $('currentAddrBox').classList.contains('is-details-open')) {
+      if (!addrDetails.contains(e.target) && (!addrMoreBtn || !addrMoreBtn.contains(e.target))) {
+        setCurrentAddrDetailsOpen(false);
+      }
+    }
+    const qPop = $('quickTagPopover');
+    if (qPop && qPop.classList.contains('show')) {
+      if (!qPop.contains(e.target) && !e.target.closest('[data-act="quick-tag"]')) {
+        closeQuickTagPopover();
+      }
+    }
+    if (!e.target.closest('.record-item.is-swipe-open')) {
+      closeAllRecordSwipes();
+    }
     const link = e.target.closest('a.nav-link, a.map-popup-nav, a.sheet-tile-row[data-scheme]');
     if (!link) return;
     const href = link.getAttribute('href');
@@ -21213,6 +21311,7 @@
       scheduleMidnightRolloverTimer();
     }, delayMs);
   }
+  // v7.5：整併全域 visibilitychange（含存檔落盤、日期跨日檢查與簡易版即時時間更新）
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden') {
       flushPendingSaveData();
@@ -21224,6 +21323,7 @@
     updateBackupUI();
     handleForegroundDateRollover();
     scheduleMidnightRolloverTimer();
+    if (typeof refreshSimpleRelativeTimesOnTick === 'function') refreshSimpleRelativeTimesOnTick();
   });
   // 備份與匯入
   onEl('exportToolsUnifiedBtn', 'click', () => {
@@ -21416,13 +21516,21 @@
       headerEl.classList.toggle('is-stuck', stuck);
     }
   }
-  // v5.70：合併並以 requestAnimationFrame 節流 scroll 處理器，避免每次捲動重複觸發重排
+  // v7.5：將左滑／標籤氣泡自動收合併入 rAF 節流 scroll 處理器，消除重複未節流監聽器
   let scrollRafId = 0;
   function scheduleScrollUiSync() {
     if (scrollRafId) return;
     const raf = typeof requestAnimationFrame === 'function' ? requestAnimationFrame : (fn => setTimeout(fn, 16));
     scrollRafId = raf(() => {
       scrollRafId = 0;
+      closeAllRecordSwipes();
+      const qPop = $('quickTagPopover');
+      if (qPop && qPop.classList.contains('show')) {
+        const activeEl = document.activeElement;
+        if (!activeEl || !qPop.contains(activeEl)) {
+          closeQuickTagPopover();
+        }
+      }
       syncFloatingListControls();
       syncThumbDockVisibility();
     });
@@ -21755,6 +21863,7 @@
     cachedSnapshotObj = null;
     idbState.lastLocBytes = 0;
     idbState.lastSnapBytes = 0;
+    idbState.pendingAsyncWrites = 0;
     idbState.lastMode = idbState.supported ? 'idb+ls' : 'localStorage';
     geoCache.clear();
     revGeoCache.clear();
@@ -21901,7 +22010,16 @@
   refreshViews();
   syncFloatingListControls();
   scheduleMidnightRolloverTimer();
-  // v7.2：簡易版停留首頁或由背景切回前景時，自動更新即時推薦相對時間顯示
+  // v7.5／v7.6：於 beforeunload 補上同步存檔落盤防護，若 idb-only 大容量非同步寫入仍在進行則攔截提醒避免遺失
+  window.addEventListener('beforeunload', e => {
+    flushPendingSaveData();
+    if (persistGeoCacheTimer) persistGeoCacheNow();
+    if (idbState.pendingAsyncWrites > 0) {
+      e.preventDefault();
+      e.returnValue = '';
+    }
+  });
+  // v7.2：簡易版停留首頁或由背景切回前景時，自動更新即時推薦相對時間顯示（前景事件已整併至上方 visibilitychange）
   function refreshSimpleRelativeTimesOnTick() {
     if (!settings || !settings.simpleMode) return;
     if (document.visibilityState === 'hidden') return;
@@ -21909,9 +22027,6 @@
     if (!state.locations || !state.locations.length) return;
     renderSimpleModeDynamicViews();
   }
-  document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible') refreshSimpleRelativeTimesOnTick();
-  });
   setInterval(refreshSimpleRelativeTimesOnTick, 60000);
   hydrateFromIdb();
   if (typeof MutationObserver !== 'undefined') {
