@@ -1,12 +1,12 @@
-<!-- 位置紀錄工作台 v7.17｜更新日期：2026-12-15｜由 v7.16 升級：將「🛠️ 工具／設定」內容直接整合為功能切換分頁列第四分頁（#page-tools），取消浮動視窗並保留專業版／簡易版完整功能與按鍵換行響應式保護 -->
+<!-- 位置紀錄工作台 v7.19｜更新日期：2026-12-15｜由 v7.18 升級：取消頂部「就在紀錄點附近（50m 內）」提示橫幅與相關近距離提醒偵測邏輯，精簡定位後的畫面干擾 -->
 <!DOCTYPE html>
 <html lang="zh-TW">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>位置紀錄工作台 v7.17</title>
+  <title>位置紀錄工作台 v7.19</title>
   <meta name="description" content="純單頁式位置紀錄、門牌地址查詢與行程導航工作台" />
-  <meta property="og:title" content="位置紀錄工作台 v7.17" />
+  <meta property="og:title" content="位置紀錄工作台 v7.19" />
   <meta property="og:description" content="純單頁式位置紀錄、門牌地址查詢與行程導航工作台" />
   <script>
     // v7.2：於畫面繪製前預先判斷版本偏好（首次開啟預設簡易版，否則依上次使用版本），避免閃爍
@@ -484,7 +484,6 @@
     .banner-warn { background: #fffbeb; border: 1px solid #f59e0b; color: #92400e; }
     /* v7.9：瀏覽器儲存空間已滿或雙雙寫入失敗之常駐紅色警示橫幅 */
     .banner-danger { background: #fef2f2; border: 1.5px solid #ef4444; color: #991b1b; font-weight: 700; }
-    .banner-geo { background: #ecfdf5; border: 1px solid #6ee7b7; color: #065f46; }
     .banner-route { background: #eff6ff; border: 1px solid #60a5fa; color: #1e3a8a; font-weight: 700; }
     .banner-btns { display: flex; gap: 6px; flex-shrink: 0; }
     body.selecting #toast { bottom: calc(116px + env(safe-area-inset-bottom, 0px)); }
@@ -747,6 +746,9 @@
   .preview-idmode-row { margin-top: 4px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
   .preview-idmode-sel { width: auto; min-width: 0; max-width: 100%; padding: 3px 6px; font-size: 16px; border-radius: 6px; border: 1px solid #fca5a5; background: #fff; color: #991b1b; font-weight: 700; }
   .select-mode-hint-sub { margin-top: 5px; padding-top: 5px; border-top: 1px dashed #93c5fd; display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; color: #92400e; }
+  /* v7.18：工具／設定分頁採單層卡片排版，頂部切換卡與各設定卡視覺與「記位置」一致 */
+  .tools-header-card { padding: 12px 15px; }
+  .tools-header-card .tools-tab-bar { margin-bottom: 0; }
   .tools-tab-bar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin-bottom: 10px; background: #f1f5f9; padding: 4px; border-radius: 11px; border: 1px solid var(--border); }
   .tools-tab-btn { background: transparent; border: none; border-radius: 8px; padding: 9px 10px; min-height: 42px; font-size: 0.9rem; font-weight: 800; color: #334155; cursor: pointer; transition: background 0.15s ease, color 0.15s ease, box-shadow 0.15s ease; }
   .tools-tab-btn.active { background: #fff; color: var(--primary); box-shadow: 0 1px 3px rgba(15, 23, 42, 0.12); }
@@ -1042,7 +1044,6 @@
   .simple-slot-edit-btn:hover, .simple-slot-edit-btn:active { background: #fff; color: var(--primary); border-color: var(--primary); }
   .simple-only-block { display: none; }
   html.ui-simple .simple-only-block { display: block; }
-  html.ui-simple #geoFenceBanner,
   html.ui-simple #chainedRouteBanner,
   html.ui-simple #openToolsBtn,
   html.ui-simple #simpleExitFromSubBtn,
@@ -1095,6 +1096,7 @@
   html.ui-simple #page-tools #toolsMaintPanel,
   html.ui-simple #page-tools #importTradNormPrompt,
   html.ui-simple #page-tools #exportFallback textarea { display: none !important; }
+  html.ui-simple #page-tools .tools-header-card .section-head { margin-bottom: 0 !important; }
   html.ui-simple #page-tools #toolsTabBackup { display: block !important; }
   html.ui-simple #page-tools #exportToolsUnifiedBtn,
   html.ui-simple #page-tools #importUnifiedFileBtn { min-height: 54px; font-size: 1.02rem; }
@@ -1154,7 +1156,7 @@
 <body>
 <div class="container">
   <div class="top-bar">
-    <h1>📍 位置工作台 <span id="appVersionBadge" class="ver-badge">v7.17</span> <span id="totalBadge" class="count-badge" tabindex="0" role="button" aria-label="查看全部地點列表" style="cursor:pointer;" title="點此查看全部地點列表">0 筆</span></h1>
+    <h1>📍 位置工作台 <span id="appVersionBadge" class="ver-badge">v7.19</span> <span id="totalBadge" class="count-badge" tabindex="0" role="button" aria-label="查看全部地點列表" style="cursor:pointer;" title="點此查看全部地點列表">0 筆</span></h1>
     <div class="top-actions">
       <div id="versionSwitchGroup" class="version-switch-group" role="group" aria-label="介面版本切換">
         <span id="currentModeLabel" class="mode-status-text is-simple">目前：簡易版</span>
@@ -1165,10 +1167,6 @@
   <div id="simpleBackHomeBar" aria-label="簡易版返回導覽">
     <button id="simpleBackHomeBtn" class="simple-back-home-btn" type="button">⬅️ 回主畫面</button>
     <button id="simpleExitFromSubBtn" class="btn-outline simple-exit-sub-btn" type="button">↩️ 專業版</button>
-  </div>
-  <div id="geoFenceBanner" class="banner banner-geo">
-    <span id="geoFenceText"></span>
-    <button id="closeGeoFenceBtn" class="btn-outline btn-xs" type="button">關閉</button>
   </div>
   <div id="backupBanner" class="banner banner-warn">
     <span id="bannerText"></span>
@@ -1606,18 +1604,19 @@
       <div id="mapGeocodeResumeBar" class="search-fallback-assist" aria-live="polite"></div>
     </div>
   </section>
-  <!-- v7.17：將工具與設定內容直接整合為第四分頁 #page-tools，改採頁面流顯示而不另開浮動視窗 -->
+  <!-- v7.17／v7.18：將工具與設定內容整合為第四分頁 #page-tools，並採單層獨立卡片排版 -->
   <section id="page-tools" class="page">
-    <div class="card">
+    <div class="card tools-header-card">
       <div class="section-head" style="margin-bottom:10px;">
         <div id="toolsModalTitle" class="section-title">🛠️ 備份與工具</div>
       </div>
-    <div id="toolsTabBar" class="tools-tab-bar" role="tablist">
-      <button type="button" class="tools-tab-btn active" data-tools-tab="backup" role="tab" aria-selected="true">💾 備份與還原</button>
-      <button type="button" class="tools-tab-btn" data-tools-tab="prefs" role="tab" aria-selected="false">⚙️ 偏好設定</button>
+      <div id="toolsTabBar" class="tools-tab-bar" role="tablist">
+        <button type="button" class="tools-tab-btn active" data-tools-tab="backup" role="tab" aria-selected="true">💾 備份與還原</button>
+        <button type="button" class="tools-tab-btn" data-tools-tab="prefs" role="tab" aria-selected="false">⚙️ 偏好設定</button>
+      </div>
     </div>
     <div id="toolsTabBackup" class="tools-tab-panel active">
-      <div class="card sub-card">
+      <div class="card">
         <div class="help-text m-0-8" style="color:#334155;">💡 資料儲存在此瀏覽器內，換手機或清除瀏覽資料前記得先匯出備份。</div>
         <div id="backupInfo" class="export-msg" style="margin-top:0; margin-bottom:8px;"></div>
         <div id="storageCapacityBox" class="storage-cap-box"></div>
@@ -1658,7 +1657,7 @@
           </div>
         </div>
       </div>
-      <div class="card sub-card mb-0" style="padding:8px 9px;">
+      <div class="card" style="padding:10px 12px;">
         <button id="toolsMaintToggleBtn" class="tools-maint-toggle" type="button" aria-expanded="false">
           <span>🧰 進階維護與清空（合併／繁體／還原點）</span>
           <span id="toolsMaintChev">▸</span>
@@ -1684,7 +1683,7 @@
       </div>
     </div>
     <div id="toolsTabPrefs" class="tools-tab-panel">
-      <div class="card sub-card">
+      <div class="card">
         <div class="section-head mb-4">
           <div class="section-title">🔠 介面文字與按鈕大小</div>
         </div>
@@ -1697,7 +1696,7 @@
         </div>
         <div class="help-text mt-0">開啟「加大舒適」會同步放大全域字級、按鈕點擊區與清單行距，減少誤觸與閱讀吃力。</div>
       </div>
-      <div class="card sub-card">
+      <div class="card">
         <div class="section-head mb-4">
           <div class="section-title">📝 輸入欄收合偏好</div>
         </div>
@@ -1707,7 +1706,7 @@
         <div class="help-text mt-0">若需連續補登多筆地點，可取消勾選以保持展開；此設定與紀錄頁詳細填寫區開關雙向即時同步。</div>
       </div>
       <!-- v5.70：已移除家裡與公司據點設定卡 -->
-      <div class="card sub-card">
+      <div class="card">
         <div class="section-head mb-4">
           <div class="section-title">🧭 Google 地圖導航設定</div>
         </div>
@@ -1721,7 +1720,7 @@
         </div>
         <div class="help-text mt-0">若於 LINE 或社群內建瀏覽器點導航卡在網頁版，可切為「強制原生協議」直接喚起 Google 地圖 App。</div>
       </div>
-      <div class="card sub-card mb-0">
+      <div class="card">
         <div class="section-head mb-0">
           <div style="min-width:0; flex:1 1 170px;">
             <div class="section-title">🎨 分類與樣式管理</div>
@@ -1730,7 +1729,6 @@
           <button id="openTagStyleBtn" class="btn-outline btn-xs" type="button" style="flex-shrink:0;">🎨 管理樣式</button>
         </div>
       </div>
-    </div>
     </div>
   </section>
   <!-- v5.87：簡易版精簡大按鍵主畫面（非簡易版時完全隱藏） -->
@@ -2497,7 +2495,7 @@
 <script>
 (function() {
   // 版號常數：同步套用於畫面、標題與備份檔名（v7.16）
-  const APP_VERSION = 'v7.17';
+  const APP_VERSION = 'v7.19';
   const STORAGE_KEY = 'saved_locations_v2';
   const SETTINGS_KEY = 'ntice_settings_v1';
   const SNAPSHOT_KEY = 'ntice_snapshot_v1';
@@ -2919,7 +2917,6 @@
     isExportingBackupJson: false,
     lastCurrentAddressText: '',
     lastCurrentAddrItem: null,
-    dismissedGeoFenceKey: '',
     batchExportItems: [],
     batchExportCheckedIds: new Set(),
     batchExportContext: null,
@@ -4609,7 +4606,6 @@
       pos => {
         if (task.cancelled || mySeq !== slotGeoSearchSeq || activeSlotGeoTask !== task) return;
         setCurrentRefCoords(pos.coords.latitude, pos.coords.longitude);
-        checkGeoFence(state.currentRefCoords.lat, state.currentRefCoords.lng);
         applyCoordsAndReverse(state.currentRefCoords, '');
       },
       err => {
@@ -5047,23 +5043,6 @@
       snap
     );
   }
-  function checkGeoFence(latNum, lngNum) {
-    if (!Number.isFinite(latNum) || !Number.isFinite(lngNum)) return;
-    const banner = $('geoFenceBanner');
-    const textEl = $('geoFenceText');
-    if (!banner || !textEl) return;
-    const nearby = state.locations
-      .filter(x => !x.archived && hasValidCoords(x.lat, x.lng))
-      .map(x => ({ item: x, dist: calcDistanceMeters(latNum, lngNum, parseFloat(x.lat), parseFloat(x.lng)) }))
-      .filter(d => d.dist <= 50)
-      .sort((a, b) => a.dist - b.dist);
-    if (!nearby.length) { banner.classList.remove('show'); return; }
-    const top = nearby[0];
-    const key = String(top.item.id);
-    if (state.dismissedGeoFenceKey === key) return;
-    textEl.textContent = `📌 就在「${top.item.note}」附近（約 ${Math.round(top.dist)}m）`;
-    banner.classList.add('show');
-  }
   const CORE_RECORD_KEYS = new Set(['id', 'note', 'tag', 'tripName', 'planDate', 'done', 'pinned', 'archived', 'parkSlot', 'address', 'lat', 'lng', 'accuracy', 'timestamp']);
   function compactSnapshotItem(x) {
     const out = { id: x.id, note: x.note, tag: x.tag, planDate: x.planDate, timestamp: x.timestamp };
@@ -5454,7 +5433,6 @@
     getGeolocationWithFallback(
       pos => {
         setCurrentRefCoords(pos.coords.latitude, pos.coords.longitude);
-        checkGeoFence(state.currentRefCoords.lat, state.currentRefCoords.lng);
         onReady(state.currentRefCoords);
       },
       () => { showToast('無法取得目前位置'); if (onFail) onFail(); },
@@ -5480,7 +5458,6 @@
           settled = true;
           clearTimeout(timer);
           setCurrentRefCoords(pos.coords.latitude, pos.coords.longitude);
-          checkGeoFence(state.currentRefCoords.lat, state.currentRefCoords.lng);
           resolve(state.currentRefCoords);
         },
         () => {
@@ -11802,7 +11779,6 @@
           const lng = lngNum.toFixed(6);
           const acc = Math.round(pos.coords.accuracy || 0);
           setCurrentRefCoords(latNum, lngNum);
-          checkGeoFence(latNum, lngNum);
           if (textEl) textEl.textContent = `已取得座標，反查地址中...`;
           if (metaEl) metaEl.textContent = `座標：${lat}, ${lng}${acc ? ` · ±${acc}m` : ''}，正在反查街道...`;
           // v7.5：若 6 秒上限前 Nominatim 已先取得街道地址，逾時中止二次補查時保留已得街道地址不退回座標
@@ -12099,7 +12075,6 @@
     const isLowAcc = !!(coordPayload.fallbackLowAcc) || acc > 120;
     const isLastKnownFallback = !!coordPayload.lastKnownAgeText;
     setCurrentRefCoords(latNum, lngNum);
-    checkGeoFence(latNum, lngNum);
     const rawCustom = ctx.isOneTap ? '' : noteInput.value.trim();
     const normCustom = rawCustom ? (normalizeLegacyNoteText(rawCustom) || toTraditionalZhTw(rawCustom)) : '';
     const rawParkSlot = (!ctx.isOneTap && ctx.chosenTag === '停車') ? $('parkSlotInput').value.trim() : '';
@@ -18611,16 +18586,6 @@
       includeCurrentOrigin: !!($('mapRouteFromCurChk') && $('mapRouteFromCurChk').checked)
     });
   });
-  $('closeGeoFenceBtn').addEventListener('click', () => {
-    $('geoFenceBanner').classList.remove('show');
-    if (state.currentRefCoords) {
-      const near = state.locations
-        .filter(x => !x.archived && hasValidCoords(x.lat, x.lng))
-        .sort((a, b) => calcDistanceMeters(state.currentRefCoords.lat, state.currentRefCoords.lng, parseFloat(a.lat), parseFloat(a.lng)) -
-                calcDistanceMeters(state.currentRefCoords.lat, state.currentRefCoords.lng, parseFloat(b.lat), parseFloat(b.lng)))[0];
-      if (near) state.dismissedGeoFenceKey = String(near.id);
-    }
-  });
   // v5.95：第一頁雙主鍵（「記目前位置」＋「記停車位」）事件綁定
   if (recordBtn) {
     recordBtn.addEventListener('click', () => {
@@ -19941,7 +19906,6 @@
       pos => {
         if (task.cancelled || mySeq !== state.manualParseSeq || activeManualFillTask !== task) return;
         setCurrentRefCoords(pos.coords.latitude, pos.coords.longitude);
-        checkGeoFence(state.currentRefCoords.lat, state.currentRefCoords.lng);
         applyCoordsAndReverse(state.currentRefCoords, '');
       },
       err => {
@@ -22134,7 +22098,6 @@
   if (navigator.geolocation) {
     getGeolocationWithFallback(pos => {
       setCurrentRefCoords(pos.coords.latitude, pos.coords.longitude);
-      checkGeoFence(state.currentRefCoords.lat, state.currentRefCoords.lng);
       detectAndSetCurrentCity(state.currentRefCoords.lat, state.currentRefCoords.lng);
       if (Array.isArray(state.lastSearchCandidates) && state.lastSearchCandidates.length > 0 && placeResultsBox && placeResultsBox.classList.contains('show')) {
         state.lastSearchCandidates.forEach(c => {
