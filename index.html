@@ -1,12 +1,12 @@
-<!-- 位置紀錄工作台 v7.15｜更新日期：2026-12-15｜由 v7.14 升級：簡易版「即時推薦」區塊比照固定按鈕尺寸（維持固定雙欄寬度與固定按鈕高度，不隨推薦筆數或字數縮放高低） -->
+<!-- 位置紀錄工作台 v7.17｜更新日期：2026-12-15｜由 v7.16 升級：將「🛠️ 工具／設定」內容直接整合為功能切換分頁列第四分頁（#page-tools），取消浮動視窗並保留專業版／簡易版完整功能與按鍵換行響應式保護 -->
 <!DOCTYPE html>
 <html lang="zh-TW">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>位置紀錄工作台 v7.15</title>
+  <title>位置紀錄工作台 v7.17</title>
   <meta name="description" content="純單頁式位置紀錄、門牌地址查詢與行程導航工作台" />
-  <meta property="og:title" content="位置紀錄工作台 v7.15" />
+  <meta property="og:title" content="位置紀錄工作台 v7.17" />
   <meta property="og:description" content="純單頁式位置紀錄、門牌地址查詢與行程導航工作台" />
   <script>
     // v7.2：於畫面繪製前預先判斷版本偏好（首次開啟預設簡易版，否則依上次使用版本），避免閃爍
@@ -29,7 +29,7 @@
   body { background: var(--bg); color: var(--text); margin: 0; padding: 10px 10px calc(32px + env(safe-area-inset-bottom, 0px)); display: flex; justify-content: center; min-height: 100vh; min-height: 100dvh; line-height: 1.45; }
   .container { width: 100%; max-width: 760px; min-width: 0; }
   /* v7.3：整列頂部導覽改為 sticky 置頂，右上角固定顯示目前版本文字＋切換按鈕，不遮擋下方捲動內容 */
-  .top-bar { position: sticky; top: 0; z-index: 870; display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin: -10px -10px 8px; padding: calc(10px + env(safe-area-inset-top, 0px)) 10px 8px; background: rgba(241, 245, 249, 0.95); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); border-bottom: 1px solid rgba(203, 213, 225, 0.72); }
+  .top-bar { position: sticky; top: 0; z-index: 870; display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: -10px -10px 8px; padding: calc(10px + env(safe-area-inset-top, 0px)) 10px 8px; background: rgba(241, 245, 249, 0.95); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); border-bottom: 1px solid rgba(203, 213, 225, 0.72); }
   /* v7.6：固定抬頭左側標題、版號與筆數徽章為 px 基準，避免切換「加大舒適」時抬頭比例跳動 */
   h1 { font-size: 18.4px; font-weight: 800; margin: 0; white-space: normal; display: inline-flex; align-items: center; gap: 6px; letter-spacing: -0.01em; flex-wrap: wrap; min-width: 0; flex: 1 1 auto; padding-top: 3px; }
   .ver-badge { font-size: 12.5px; font-weight: 700; color: var(--muted); background: #e2e8f0; border: 1px solid #cbd5e1; border-radius: 6px; padding: 1px 6px; line-height: 1.3; }
@@ -46,9 +46,25 @@
     .record-list-header.is-stuck { box-shadow: none; border-bottom-color: #e2e8f0; }
   }
   .count-badge { font-size: 13.4px; color: #1e40af; background: #eff6ff; border: 1px solid #bfdbfe; padding: 2px 7px; border-radius: 999px; white-space: nowrap; font-weight: 700; }
-  .nav-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; background: #cbd5e1; padding: 4px; border-radius: 12px; margin-bottom: 10px; }
-  .tab-btn { border: none; background: transparent; color: #1e293b; padding: 10px 6px; border-radius: 9px; font-size: 0.96rem; font-weight: 800; cursor: pointer; white-space: nowrap; position: relative; transition: background 0.15s ease, color 0.15s ease; min-height: 46px; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  /* v7.16／v7.17：功能切換分頁列四格（記位置／看列表／看地圖／工具設定），工具設定同步作為第四主分頁 */
+  .nav-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; background: #cbd5e1; padding: 4px; border-radius: 12px; margin-bottom: 10px; }
+  .tab-btn { border: none; background: transparent; color: #1e293b; padding: 10px 5px; border-radius: 9px; font-size: 0.92rem; font-weight: 800; cursor: pointer; white-space: nowrap; position: relative; transition: background 0.15s ease, color 0.15s ease; min-height: 46px; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   .tab-btn.active { background: var(--card); color: var(--primary); box-shadow: 0 1px 4px rgba(15,23,42,0.12); }
+  .nav-tools-compact { display: none; }
+  @media (max-width: 519px) {
+    .nav-tools-full { display: none; }
+    .nav-tools-compact { display: inline; }
+  }
+  @media (max-width: 440px) {
+    .nav-tabs { gap: 4px; }
+    .tab-btn { font-size: 0.84rem; padding: 9px 3px; }
+  }
+  @media (max-width: 340px) {
+    .tab-btn { font-size: 0.76rem; padding: 8px 2px; }
+  }
+  @media (max-width: 360px) {
+    html.ui-large .nav-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
   .tab-badge { display: inline-block; background: var(--primary); color: #fff; font-size: 0.74rem; padding: 1px 6px; border-radius: 999px; margin-left: 4px; vertical-align: middle; }
   .page { display: none; }
   .page.active { display: block; }
@@ -199,17 +215,7 @@
     color: #92400e;
     white-space: nowrap;
   }
-  #openToolsBtn {
-    min-height: 47px;
-    height: 47px;
-    padding: 5px 12px;
-    font-size: 14.4px;
-    font-weight: 800;
-    border-radius: 10px;
-    border: 1.5px solid var(--border);
-    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
-    white-space: nowrap;
-  }
+  /* v7.17：#openToolsBtn 已整併為 .nav-tabs 第四主分頁（data-page="page-tools"），沿用 .tab-btn 樣式 */
   html.ui-simple .version-switch-group {
     border-color: #93c5fd;
     background: #eff6ff;
@@ -225,7 +231,7 @@
     .version-switch-group { min-height: 40px; height: 40px; padding: 2px 2px 2px 8px; gap: 4px; }
     .mode-status-text { font-size: 13px; }
     #toggleSimpleModeBtn { min-height: 33px; height: 33px; padding: 3px 8px; font-size: 13px; }
-    .top-actions .btn-xs, #openToolsBtn { min-height: 40px; height: 40px; padding: 4px 9px; font-size: 13px; }
+    .top-actions .btn-xs { min-height: 40px; height: 40px; padding: 4px 9px; font-size: 13px; }
   }
   .btn-xs.active-toggle { background: #dbeafe; border-color: #60a5fa; color: #1d4ed8; font-weight: 800; }
   .btn-xs.has-active-filters { background: #fffbeb; border-color: #f59e0b; color: #92400e; font-weight: 800; }
@@ -457,7 +463,7 @@
     .modal-backdrop { display: none; position: fixed; top: 0; right: 0; bottom: 0; left: 0; background: rgba(15, 23, 42, 0.55); z-index: 999; align-items: center; justify-content: center; padding: 12px; }
     .modal-backdrop.show { display: flex; }
   .modal-card { background: #fff; width: 100%; max-width: 470px; border-radius: 14px; padding: 16px; box-shadow: 0 12px 28px rgba(0,0,0,0.24); border: 1px solid var(--border); max-height: 90vh; max-height: 90dvh; overflow-y: auto; overflow-x: hidden; }
-  .modal-card button, .card .grid-2 button, .tools-tab-btn, .tools-maint-toggle, .sheet-item, .sheet-tile-row { min-width: 0; max-width: 100%; white-space: normal; word-break: break-word; overflow-wrap: anywhere; line-height: 1.32; }
+  .modal-card button, #page-tools .card button, .card .grid-2 button, .tools-tab-btn, .tools-maint-toggle, .sheet-item, .sheet-tile-row { min-width: 0; max-width: 100%; white-space: normal; word-break: break-word; overflow-wrap: anywhere; line-height: 1.32; }
   .modal-card .grid-2 button, .card .grid-2 button, .tools-tab-btn { display: inline-flex; align-items: center; justify-content: center; text-align: center; gap: 4px; }
   .modal-card .row-acts > *, .modal-card .input-row > * { min-width: 0; max-width: 100%; }
   .modal-card .input-row > input[type="text"], .modal-card .input-row > input[type="date"], .modal-card .input-row > select, .modal-card .input-row > textarea { flex: 1 1 140px; }
@@ -875,7 +881,8 @@
   html.ui-simple #page-record { display: none !important; }
   html.ui-simple #mobileThumbDock { display: none !important; }
   html.ui-simple:not(.ui-simple-subpage) #page-list,
-  html.ui-simple:not(.ui-simple-subpage) #page-map { display: none !important; }
+  html.ui-simple:not(.ui-simple-subpage) #page-map,
+  html.ui-simple:not(.ui-simple-subpage) #page-tools { display: none !important; }
   html.ui-simple:not(.ui-simple-subpage) #simpleModePanel { display: block; }
   html.ui-simple.ui-simple-subpage #simpleModePanel { display: none !important; }
   html.ui-simple.ui-simple-subpage #simpleBackHomeBar { display: flex; align-items: stretch; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
@@ -1077,20 +1084,20 @@
   html.ui-simple #quickNavSlotModal .slot-full-only,
   html.ui-simple #quickNavSlotModal #slotSyncLinkedWrap,
   html.ui-simple #quickNavSlotModal #slotSwapRow { display: none !important; }
-  html.ui-simple #toolsModal #toolsTabBar,
-  html.ui-simple #toolsModal #toolsTabPrefs,
-  html.ui-simple #toolsModal #storageCapacityBox,
-  html.ui-simple #toolsModal #verifyStorageHealthBtn,
-  html.ui-simple #toolsModal #storageHealthResultBox,
-  html.ui-simple #toolsModal #togglePasteJsonBtn,
-  html.ui-simple #toolsModal #pasteJsonPanel,
-  html.ui-simple #toolsModal .tools-maint-toggle,
-  html.ui-simple #toolsModal #toolsMaintPanel,
-  html.ui-simple #toolsModal #importTradNormPrompt,
-  html.ui-simple #toolsModal #exportFallback textarea { display: none !important; }
-  html.ui-simple #toolsModal #toolsTabBackup { display: block !important; }
-  html.ui-simple #toolsModal #exportToolsUnifiedBtn,
-  html.ui-simple #toolsModal #importUnifiedFileBtn { min-height: 54px; font-size: 1.02rem; }
+  html.ui-simple #page-tools #toolsTabBar,
+  html.ui-simple #page-tools #toolsTabPrefs,
+  html.ui-simple #page-tools #storageCapacityBox,
+  html.ui-simple #page-tools #verifyStorageHealthBtn,
+  html.ui-simple #page-tools #storageHealthResultBox,
+  html.ui-simple #page-tools #togglePasteJsonBtn,
+  html.ui-simple #page-tools #pasteJsonPanel,
+  html.ui-simple #page-tools .tools-maint-toggle,
+  html.ui-simple #page-tools #toolsMaintPanel,
+  html.ui-simple #page-tools #importTradNormPrompt,
+  html.ui-simple #page-tools #exportFallback textarea { display: none !important; }
+  html.ui-simple #page-tools #toolsTabBackup { display: block !important; }
+  html.ui-simple #page-tools #exportToolsUnifiedBtn,
+  html.ui-simple #page-tools #importUnifiedFileBtn { min-height: 54px; font-size: 1.02rem; }
   html.ui-simple #importPreviewModal #importFilterModeBar,
   html.ui-simple #importPreviewModal #importPreviewFilterRow,
   html.ui-simple #importPreviewModal #importPreviewSameIdBar,
@@ -1147,13 +1154,12 @@
 <body>
 <div class="container">
   <div class="top-bar">
-    <h1>📍 位置工作台 <span id="appVersionBadge" class="ver-badge">v7.15</span> <span id="totalBadge" class="count-badge" tabindex="0" role="button" aria-label="查看全部地點列表" style="cursor:pointer;" title="點此查看全部地點列表">0 筆</span></h1>
+    <h1>📍 位置工作台 <span id="appVersionBadge" class="ver-badge">v7.17</span> <span id="totalBadge" class="count-badge" tabindex="0" role="button" aria-label="查看全部地點列表" style="cursor:pointer;" title="點此查看全部地點列表">0 筆</span></h1>
     <div class="top-actions">
       <div id="versionSwitchGroup" class="version-switch-group" role="group" aria-label="介面版本切換">
         <span id="currentModeLabel" class="mode-status-text is-simple">目前：簡易版</span>
         <button id="toggleSimpleModeBtn" class="btn-outline btn-xs" type="button" aria-pressed="true" title="目前為簡易版，點此切換為專業版介面">⇄ 切換</button>
       </div>
-      <button id="openToolsBtn" class="btn-outline btn-xs" type="button">🛠️ 工具／設定</button>
     </div>
   </div>
   <div id="simpleBackHomeBar" aria-label="簡易版返回導覽">
@@ -1190,6 +1196,8 @@
     <button class="tab-btn active" type="button" data-page="page-record">📍 記位置</button>
     <button class="tab-btn" type="button" data-page="page-list">📋 看列表</button>
     <button class="tab-btn" type="button" data-page="page-map" id="mapTabBtn">🗺️ 看地圖</button>
+    <!-- v7.17：將工具／設定綁定為第四主分頁（page-tools），點選直接於頁面流程展開內容，不使用浮動視窗 -->
+    <button id="openToolsBtn" class="tab-btn" type="button" data-page="page-tools" aria-label="工具與設定" title="切換至備份、還原與偏好設定分頁"><span class="nav-tools-full">🛠️ 工具／設定</span><span class="nav-tools-compact">🛠️ 工具設定</span></button>
   </div>
   <section id="page-record" class="page active">
     <div class="card">
@@ -1598,6 +1606,133 @@
       <div id="mapGeocodeResumeBar" class="search-fallback-assist" aria-live="polite"></div>
     </div>
   </section>
+  <!-- v7.17：將工具與設定內容直接整合為第四分頁 #page-tools，改採頁面流顯示而不另開浮動視窗 -->
+  <section id="page-tools" class="page">
+    <div class="card">
+      <div class="section-head" style="margin-bottom:10px;">
+        <div id="toolsModalTitle" class="section-title">🛠️ 備份與工具</div>
+      </div>
+    <div id="toolsTabBar" class="tools-tab-bar" role="tablist">
+      <button type="button" class="tools-tab-btn active" data-tools-tab="backup" role="tab" aria-selected="true">💾 備份與還原</button>
+      <button type="button" class="tools-tab-btn" data-tools-tab="prefs" role="tab" aria-selected="false">⚙️ 偏好設定</button>
+    </div>
+    <div id="toolsTabBackup" class="tools-tab-panel active">
+      <div class="card sub-card">
+        <div class="help-text m-0-8" style="color:#334155;">💡 資料儲存在此瀏覽器內，換手機或清除瀏覽資料前記得先匯出備份。</div>
+        <div id="backupInfo" class="export-msg" style="margin-top:0; margin-bottom:8px;"></div>
+        <div id="storageCapacityBox" class="storage-cap-box"></div>
+        <div style="margin-bottom:8px;">
+          <button id="verifyStorageHealthBtn" class="btn-outline btn-xs w-full" type="button">🔍 驗證目前 IndexedDB 與本機資料完整性</button>
+        </div>
+        <div id="storageHealthResultBox" class="storage-health-box" style="display:none;" aria-live="polite"></div>
+        <div class="grid-2 mb-0">
+          <button id="exportToolsUnifiedBtn" class="btn-primary" type="button">⬇️ 匯出／備份</button>
+          <button id="importUnifiedFileBtn" class="btn-outline" type="button">⬆️ 匯入 JSON/CSV</button>
+          <input type="file" id="unifiedImportFileInput" accept=".json,.csv,application/json,text/csv,text/plain" style="display:none;">
+        </div>
+        <div id="importTradNormPrompt" class="export-msg" style="display:none; background:#fffbeb; border-color:#fcd34d; color:#92400e;">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap;">
+            <span id="importTradNormText" style="font-size:0.78rem; font-weight:700; min-width:0; flex:1;"></span>
+            <div style="display:flex; gap:5px; flex-wrap:wrap; max-width:100%;">
+              <button id="openImportTradNormBtn" class="btn-warn btn-xs" type="button">🀄 一鍵預覽整理</button>
+              <button id="dismissImportTradNormBtn" class="btn-outline btn-xs" type="button">略過</button>
+            </div>
+          </div>
+        </div>
+        <div id="exportFallback" class="export-fallback">
+          <div class="fb-title" id="fbTitle">備援選項</div>
+          <div class="fb-actions">
+            <a id="fbLink" class="fb-link" href="#" download>⬇️ 再試一次下載</a>
+            <button id="fbShareBtn" class="btn-outline" type="button">📤 分享另存</button>
+            <button id="fbCopyBtn" class="btn-outline" type="button">📋 複製內容</button>
+          </div>
+          <textarea id="fbText" rows="4" readonly></textarea>
+        </div>
+        <div style="margin-top:8px; border-top:1px dashed var(--border); padding-top:7px;">
+          <button id="togglePasteJsonBtn" class="btn-outline btn-xs w-full" type="button">📋 貼上文字還原（JSON／CSV）</button>
+          <div id="pasteJsonPanel" class="collapsible-panel">
+            <div class="input-row">
+              <textarea id="pasteJsonInput" rows="2" placeholder="貼上 JSON 備份文字或 CSV 表格內容..."></textarea>
+            </div>
+            <button id="importTextBtn" class="btn-outline btn-xs w-full" type="button">🔍 預覽貼上內容</button>
+          </div>
+        </div>
+      </div>
+      <div class="card sub-card mb-0" style="padding:8px 9px;">
+        <button id="toolsMaintToggleBtn" class="tools-maint-toggle" type="button" aria-expanded="false">
+          <span>🧰 進階維護與清空（合併／繁體／還原點）</span>
+          <span id="toolsMaintChev">▸</span>
+        </button>
+        <div id="toolsMaintPanel" class="collapsible-panel" style="border-top:none; padding-top:8px; margin-top:2px;">
+          <div class="help-text" style="margin:0 0 8px;">合併 30m 內或 300m 內同名／同地址紀錄；亦可將簡體字與英文路名整理為繁體中文，重大操作前皆自動保留還原點。</div>
+          <div class="grid-2 mb-6">
+            <button id="scanDupBtn" class="btn-warn" type="button">🔍 合併重複</button>
+            <button id="restoreSnapshotBtn" class="btn-outline" type="button">🛡️ 還原狀態</button>
+          </div>
+          <div style="margin-bottom:6px;">
+            <button id="normalizeTradBtn" class="btn-outline w-full" type="button">🀄 舊紀錄整理為繁體中文</button>
+          </div>
+          <div style="margin-bottom:6px;">
+            <button id="openArchiveCleanupBtn" class="btn-outline w-full" type="button">📦 年份／舊紀錄清理精靈</button>
+          </div>
+          <div id="snapshotMeta" class="help-text" style="margin-bottom:8px;">尚未建立還原點</div>
+          <div id="toolsClearZone" class="card sub-card danger-card mb-0" style="margin-top:8px; display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+            <span style="font-size:0.8rem; font-weight:700; color:var(--danger); min-width:0;">⚠️ 清空本機全部資料</span>
+            <button id="clearBtn" class="btn-danger btn-xs" type="button">🗑️ 全部清空</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div id="toolsTabPrefs" class="tools-tab-panel">
+      <div class="card sub-card">
+        <div class="section-head mb-4">
+          <div class="section-title">🔠 介面文字與按鈕大小</div>
+        </div>
+        <div class="field-box mb-4">
+          <label class="field-label" for="uiTextScaleSelect">閱讀顯示模式</label>
+          <select id="uiTextScaleSelect">
+            <option value="normal">標準清晰（平衡資訊量與清晰字級）</option>
+            <option value="large">加大舒適（推薦長輩或行進間快速辨識）</option>
+          </select>
+        </div>
+        <div class="help-text mt-0">開啟「加大舒適」會同步放大全域字級、按鈕點擊區與清單行距，減少誤觸與閱讀吃力。</div>
+      </div>
+      <div class="card sub-card">
+        <div class="section-head mb-4">
+          <div class="section-title">📝 輸入欄收合偏好</div>
+        </div>
+        <label style="font-size: 0.88rem; font-weight: 700; color: #0f172a; display: inline-flex; align-items: center; gap: 7px; cursor: pointer;">
+          <input type="checkbox" id="toolsAutoCollapseAfterSaveChk" checked> 存入單筆紀錄後自動收合「找地點／手動輸入」欄
+        </label>
+        <div class="help-text mt-0">若需連續補登多筆地點，可取消勾選以保持展開；此設定與紀錄頁詳細填寫區開關雙向即時同步。</div>
+      </div>
+      <!-- v5.70：已移除家裡與公司據點設定卡 -->
+      <div class="card sub-card">
+        <div class="section-head mb-4">
+          <div class="section-title">🧭 Google 地圖導航設定</div>
+        </div>
+        <div class="field-box mb-4">
+          <label class="field-label" for="navLaunchModeSelect">手機開啟方式</label>
+          <select id="navLaunchModeSelect">
+            <option value="auto">智慧喚起 App（推薦）</option>
+            <option value="scheme">強制原生協議（LINE／內建瀏覽器）</option>
+            <option value="web">一律網頁開新分頁</option>
+          </select>
+        </div>
+        <div class="help-text mt-0">若於 LINE 或社群內建瀏覽器點導航卡在網頁版，可切為「強制原生協議」直接喚起 Google 地圖 App。</div>
+      </div>
+      <div class="card sub-card mb-0">
+        <div class="section-head mb-0">
+          <div style="min-width:0; flex:1 1 170px;">
+            <div class="section-title">🎨 分類與樣式管理</div>
+            <div class="help-text mt-0">自訂分類圖示、徽章色彩與清理舊版分類名稱。</div>
+          </div>
+          <button id="openTagStyleBtn" class="btn-outline btn-xs" type="button" style="flex-shrink:0;">🎨 管理樣式</button>
+        </div>
+      </div>
+    </div>
+    </div>
+  </section>
   <!-- v5.87：簡易版精簡大按鍵主畫面（非簡易版時完全隱藏） -->
   <section id="simpleModePanel" aria-label="簡易版大按鍵工作台">
     <div class="card simple-card">
@@ -1764,133 +1899,6 @@
   <button id="scrollTopBtn" class="scroll-top-btn" type="button" title="回到畫面頂部與篩選列" aria-label="回到頂部">🔝 頂部</button>
 </div>
 <div id="toast"><span id="toastText"></span><button id="toastAction" type="button" style="display:none;"></button></div>
-<div id="toolsModal" class="modal-backdrop" role="dialog" aria-modal="true">
-  <div class="modal-card">
-    <div class="section-head" style="margin-bottom:8px;">
-      <div id="toolsModalTitle" class="modal-title m-0">🛠️ 備份與工具</div>
-      <button id="closeToolsModalBtn" class="btn-outline btn-xs" type="button">✕ 關閉</button>
-    </div>
-    <div id="toolsTabBar" class="tools-tab-bar" role="tablist">
-      <button type="button" class="tools-tab-btn active" data-tools-tab="backup" role="tab" aria-selected="true">💾 備份與還原</button>
-      <button type="button" class="tools-tab-btn" data-tools-tab="prefs" role="tab" aria-selected="false">⚙️ 偏好設定</button>
-    </div>
-    <div id="toolsTabBackup" class="tools-tab-panel active">
-      <div class="card sub-card">
-        <div class="help-text m-0-8" style="color:#334155;">💡 資料儲存在此瀏覽器內，換手機或清除瀏覽資料前記得先匯出備份。</div>
-        <div id="backupInfo" class="export-msg" style="margin-top:0; margin-bottom:8px;"></div>
-        <div id="storageCapacityBox" class="storage-cap-box"></div>
-        <div style="margin-bottom:8px;">
-          <button id="verifyStorageHealthBtn" class="btn-outline btn-xs w-full" type="button">🔍 驗證目前 IndexedDB 與本機資料完整性</button>
-        </div>
-        <div id="storageHealthResultBox" class="storage-health-box" style="display:none;" aria-live="polite"></div>
-        <div class="grid-2 mb-0">
-          <button id="exportToolsUnifiedBtn" class="btn-primary" type="button">⬇️ 匯出／備份</button>
-          <button id="importUnifiedFileBtn" class="btn-outline" type="button">⬆️ 匯入 JSON/CSV</button>
-          <input type="file" id="unifiedImportFileInput" accept=".json,.csv,application/json,text/csv,text/plain" style="display:none;">
-        </div>
-        <div id="importTradNormPrompt" class="export-msg" style="display:none; background:#fffbeb; border-color:#fcd34d; color:#92400e;">
-          <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap;">
-            <span id="importTradNormText" style="font-size:0.78rem; font-weight:700; min-width:0; flex:1;"></span>
-            <div style="display:flex; gap:5px; flex-wrap:wrap; max-width:100%;">
-              <button id="openImportTradNormBtn" class="btn-warn btn-xs" type="button">🀄 一鍵預覽整理</button>
-              <button id="dismissImportTradNormBtn" class="btn-outline btn-xs" type="button">略過</button>
-            </div>
-          </div>
-        </div>
-        <div id="exportFallback" class="export-fallback">
-          <div class="fb-title" id="fbTitle">備援選項</div>
-          <div class="fb-actions">
-            <a id="fbLink" class="fb-link" href="#" download>⬇️ 再試一次下載</a>
-            <button id="fbShareBtn" class="btn-outline" type="button">📤 分享另存</button>
-            <button id="fbCopyBtn" class="btn-outline" type="button">📋 複製內容</button>
-          </div>
-          <textarea id="fbText" rows="4" readonly></textarea>
-        </div>
-        <div style="margin-top:8px; border-top:1px dashed var(--border); padding-top:7px;">
-          <button id="togglePasteJsonBtn" class="btn-outline btn-xs w-full" type="button">📋 貼上文字還原（JSON／CSV）</button>
-          <div id="pasteJsonPanel" class="collapsible-panel">
-            <div class="input-row">
-              <textarea id="pasteJsonInput" rows="2" placeholder="貼上 JSON 備份文字或 CSV 表格內容..."></textarea>
-            </div>
-            <button id="importTextBtn" class="btn-outline btn-xs w-full" type="button">🔍 預覽貼上內容</button>
-          </div>
-        </div>
-      </div>
-      <div class="card sub-card mb-0" style="padding:8px 9px;">
-        <button id="toolsMaintToggleBtn" class="tools-maint-toggle" type="button" aria-expanded="false">
-          <span>🧰 進階維護與清空（合併／繁體／還原點）</span>
-          <span id="toolsMaintChev">▸</span>
-        </button>
-        <div id="toolsMaintPanel" class="collapsible-panel" style="border-top:none; padding-top:8px; margin-top:2px;">
-          <div class="help-text" style="margin:0 0 8px;">合併 30m 內或 300m 內同名／同地址紀錄；亦可將簡體字與英文路名整理為繁體中文，重大操作前皆自動保留還原點。</div>
-          <div class="grid-2 mb-6">
-            <button id="scanDupBtn" class="btn-warn" type="button">🔍 合併重複</button>
-            <button id="restoreSnapshotBtn" class="btn-outline" type="button">🛡️ 還原狀態</button>
-          </div>
-          <div style="margin-bottom:6px;">
-            <button id="normalizeTradBtn" class="btn-outline w-full" type="button">🀄 舊紀錄整理為繁體中文</button>
-          </div>
-          <div style="margin-bottom:6px;">
-            <button id="openArchiveCleanupBtn" class="btn-outline w-full" type="button">📦 年份／舊紀錄清理精靈</button>
-          </div>
-          <div id="snapshotMeta" class="help-text" style="margin-bottom:8px;">尚未建立還原點</div>
-          <div id="toolsClearZone" class="card sub-card danger-card mb-0" style="margin-top:8px; display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
-            <span style="font-size:0.8rem; font-weight:700; color:var(--danger); min-width:0;">⚠️ 清空本機全部資料</span>
-            <button id="clearBtn" class="btn-danger btn-xs" type="button">🗑️ 全部清空</button>
-          </div>
-        </div>
-      </div>
-    </div>
-    <div id="toolsTabPrefs" class="tools-tab-panel">
-      <div class="card sub-card">
-        <div class="section-head mb-4">
-          <div class="section-title">🔠 介面文字與按鈕大小</div>
-        </div>
-        <div class="field-box mb-4">
-          <label class="field-label" for="uiTextScaleSelect">閱讀顯示模式</label>
-          <select id="uiTextScaleSelect">
-            <option value="normal">標準清晰（平衡資訊量與清晰字級）</option>
-            <option value="large">加大舒適（推薦長輩或行進間快速辨識）</option>
-          </select>
-        </div>
-        <div class="help-text mt-0">開啟「加大舒適」會同步放大全域字級、按鈕點擊區與清單行距，減少誤觸與閱讀吃力。</div>
-      </div>
-      <div class="card sub-card">
-        <div class="section-head mb-4">
-          <div class="section-title">📝 輸入欄收合偏好</div>
-        </div>
-        <label style="font-size: 0.88rem; font-weight: 700; color: #0f172a; display: inline-flex; align-items: center; gap: 7px; cursor: pointer;">
-          <input type="checkbox" id="toolsAutoCollapseAfterSaveChk" checked> 存入單筆紀錄後自動收合「找地點／手動輸入」欄
-        </label>
-        <div class="help-text mt-0">若需連續補登多筆地點，可取消勾選以保持展開；此設定與紀錄頁詳細填寫區開關雙向即時同步。</div>
-      </div>
-      <!-- v5.70：已移除家裡與公司據點設定卡 -->
-      <div class="card sub-card">
-        <div class="section-head mb-4">
-          <div class="section-title">🧭 Google 地圖導航設定</div>
-        </div>
-        <div class="field-box mb-4">
-          <label class="field-label" for="navLaunchModeSelect">手機開啟方式</label>
-          <select id="navLaunchModeSelect">
-            <option value="auto">智慧喚起 App（推薦）</option>
-            <option value="scheme">強制原生協議（LINE／內建瀏覽器）</option>
-            <option value="web">一律網頁開新分頁</option>
-          </select>
-        </div>
-        <div class="help-text mt-0">若於 LINE 或社群內建瀏覽器點導航卡在網頁版，可切為「強制原生協議」直接喚起 Google 地圖 App。</div>
-      </div>
-      <div class="card sub-card mb-0">
-        <div class="section-head mb-0">
-          <div style="min-width:0; flex:1 1 170px;">
-            <div class="section-title">🎨 分類與樣式管理</div>
-            <div class="help-text mt-0">自訂分類圖示、徽章色彩與清理舊版分類名稱。</div>
-          </div>
-          <button id="openTagStyleBtn" class="btn-outline btn-xs" type="button" style="flex-shrink:0;">🎨 管理樣式</button>
-        </div>
-      </div>
-    </div>
-  </div>
-</div>
 <div id="batchTagModal" class="modal-backdrop" role="dialog" aria-modal="true">
   <div class="modal-card">
     <div id="batchTagTitle" class="modal-title">🏷️ 批次修改分類</div>
@@ -2488,8 +2496,8 @@
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 <script>
 (function() {
-  // 版號常數：同步套用於畫面、標題與備份檔名（v7.15）
-  const APP_VERSION = 'v7.15';
+  // 版號常數：同步套用於畫面、標題與備份檔名（v7.16）
+  const APP_VERSION = 'v7.17';
   const STORAGE_KEY = 'saved_locations_v2';
   const SETTINGS_KEY = 'ntice_settings_v1';
   const SNAPSHOT_KEY = 'ntice_snapshot_v1';
@@ -3138,7 +3146,13 @@
   const batchDelBtn = $('batchDelBtn');
   const selectAllChk = $('selectAllChk');
   const selectCountText = $('selectCountText');
-  const toolsModal = $('toolsModal');
+  const pageTools = $('page-tools');
+  // v7.17：判斷「工具／設定」分頁目前是否實際顯示中（簡易版須位於 page-tools 子分頁）
+  function isToolsPageActive() {
+    if (!pageTools || !pageTools.classList.contains('active')) return false;
+    if (settings && settings.simpleMode && state.simpleSubPage !== 'page-tools') return false;
+    return true;
+  }
   const editModal = $('editModal');
   const batchTagModal = $('batchTagModal');
   const routeOrderModal = $('routeOrderModal');
@@ -3371,9 +3385,9 @@
     return $('page-map').classList.contains('active');
   }
   function switchMainPage(pageId, opts) {
-    // v5.87：簡易版切入列表或地圖時切換為子分頁模式，顯示「回簡易主畫面」大按鈕
+    // v5.87／v7.17：簡易版切入列表、地圖或工具設定時切換為子分頁模式，顯示「回簡易主畫面」大按鈕
     if (settings && settings.simpleMode) {
-      state.simpleSubPage = (pageId === 'page-list' || pageId === 'page-map') ? pageId : 'home';
+      state.simpleSubPage = (pageId === 'page-list' || pageId === 'page-map' || pageId === 'page-tools') ? pageId : 'home';
       if (document.documentElement) {
         document.documentElement.classList.toggle('ui-simple-subpage', state.simpleSubPage !== 'home');
       }
@@ -3409,8 +3423,19 @@
       if (pb) pb.style.display = 'none';
     }
     const onListWithSelect = pageId === 'page-list' && state.selectMode;
-    document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.getAttribute('data-page') === pageId));
+    // v7.17：四格主分頁按鈕（含工具／設定分頁）統一依 data-page 切換 active 狀態
+    document.querySelectorAll('.tab-btn[data-page]').forEach(b => b.classList.toggle('active', b.getAttribute('data-page') === pageId));
     document.querySelectorAll('.page').forEach(p => p.classList.toggle('active', p.id === pageId));
+    if (pageId === 'page-tools') {
+      const isSimple = !!(settings && settings.simpleMode);
+      if ($('toolsModalTitle')) $('toolsModalTitle').textContent = isSimple ? '💾 備份與還原資料' : '🛠️ 備份與工具';
+      if ($('exportToolsUnifiedBtn')) $('exportToolsUnifiedBtn').textContent = isSimple ? '⬇️ 匯出備份檔' : '⬇️ 匯出／備份';
+      if ($('importUnifiedFileBtn')) $('importUnifiedFileBtn').textContent = isSimple ? '⬆️ 從備份檔還原' : '⬆️ 匯入 JSON/CSV';
+      if (typeof syncNavPrefControls === 'function') syncNavPrefControls();
+      if (typeof syncImportTradNormPrompt === 'function') syncImportTradNormPrompt();
+      if (typeof switchToolsTab === 'function') switchToolsTab((opts && opts.toolsTab) || 'backup');
+      if (typeof setToolsMaintExpanded === 'function') setToolsMaintExpanded(false);
+    }
     selectBar.classList.toggle('show', onListWithSelect);
     selectModeHint.classList.toggle('show', onListWithSelect);
     selectModeBtn.textContent = onListWithSelect ? '✕ 結束多選' : '☑️ 多選';
@@ -3429,7 +3454,9 @@
       state.mapForceAllMode = false;
       ensureMapReadyAndRefresh();
     }
-    try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) { window.scrollTo(0, 0); }
+    if (!(opts && opts.skipScrollTop)) {
+      try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) { window.scrollTo(0, 0); }
+    }
   }
   function syncThumbDockVisibility(explicitPageId) {
     if (settings && settings.simpleMode) {
@@ -5605,12 +5632,9 @@
     if (titleEl) titleEl.textContent = (opts && opts.title) || '⚠️ 確認執行操作';
     if (msgEl) msgEl.textContent = (opts && opts.msg) || '確定要執行此操作嗎？';
     if (proceedBtn) proceedBtn.textContent = (opts && opts.confirmLabel) || '確認執行';
-    const reopenToolsOnCancel = !!(opts && opts.hideToolsModal && toolsModal && toolsModal.classList.contains('show'));
-    if (reopenToolsOnCancel) toolsModal.classList.remove('show');
     pendingConfirmCallback = (opts && typeof opts.onConfirm === 'function') ? opts.onConfirm : null;
     pendingConfirmCancelCallback = isEsc => {
       if (opts && typeof opts.onCancel === 'function') opts.onCancel(isEsc);
-      if (!isEsc && reopenToolsOnCancel && toolsModal) toolsModal.classList.add('show');
     };
     modal.classList.add('show');
   }
@@ -6149,7 +6173,7 @@
     const info = $('backupInfo');
     const banner = $('backupBanner');
     if (!info || !banner) return;
-    const isToolsVisible = !!(toolsModal && toolsModal.classList.contains('show'));
+    const isToolsVisible = isToolsPageActive();
     if (idbState.hydrating) {
       info.textContent = `⏳ 正在從 IndexedDB 載入 ${idbState.pendingMarkerCount || ''} 筆紀錄...`;
       if (isToolsVisible) updateStorageCapacityUI();
@@ -15038,7 +15062,7 @@
       settings.changes += 1;
       persistSettings();
     }
-    if (toolsModal && toolsModal.classList.contains('show')) updateStorageCapacityUI();
+    if (isToolsPageActive()) updateStorageCapacityUI();
   }
   function saveData(opts) {
     if (idbState.hydrating) {
@@ -15562,15 +15586,12 @@
         return;
       }
     }
-    const returnToTools = !!(fromTools && toolsModal && toolsModal.classList.contains('show'));
-    if (returnToTools) toolsModal.classList.remove('show');
     state.batchExportRenderLimit = 120;
     state.batchExportItems = chosen;
     state.batchExportCheckedIds = new Set(chosen.map(x => x.id));
     state.batchExportContext = {
       mode: fromTools ? 'tools' : 'select',
-      selMeta: fromTools ? selMeta : null,
-      returnToTools
+      selMeta: fromTools ? selMeta : null
     };
     state.batchExportLastFile = null;
     if (state.batchExportBlobUrl) {
@@ -15694,7 +15715,6 @@
     showToast(`✅ 已匯出所選 ${chosen.length} 筆 ${ext.toUpperCase()} 檔`);
   }
   function resetBatchExportState(isEsc) {
-    const returnToTools = !!(state.batchExportContext && state.batchExportContext.returnToTools);
     state.batchExportItems = [];
     state.batchExportCheckedIds = new Set();
     state.batchExportContext = null;
@@ -15711,9 +15731,8 @@
     if (readyBar) readyBar.classList.remove('show');
     const limitNoteEl = $('batchExportPreviewLimitNote');
     if (limitNoteEl) { limitNoteEl.style.display = 'none'; limitNoteEl.textContent = ''; }
-    if (!isEsc && returnToTools && toolsModal) {
+    if (!isEsc && isToolsPageActive()) {
       updateBackupUI();
-      toolsModal.classList.add('show');
     }
   }
   function shouldAsyncBuildBatchExportText(fmt, count) {
@@ -16343,7 +16362,6 @@
     const sourceName = (opts && opts.sourceName) || '匯入資料';
     const jobId = ++state.importPreviewJobId;
     const preHeavy = String(rawText || '').length >= 45000 || (state.locations && state.locations.length >= 250);
-    const returnToTools = !!(toolsModal && toolsModal.classList.contains('show'));
     const modal = $('importPreviewModal');
     const progWrap = $('importPreviewProgressWrap');
     const progText = $('importPreviewProgressText');
@@ -16370,7 +16388,6 @@
     const metaChk = $('importPreviewIncludeMetaChk');
     const metaLabel = $('importPreviewMetaLabel');
     if (preHeavy) {
-      if (returnToTools) toolsModal.classList.remove('show');
       state.pendingImportPreview = {
         isLoading: true,
         format: '',
@@ -16383,7 +16400,6 @@
         newSectionOpen: true,
         dupRenderLimit: 120,
         newRenderLimit: 120,
-        returnToTools,
         clearInputEl: opts && opts.clearInputEl ? opts.clearInputEl : null
       };
       if (filterInp) filterInp.value = '';
@@ -16419,7 +16435,6 @@
     const metaDescList = parsedRes.format === 'json' ? describeImportMetadata(parsedRes.rawParsed) : [];
     const hasMeta = metaDescList.length > 0;
     if (!preHeavy) {
-      if (returnToTools) toolsModal.classList.remove('show');
       state.pendingImportPreview = {
         isLoading: isHeavy,
         format: parsedRes.format,
@@ -16432,7 +16447,6 @@
         newSectionOpen: true,
         dupRenderLimit: 120,
         newRenderLimit: 120,
-        returnToTools,
         clearInputEl: opts && opts.clearInputEl ? opts.clearInputEl : null
       };
       if (filterInp) filterInp.value = '';
@@ -16656,13 +16670,9 @@
       listBox.style.display = '';
       listBox.innerHTML = '';
     }
-    const returnToTools = !!(state.pendingImportPreview && state.pendingImportPreview.returnToTools);
     state.pendingImportPreview = null;
     const filterInp = $('importPreviewFilterInput');
     if (filterInp) filterInp.value = '';
-    if (!isEscOrConfirmed && returnToTools && toolsModal) {
-      toolsModal.classList.add('show');
-    }
   }
   async function scheduleImportTradNormScan() {
     const jobId = ++state.tradNormBannerJobId;
@@ -18404,7 +18414,8 @@
     inputEl.addEventListener('compositionend', () => { setComposing(false); syncClear(); if (onAfterInput) onAfterInput(true); });
     inputEl.addEventListener('input', () => { if (!getComposing()) { syncClear(); if (onAfterInput) onAfterInput(false); } });
   }
-  document.querySelectorAll('.tab-btn').forEach(btn => {
+  // v7.17：綁定所有具備 data-page 之功能切換分頁按鈕（記位置／看列表／看地圖／工具設定）
+  document.querySelectorAll('.tab-btn[data-page]').forEach(btn => {
     btn.addEventListener('click', () => switchMainPage(btn.getAttribute('data-page')));
   });
   $('jumpToAllListBtn').addEventListener('click', () => switchMainPage('page-list'));
@@ -19360,6 +19371,8 @@
     if (!on) {
       switchMainPage('page-record');
     } else {
+      document.querySelectorAll('.tab-btn[data-page]').forEach(b => b.classList.toggle('active', b.getAttribute('data-page') === 'page-record'));
+      document.querySelectorAll('.page').forEach(p => p.classList.toggle('active', p.id === 'page-record'));
       try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) { window.scrollTo(0, 0); }
     }
     const msg = on ? '🧩 已切換為「簡易版」精簡大按鍵介面' : '↩️ 已切回「專業版」介面';
@@ -19530,9 +19543,7 @@
     switchMainPage('page-list');
   });
   onEl('simpleOpenMapBtn', 'click', () => switchMainPage('page-map'));
-  onEl('simpleOpenToolsBtn', 'click', () => {
-    if ($('openToolsBtn')) $('openToolsBtn').click();
-  });
+  onEl('simpleOpenToolsBtn', 'click', () => switchMainPage('page-tools'));
   function switchToolsTab(tabKey) {
     const isPrefs = tabKey === 'prefs';
     if ($('toolsTabBackup')) $('toolsTabBackup').classList.toggle('active', !isPrefs);
@@ -19566,27 +19577,12 @@
     const next = !(panel && panel.classList.contains('show'));
     setToolsMaintExpanded(next);
   });
-  $('openToolsBtn').addEventListener('click', () => {
-    const isSimple = !!(settings && settings.simpleMode);
-    if ($('toolsModalTitle')) $('toolsModalTitle').textContent = isSimple ? '💾 備份與還原資料' : '🛠️ 備份與工具';
-    if ($('exportToolsUnifiedBtn')) $('exportToolsUnifiedBtn').textContent = isSimple ? '⬇️ 匯出備份檔' : '⬇️ 匯出／備份';
-    if ($('importUnifiedFileBtn')) $('importUnifiedFileBtn').textContent = isSimple ? '⬆️ 從備份檔還原' : '⬆️ 匯入 JSON/CSV';
-    syncAllTagSelects();
-    syncNavPrefControls();
-    toolsModal.classList.add('show');
-    updateBackupUI();
-    updateSnapshotUI();
-    syncImportTradNormPrompt();
-    switchToolsTab('backup');
-    setToolsMaintExpanded(false);
-  });
   onEl('navLaunchModeSelect', 'change', e => {
     const v = e.target.value;
     settings.navLaunchMode = (v === 'scheme' || v === 'web') ? v : 'auto';
     persistSettings();
     showToast('🧭 已更新手機導航開啟方式');
   });
-  bindModalDismiss(toolsModal, 'closeToolsModalBtn');
   onEl('openImportTradNormBtn', 'click', () => {
     state.tradNormBannerJobId++;
     state.lastTradNormBannerSummary = null;
@@ -20070,7 +20066,6 @@
       title: '🛡️ 確認還原前次狀態',
       msg: `確定要還原至「${snap.reason}」（${snap.items.length} 筆）嗎？目前的紀錄將會被覆寫，還原後 8 秒內仍可按「復原」。`,
       confirmLabel: '確認還原',
-      hideToolsModal: true,
       onConfirm: () => {
         abortBatchRetryMissingCoords();
         if (batchBackfillController) {
@@ -21506,7 +21501,6 @@
       title: '⚠️ 確認全部清空',
       msg: `確定要清空全部 ${state.locations.length} 筆地點紀錄與快捷導航槽位嗎？清空前會自動建立還原點，8 秒內亦可按「復原」。`,
       confirmLabel: '確認全部清空',
-      hideToolsModal: true,
       onConfirm: () => {
         if (guardIdbHydrating('清空資料')) return;
         flushPendingSaveData();
@@ -21558,15 +21552,9 @@
       });
       if (!ok) return;
       const openToolsBackupFallback = () => {
-        syncAllTagSelects();
-        syncNavPrefControls();
-        updateBackupUI();
-        updateSnapshotUI();
-        syncImportTradNormPrompt();
-        switchToolsTab('backup');
-        setToolsMaintExpanded(false);
-        toolsModal.classList.add('show');
-        if (exportFallback && exportFallback.classList.contains('show')) {
+        const hasFb = !!(exportFallback && exportFallback.classList.contains('show'));
+        switchMainPage('page-tools', { toolsTab: 'backup', skipScrollTop: hasFb });
+        if (hasFb) {
           try { exportFallback.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (e) {}
         }
       };
@@ -21648,7 +21636,6 @@
     try { window.scrollTo({ top: 0, behavior: 'smooth' }); }
     catch (e) { window.scrollTo(0, 0); }
   });
-  let cleanupReturnToTools = false;
   let cleanupPendingMobileExport = null;
   function clearCleanupMobileExportStep() {
     if (cleanupPendingMobileExport && cleanupPendingMobileExport.blobUrl) {
@@ -21771,8 +21758,6 @@
       return;
     }
     clearCleanupMobileExportStep();
-    cleanupReturnToTools = !!(toolsModal && toolsModal.classList.contains('show'));
-    if (cleanupReturnToTools) toolsModal.classList.remove('show');
     const yearSel = $('cleanupYearSelect');
     if (yearSel) {
       const stats = getCleanupYearStats();
@@ -21806,12 +21791,9 @@
     clearCleanupMobileExportStep();
     const modal = $('archiveCleanupModal');
     if (modal) modal.classList.remove('show');
-    const returnTools = !isEsc && cleanupReturnToTools;
-    cleanupReturnToTools = false;
-    if (returnTools && toolsModal) {
+    if (!isEsc && isToolsPageActive()) {
       updateBackupUI();
       updateSnapshotUI();
-      toolsModal.classList.add('show');
     }
   }
   function removeRecordsByIdsWithUndo(idsSet, reasonLabel, toastPrefix) {
@@ -21950,13 +21932,10 @@
         if (!isEsc && modal) {
           syncCleanupWizardUI();
           modal.classList.add('show');
-        } else {
-          cleanupReturnToTools = false;
         }
       },
       onConfirm: () => {
         const delIds = new Set(matched.map(x => x.id));
-        cleanupReturnToTools = false;
         removeRecordsByIdsWithUndo(delIds, `清理精靈刪除 ${matched.length} 筆前`, `🗑️ 已清理刪除 ${matched.length} 筆`);
       }
     });
