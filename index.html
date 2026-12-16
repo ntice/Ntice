@@ -1,12 +1,12 @@
-<!-- 位置紀錄工作台 v7.19｜更新日期：2026-12-15｜由 v7.18 升級：取消頂部「就在紀錄點附近（50m 內）」提示橫幅與相關近距離提醒偵測邏輯，精簡定位後的畫面干擾 -->
+<!-- 位置紀錄工作台 v7.21｜更新日期：2026-12-16｜由 v7.20 升級：整併「⋯」單筆快捷操作與「編輯紀錄」為雙頁籤同窗切換（方案 1）、緊湊化編輯排版、車格／樓層僅於停車分類顯示，並移除 GPS 重定位 -->
 <!DOCTYPE html>
 <html lang="zh-TW">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>位置紀錄工作台 v7.19</title>
+  <title>位置紀錄工作台 v7.21</title>
   <meta name="description" content="純單頁式位置紀錄、門牌地址查詢與行程導航工作台" />
-  <meta property="og:title" content="位置紀錄工作台 v7.19" />
+  <meta property="og:title" content="位置紀錄工作台 v7.21" />
   <meta property="og:description" content="純單頁式位置紀錄、門牌地址查詢與行程導航工作台" />
   <script>
     // v7.2：於畫面繪製前預先判斷版本偏好（首次開啟預設簡易版，否則依上次使用版本），避免閃爍
@@ -614,6 +614,36 @@
   .edit-geo-info { min-width: 0; flex: 1; }
   .edit-geo-name { font-size: 0.8rem; font-weight: 700; color: #0f172a; line-height: 1.32; word-break: break-word; }
   .edit-geo-addr { font-size: 0.71rem; color: var(--muted); line-height: 1.3; word-break: break-word; }
+  /* v7.21：整併「快捷操作／編輯資料」雙頁籤視窗與緊湊編輯排版 */
+  #editModal .modal-card { padding: 13px 14px; }
+  .edit-modal-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
+  .edit-modal-head-text { flex: 1; min-width: 0; }
+  .edit-modal-sub { font-family: monospace; font-size: 0.77rem; color: var(--muted); margin-top: 2px; word-break: break-all; line-height: 1.32; }
+  .edit-modal-sub:empty { display: none; }
+  .edit-modal-close-x { width: 32px; height: 32px; min-height: 32px; padding: 0; border-radius: 8px; background: #f1f5f9; border: 1px solid var(--border); color: var(--muted); font-size: 0.96rem; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; cursor: pointer; }
+  .edit-modal-close-x:active { background: #e2e8f0; }
+  .edit-modal-tab-bar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; margin: 7px 0 9px; background: #f1f5f9; padding: 3px; border-radius: 10px; border: 1px solid var(--border); }
+  .edit-modal-tab-btn { background: transparent; border: none; border-radius: 7px; padding: 7px 8px; min-height: 36px; font-size: 0.86rem; font-weight: 800; color: #334155; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 4px; transition: background 0.14s ease, color 0.14s ease, box-shadow 0.14s ease; }
+  .edit-modal-tab-btn.active { background: #fff; color: var(--primary); box-shadow: 0 1px 3px rgba(15, 23, 42, 0.12); }
+  .edit-tab-panel { display: none; }
+  .edit-tab-panel.active { display: block; }
+  .edit-top-grid { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: 8px; margin-bottom: 6px; }
+  .edit-datetime-grid { display: grid; grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.38fr); gap: 8px; margin-bottom: 6px; }
+  @media (max-width: 380px) {
+    .edit-top-grid, .edit-datetime-grid { grid-template-columns: 1fr; gap: 6px; }
+  }
+  html.ui-large .edit-top-grid,
+  html.ui-large .edit-datetime-grid { grid-template-columns: 1fr; gap: 8px; }
+  html:not(.ui-simple) #editTabForm .field-box { margin-bottom: 6px; }
+  html:not(.ui-simple) #editTabForm .field-label { font-size: 0.78rem; margin-bottom: 2px; }
+  html:not(.ui-simple) #editTabForm input[type="text"],
+  html:not(.ui-simple) #editTabForm input[type="date"],
+  html:not(.ui-simple) #editTabForm select { min-height: 36px; padding: 5px 8px; font-size: 0.88rem; }
+  html:not(.ui-simple) #editTabForm .input-row { gap: 5px; }
+  html:not(.ui-simple) #editTabForm .input-row > input[type="text"] { flex: 1 1 100px; min-width: 0; }
+  html:not(.ui-simple) #editTabForm .btn-xs { min-height: 34px; padding: 4px 8px; font-size: 0.78rem; white-space: nowrap; flex-shrink: 0; }
+  html:not(.ui-simple) #editTabForm .edit-inline-flags { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; margin: 2px 0 4px; padding: 4px 2px 0; }
+  html:not(.ui-simple) #editTabForm .chk-opt { font-size: 0.8rem; }
   .mb-0 { margin-bottom: 0; }
   .mb-4 { margin-bottom: 4px; }
   .mb-6 { margin-bottom: 6px; }
@@ -1072,7 +1102,8 @@
   /* v7.1：簡易版編輯彈窗保留名稱與分類圖示選單，僅隱藏自訂分類與其餘進階欄位 */
   html.ui-simple #editModal .edit-full-only,
   html.ui-simple #editModal #editCustomTagBox { display: none !important; }
-  html.ui-simple #editModal .grid-2 { grid-template-columns: 1fr; gap: 10px; }
+  html.ui-simple #editModal .grid-2, html.ui-simple #editModal .edit-top-grid { grid-template-columns: 1fr; gap: 10px; }
+  html.ui-simple #editModal .edit-modal-tab-btn { min-height: 44px; font-size: 0.94rem; }
   html.ui-simple #editModal #editNote,
   html.ui-simple #editModal #editTag { min-height: 48px; font-size: 1.05rem; }
   /* v7.1／v7.2：簡易版分類圖示快選彈窗放大按鍵，加上可視高度安全上限 */
@@ -1156,7 +1187,7 @@
 <body>
 <div class="container">
   <div class="top-bar">
-    <h1>📍 位置工作台 <span id="appVersionBadge" class="ver-badge">v7.19</span> <span id="totalBadge" class="count-badge" tabindex="0" role="button" aria-label="查看全部地點列表" style="cursor:pointer;" title="點此查看全部地點列表">0 筆</span></h1>
+    <h1>📍 位置工作台 <span id="appVersionBadge" class="ver-badge">v7.21</span> <span id="totalBadge" class="count-badge" tabindex="0" role="button" aria-label="查看全部地點列表" style="cursor:pointer;" title="點此查看全部地點列表">0 筆</span></h1>
     <div class="top-actions">
       <div id="versionSwitchGroup" class="version-switch-group" role="group" aria-label="介面版本切換">
         <span id="currentModeLabel" class="mode-status-text is-simple">目前：簡易版</span>
@@ -1915,73 +1946,92 @@
     </div>
   </div>
 </div>
+<!-- v7.21：整併「快捷操作／編輯資料」雙頁籤視窗，緊湊編輯排版、車格僅停車分類顯示、並移除 GPS 重定位 -->
 <div id="editModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="editModalTitle">
   <div class="modal-card">
-    <div id="editModalTitle" class="modal-title">✏️ 編輯紀錄</div>
-    <div id="editQuickRenameHint" class="help-text" style="display:none; margin:0 0 8px; padding:6px 8px; background:#eff6ff; border:1px solid #bfdbfe; border-radius:6px; color:#1e40af; font-weight:600;"></div>
-    <div class="grid-2">
-      <div class="field-box mb-0">
-        <label class="field-label" for="editNote">名稱／備註</label>
-        <input type="text" id="editNote">
+    <div class="edit-modal-head">
+      <div class="edit-modal-head-text">
+        <div id="editModalTitle" class="modal-title m-0">✏️ 編輯紀錄</div>
+        <div id="editModalSubInfo" class="edit-modal-sub"></div>
       </div>
-      <div class="field-box mb-0 edit-tag-field">
-        <label class="field-label" for="editTag">分類圖示</label>
-        <select id="editTag"></select>
-      </div>
+      <button id="closeEditModalXBtn" class="edit-modal-close-x" type="button" aria-label="關閉視窗">✕</button>
     </div>
-    <div id="editCustomTagBox" class="input-row" style="display:none;">
-      <input type="text" id="editCustomTagInput" placeholder="輸入新分類名稱" maxlength="16">
-      <button id="confirmEditCustomTagBtn" class="btn-primary btn-xs" type="button">加入分類</button>
+    <div id="editModalTabBar" class="edit-modal-tab-bar" role="tablist">
+      <button type="button" class="edit-modal-tab-btn" data-edit-tab="actions" role="tab" aria-selected="false">⚡ 快捷操作</button>
+      <button type="button" id="editTabFormBtn" class="edit-modal-tab-btn active" data-edit-tab="edit" role="tab" aria-selected="true">✏️ 編輯資料</button>
     </div>
-    <!-- v7.1：簡易版保留名稱與分類圖示選單，隱藏自訂分類與其餘進階欄位 -->
-    <div class="edit-full-only">
-      <div class="field-box">
-        <label class="field-label" for="editPlanDate">行程日期</label>
-        <input type="date" id="editPlanDate">
-      </div>
-      <div class="field-box">
-        <label class="field-label" for="editTimestamp">詳細紀錄時間（年/月/日 時:分:秒）</label>
-        <div class="input-row mb-0">
-          <input type="text" id="editTimestamp" placeholder="例：2026/12/09 14:35:20">
-          <button type="button" id="editTimestampNowBtn" class="btn-outline btn-xs">設為現在</button>
+    <div id="editTabActions" class="edit-tab-panel" role="tabpanel"></div>
+    <div id="editTabForm" class="edit-tab-panel active" role="tabpanel">
+      <div id="editQuickRenameHint" class="help-text" style="display:none; margin:0 0 8px; padding:6px 8px; background:#eff6ff; border:1px solid #bfdbfe; border-radius:6px; color:#1e40af; font-weight:600;"></div>
+      <div class="edit-top-grid">
+        <div class="field-box mb-0">
+          <label class="field-label" for="editNote">名稱／備註</label>
+          <input type="text" id="editNote">
+        </div>
+        <div class="field-box mb-0 edit-tag-field">
+          <label class="field-label" for="editTag">分類圖示</label>
+          <select id="editTag"></select>
         </div>
       </div>
-      <div class="field-box">
-        <label class="field-label" for="editAddress">地址</label>
-        <div class="input-row mb-0">
-          <input type="text" id="editAddress">
-          <button id="editBackfillHouseBtn" class="btn-outline btn-xs" type="button" title="依現有座標與名稱反查補齊門牌號碼（保留原座標）">🏠 補門牌</button>
+      <div id="editCustomTagBox" class="input-row" style="display:none; margin-bottom:6px;">
+        <input type="text" id="editCustomTagInput" placeholder="輸入新分類名稱" maxlength="16">
+        <button id="confirmEditCustomTagBtn" class="btn-primary btn-xs" type="button">加入分類</button>
+      </div>
+      <!-- v7.1：簡易版保留名稱與分類圖示選單，隱藏自訂分類與其餘進階欄位 -->
+      <div class="edit-full-only">
+        <div class="edit-datetime-grid">
+          <div class="field-box mb-0">
+            <label class="field-label" for="editPlanDate">行程日期</label>
+            <input type="date" id="editPlanDate">
+          </div>
+          <div class="field-box mb-0">
+            <label class="field-label" for="editTimestamp">紀錄時間</label>
+            <div class="input-row mb-0">
+              <input type="text" id="editTimestamp" placeholder="2026/12/09 14:35:20">
+              <button type="button" id="editTimestampNowBtn" class="btn-outline btn-xs">現在</button>
+            </div>
+          </div>
+        </div>
+        <div class="field-box">
+          <label class="field-label" for="editAddress">地址</label>
+          <div class="input-row mb-0">
+            <input type="text" id="editAddress">
+            <button id="editBackfillHouseBtn" class="btn-outline btn-xs" type="button" title="依現有座標與名稱反查補齊門牌號碼（保留原座標）">🏠 補門牌</button>
+          </div>
+        </div>
+        <div id="editSlotField" class="field-box" style="display:none;">
+          <label class="field-label" for="editSlot">車格／樓層（僅停車）</label>
+          <input type="text" id="editSlot" placeholder="例如：B2 黃區 148">
+        </div>
+        <div class="field-box">
+          <label class="field-label" for="editCoords">經緯度座標（選填，可貼 Google 地圖座標）</label>
+          <div class="input-row mb-0">
+            <input type="text" id="editCoords" placeholder="例：24.687000, 120.876000">
+            <button id="editSearchCoordBtn" class="btn-primary btn-xs" type="button">🔍 查座標</button>
+          </div>
+        </div>
+        <div id="editStopGeoSearchRow" style="display:none; margin-bottom:6px;">
+          <button id="editStopGeoSearchBtn" class="btn-danger btn-xs w-full" type="button">⏹ 停止搜尋座標</button>
+        </div>
+        <div id="editGeoSearchStatus" class="help-text" style="display:none; margin-top:0; margin-bottom:5px;"></div>
+        <div id="editGeoSearchResults" class="edit-geo-results" aria-live="polite"></div>
+        <div class="edit-inline-flags">
+          <label class="chk-opt">
+            <input type="checkbox" id="editPinnedChk"> 📌 置頂重要地點
+          </label>
+          <label class="chk-opt">
+            <input type="checkbox" id="editArchivedChk"> 收起此地點
+          </label>
         </div>
       </div>
-      <div class="field-box">
-        <label class="field-label" for="editSlot">車格／樓層</label>
-        <input type="text" id="editSlot" placeholder="例如：B2 黃區 148">
+      <!-- v7.20：於編輯紀錄視窗（含地圖標記點選編輯）補上刪除按鈕，取消後可返回編輯或確認刪除後自動保留地圖視角 -->
+      <div class="input-row mb-0" style="margin-top:8px; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+        <button id="deleteEditBtn" class="btn-danger" type="button" title="刪除此筆位置紀錄">🗑️ 刪除</button>
+        <div style="display:flex; gap:6px; margin-left:auto; flex-wrap:wrap;">
+          <button id="cancelEditBtn" class="btn-outline" type="button">取消</button>
+          <button id="saveEditBtn" class="btn-primary" type="button">儲存</button>
+        </div>
       </div>
-      <div class="field-box">
-        <label class="field-label" for="editCoords">經緯度座標（選填，可貼 Google 地圖座標）</label>
-        <input type="text" id="editCoords" placeholder="例：24.687000, 120.876000">
-      </div>
-      <div class="grid-2 mb-6">
-        <button id="editRelocateBtn" class="btn-outline btn-xs" type="button">🎯 GPS 重定位</button>
-        <button id="editSearchCoordBtn" class="btn-primary btn-xs" type="button">🔍 線上查座標</button>
-      </div>
-      <div id="editStopGeoSearchRow" style="display:none; margin-bottom:6px;">
-        <button id="editStopGeoSearchBtn" class="btn-danger btn-xs w-full" type="button">⏹ 停止搜尋座標</button>
-      </div>
-      <div id="editGeoSearchStatus" class="help-text" style="display:none; margin-top:0; margin-bottom:5px;"></div>
-      <div id="editGeoSearchResults" class="edit-geo-results" aria-live="polite"></div>
-      <div class="field-box" style="display:flex; gap:14px; flex-wrap:wrap; margin-top:4px;">
-        <label class="chk-opt">
-          <input type="checkbox" id="editPinnedChk"> 📌 置頂重要地點
-        </label>
-        <label class="chk-opt">
-          <input type="checkbox" id="editArchivedChk"> 收起此地點
-        </label>
-      </div>
-    </div>
-    <div class="input-row row-end" style="margin-top:8px;">
-      <button id="cancelEditBtn" class="btn-outline" type="button">取消</button>
-      <button id="saveEditBtn" class="btn-primary" type="button">儲存</button>
     </div>
   </div>
 </div>
@@ -2495,7 +2545,7 @@
 <script>
 (function() {
   // 版號常數：同步套用於畫面、標題與備份檔名（v7.16）
-  const APP_VERSION = 'v7.19';
+  const APP_VERSION = 'v7.21';
   const STORAGE_KEY = 'saved_locations_v2';
   const SETTINGS_KEY = 'ntice_settings_v1';
   const SNAPSHOT_KEY = 'ntice_snapshot_v1';
@@ -2877,6 +2927,7 @@
     mapShowUserLoc: false,
     mapPreserveViewportOnce: false,
     editOpenedFromMap: false,
+    editModalActiveTab: 'edit',
     routeStops: [], // { uid, kind: 'cur'|'rec'|'slot', refId, slotIdx, note, address, lat, lng }
     routeSourceMode: '',
     routeContextTitle: '',
@@ -5172,6 +5223,12 @@
   function syncEditTagUI() {
     const isCustom = editTagSelect.value === '__CUSTOM__';
     editCustomTagBox.style.display = isCustom ? 'flex' : 'none';
+    // v7.21：車格／樓層欄僅於專業版且分類為「停車」時顯示
+    const slotField = $('editSlotField');
+    if (slotField) {
+      const isSimple = !!(settings && settings.simpleMode);
+      slotField.style.display = (!isSimple && editTagSelect.value === '停車') ? 'block' : 'none';
+    }
     if (isCustom) editCustomTagInput.focus();
   }
   function getAllKnownTags() {
@@ -6930,79 +6987,69 @@
       preferredSchemeHref: googleSchemeHref
     };
   }
-  function openActionSheet(id) {
-    const item = state.locations.find(x => x.id === id);
-    if (!item) return;
-    state.actionSheetId = id;
-    state.batchSheetOpen = false;
+  // v7.21：單筆「⋯」選單改由 #editModal 雙頁籤視窗的「⚡ 快捷操作」分頁渲染（並移除 GPS 重定位）
+  function renderEditActionsPane(item) {
+    const pane = $('editTabActions');
+    if (!pane || !item) return;
     const { valid, mapHref, googleSchemeHref } = getItemNavAndMapLinks(item);
     const cleanAddr = (item.address && !String(item.address).startsWith('（')) ? String(item.address).trim() : '';
-    const subInfo = cleanAddr || (valid ? `${item.lat}, ${item.lng}` : '無座標');
-    // v7.0／v7.1／v7.8：簡易版操作面板保留修改名稱／圖示、看地圖、分享、設首頁常用與刪除；若為已收起紀錄則提供取消收起恢復顯示
     if (settings && settings.simpleMode) {
       const simpleUnarchiveBtn = item.archived
-        ? `<button class="sheet-item" type="button" data-sheet="archive">📤 恢復顯示（取消收起）</button>`
+        ? `<button class="sheet-item" type="button" data-edit-act="archive">📤 恢復顯示（取消收起）</button>`
         : '';
-      sheetBody.innerHTML = `
-        <div class="sheet-title">${esc(item.note)}</div>
-        <div class="sheet-sub">${esc(subInfo)}</div>
+      pane.innerHTML = `
         <div class="sheet-grid-2">
-          <button class="sheet-tile" type="button" data-sheet="edit"><span class="sheet-tile-icon">✏️</span><span>修改名稱／圖示</span></button>
-          <button class="sheet-tile" type="button" data-sheet="show-on-map"><span class="sheet-tile-icon">🗺️</span><span>在地圖看</span></button>
-          <button class="sheet-tile" type="button" data-sheet="share"><span class="sheet-tile-icon">📤</span><span>分享給親友</span></button>
-          <button class="sheet-tile" type="button" data-sheet="assign-slot"><span class="sheet-tile-icon">⭐</span><span>放首頁常用</span></button>
+          <button class="sheet-tile" type="button" data-edit-act="show-on-map"><span class="sheet-tile-icon">🗺️</span><span>在地圖看</span></button>
+          <button class="sheet-tile" type="button" data-edit-act="share"><span class="sheet-tile-icon">📤</span><span>分享給親友</span></button>
+          <button class="sheet-tile" type="button" data-edit-act="assign-slot"><span class="sheet-tile-icon">⭐</span><span>放首頁常用</span></button>
+          <a class="sheet-tile" href="${mapHref}" data-scheme="${esc(googleSchemeHref)}" target="_blank" rel="noopener noreferrer"><span class="sheet-tile-icon">🌐</span><span>Google 地圖</span></a>
         </div>
         ${simpleUnarchiveBtn}
-        <button class="sheet-item danger" type="button" data-sheet="delete">🗑️ 刪除這個地點</button>
-        <button class="sheet-item cancel" type="button" data-sheet="close">取消</button>
+        <button class="sheet-item danger" type="button" data-edit-act="delete">🗑️ 刪除這個地點</button>
+        <button class="sheet-item cancel" type="button" data-edit-act="close">關閉</button>
       `;
-      actionSheet.classList.add('show');
       return;
     }
     const copyTileLabel = cleanAddr ? '複製地址' : (valid ? '複製座標' : '複製名稱');
     const secondaryCopyLeftBtn = valid
-      ? '<button class="sheet-tile-row" type="button" data-sheet="copy-coords">🧭 複製純座標</button>'
-      : '<button class="sheet-tile-row" type="button" data-sheet="copy-note">🏷️ 複製名稱</button>';
+      ? '<button class="sheet-tile-row" type="button" data-edit-act="copy-coords">🧭 複製純座標</button>'
+      : '<button class="sheet-tile-row" type="button" data-edit-act="copy-note">🏷️ 複製名稱</button>';
     const quickTagStripHtml = getAllKnownTags().map(t => {
       const st = getTagStyle(t);
       const isAct = t === (item.tag || '行程');
-      return `<button type="button" class="sheet-tag-chip ${isAct ? 'is-active' : ''}" data-sheet-tag="${esc(t)}" style="color:${esc(st.fg)}; background:${esc(st.bg)};">${esc(st.icon)} ${esc(t)}</button>`;
+      return `<button type="button" class="sheet-tag-chip ${isAct ? 'is-active' : ''}" data-edit-tag="${esc(t)}" style="color:${esc(st.fg)}; background:${esc(st.bg)};">${esc(st.icon)} ${esc(t)}</button>`;
     }).join('');
-    sheetBody.innerHTML = `
-      <div class="sheet-title">${esc(item.note)}</div>
-      <div class="sheet-sub">${esc(subInfo)}</div>
-      <!-- v5.95：操作面板頂部快捷改分類列 -->
+    pane.innerHTML = `
       <div class="sheet-tag-strip-wrap">
         <div class="sheet-tag-strip-label">🏷️ 快速改分類（點一下立即套用）</div>
         <div class="sheet-tag-strip">${quickTagStripHtml}</div>
       </div>
-      <div class="sheet-grid-4">
-        <button class="sheet-tile" type="button" data-sheet="edit"><span class="sheet-tile-icon">✏️</span><span>編輯</span></button>
-        <button class="sheet-tile" type="button" data-sheet="show-on-map"><span class="sheet-tile-icon">🗺️</span><span>看地圖</span></button>
-        <button class="sheet-tile" type="button" data-sheet="share"><span class="sheet-tile-icon">📤</span><span>分享</span></button>
-        <button class="sheet-tile" type="button" data-sheet="copy"><span class="sheet-tile-icon">📋</span><span>${copyTileLabel}</span></button>
+      <div class="sheet-grid-3">
+        <button class="sheet-tile" type="button" data-edit-act="show-on-map"><span class="sheet-tile-icon">🗺️</span><span>看地圖</span></button>
+        <button class="sheet-tile" type="button" data-edit-act="share"><span class="sheet-tile-icon">📤</span><span>分享</span></button>
+        <button class="sheet-tile" type="button" data-edit-act="copy"><span class="sheet-tile-icon">📋</span><span>${copyTileLabel}</span></button>
       </div>
-      <!-- v5.45：移除 Apple 地圖後將 Google 地圖與一鍵捷徑整併為平衡雙欄按鈕列 -->
       <div class="sheet-grid-2">
         <a class="sheet-tile-row" href="${mapHref}" data-scheme="${esc(googleSchemeHref)}" target="_blank" rel="noopener noreferrer">🌐 Google 地圖</a>
-        <button class="sheet-tile-row" type="button" data-sheet="assign-slot">🧭 設為捷徑（1～9）</button>
+        <button class="sheet-tile-row" type="button" data-edit-act="assign-slot">🧭 設為捷徑（1～9）</button>
       </div>
-      <button class="sheet-more-toggle" type="button" data-sheet-toggle-more="1">▾ 更多操作（置頂、收起、重定位、其他複製）</button>
-      <div id="sheetMoreBox" class="sheet-more-box">
-        <div class="sheet-grid-3">
-          <button class="sheet-tile" type="button" data-sheet="pin"><span class="sheet-tile-icon">📌</span><span>${item.pinned ? '取消置頂' : '置頂'}</span></button>
-          <button class="sheet-tile" type="button" data-sheet="archive"><span class="sheet-tile-icon">${item.archived ? '📤' : '📦'}</span><span>${item.archived ? '還原列表' : '收起地點'}</span></button>
-          <button class="sheet-tile" type="button" data-sheet="relocate"><span class="sheet-tile-icon">🎯</span><span>重定位</span></button>
+      <button class="sheet-more-toggle" type="button" data-edit-toggle-more="1">▾ 更多操作（置頂、收起、其他複製）</button>
+      <div id="editActionsMoreBox" class="sheet-more-box">
+        <div class="sheet-grid-2">
+          <button class="sheet-tile-row" type="button" data-edit-act="pin">📌 ${item.pinned ? '取消置頂' : '置頂'}</button>
+          <button class="sheet-tile-row" type="button" data-edit-act="archive">${item.archived ? '📤 還原列表' : '📦 收起地點'}</button>
         </div>
         <div class="sheet-grid-2">
           ${secondaryCopyLeftBtn}
-          <button class="sheet-tile-row" type="button" data-sheet="copy-share">📝 複製分享卡片</button>
+          <button class="sheet-tile-row" type="button" data-edit-act="copy-share">📝 複製分享卡片</button>
         </div>
       </div>
-      <button class="sheet-item danger" type="button" data-sheet="delete">🗑️ 刪除紀錄</button>
-      <button class="sheet-item cancel" type="button" data-sheet="close">取消</button>
+      <button class="sheet-item danger" type="button" data-edit-act="delete">🗑️ 刪除紀錄</button>
+      <button class="sheet-item cancel" type="button" data-edit-act="close">關閉</button>
     `;
-    actionSheet.classList.add('show');
+  }
+  function openActionSheet(id) {
+    openEditModal(id, { initialTab: 'actions' });
   }
   function closeActionSheet() {
     state.actionSheetId = null;
@@ -7089,7 +7136,7 @@
       if (box) {
         const nextShow = !box.classList.contains('show');
         box.classList.toggle('show', nextShow);
-        toggleMoreBtn.textContent = nextShow ? '▴ 收合更多操作' : '▾ 更多操作（置頂、收起、重定位、其他複製）';
+        toggleMoreBtn.textContent = nextShow ? '▴ 收合更多操作' : '▾ 更多操作（置頂、收起、其他複製）';
       }
       return;
     }
@@ -7121,7 +7168,6 @@
     if (act === 'assign-slot') openDirectSlotAssignModal(id);
     if (act === 'show-on-map') focusSingleRecordOnMap(id);
     if (act === 'pin') togglePinState(id);
-    if (act === 'relocate') relocateRecordInPlace(id, false);
     if (act === 'share') shareSingleRecord(id);
     if (act === 'edit') openEditModal(id);
     if (act === 'archive') toggleArchive(id);
@@ -7132,50 +7178,22 @@
     if (act === 'delete') deleteRecord(id);
   }
   let isRelocatingRecord = false;
-  function relocateRecordInPlace(id, fillModalOnly) {
+  function relocateRecordInPlace(id) {
     if (guardIdbHydrating('重新定位')) return;
     if (isRelocatingRecord) { showToast('⏳ 正在重新定位中，請稍候...'); return; }
     const item = state.locations.find(x => x.id === id);
     if (!item) return;
     if (!navigator.geolocation) { showToast('此瀏覽器不支援定位'); return; }
     isRelocatingRecord = true;
-    const modalRelocBtn = $('editRelocateBtn');
-    const restoreRelocBtn = () => {
-      if (modalRelocBtn) {
-        modalRelocBtn.disabled = false;
-        modalRelocBtn.textContent = '🎯 重新定位（GPS）';
-      }
-    };
-    if (fillModalOnly && modalRelocBtn) {
-      modalRelocBtn.disabled = true;
-      modalRelocBtn.textContent = '⏳ 定位中...';
-    }
     showToast('🎯 重新定位中...');
     getGeolocationWithFallback(
       (pos, geoMeta) => {
         isRelocatingRecord = false;
-        restoreRelocBtn();
         const lat = pos.coords.latitude.toFixed(6);
         const lng = pos.coords.longitude.toFixed(6);
         const acc = Math.round(pos.coords.accuracy || 0);
         const isLowAcc = !!(geoMeta && geoMeta.fallbackLowAcc) || acc > 120;
         setCurrentRefCoords(lat, lng);
-        if (fillModalOnly && state.editingId === id) {
-          $('editCoords').value = `${lat}, ${lng}`;
-          invalidateGeoCacheById(id);
-          if (isLowAcc) {
-            showToast(`⚠️ 已帶入座標（±${acc}m 精度較低），背景反查地址中...`, '🎯 高精度重試', () => relocateRecordInPlace(id, true), 6500);
-          } else {
-            showToast(`✅ 已帶入新座標（±${acc}m），背景補查地址中...`);
-          }
-          reverseGeocode(lat, lng).then(geo => {
-            if (state.editingId === id && geo && geo.address && !geo.address.startsWith('（')) {
-              $('editAddress').value = geo.address;
-              showToast('✅ 已帶入座標與地址，按「儲存」套用');
-            }
-          });
-          return;
-        }
         const snap = snapshotForUndo();
         item.lat = lat;
         item.lng = lng;
@@ -7193,7 +7211,7 @@
         saveData({ trackChange: true });
         refreshViews();
         if (isLowAcc) {
-          showToast(`⚠️ 已更新「${item.note}」座標（±${acc}m 精度較低）`, '🎯 高精度重試', () => relocateRecordInPlace(item.id, false), 6500);
+          showToast(`⚠️ 已更新「${item.note}」座標（±${acc}m 精度較低）`, '🎯 高精度重試', () => relocateRecordInPlace(item.id), 6500);
         } else {
           offerUndo(`🎯 已更新「${item.note}」位置（±${acc}m）`, snap);
         }
@@ -7214,16 +7232,10 @@
       },
       err => {
         isRelocatingRecord = false;
-        restoreRelocBtn();
         if (err && err.code === 1) {
-          showToast(
-            '❌ 未取得定位權限，請開啟權限或手動編輯',
-            fillModalOnly ? null : '✏️ 開啟編輯',
-            fillModalOnly ? null : () => openEditModal(id),
-            6000
-          );
+          showToast('❌ 未取得定位權限，請開啟權限或手動編輯', '✏️ 開啟編輯', () => openEditModal(id), 6000);
         } else {
-          showToast('❌ 重新定位失敗（訊號較弱或逾時）', '🔄 重試定位', () => relocateRecordInPlace(id, fillModalOnly), 5500);
+          showToast('❌ 重新定位失敗（訊號較弱或逾時）', '🔄 重試定位', () => relocateRecordInPlace(id), 5500);
         }
       },
       { highAccTimeout: 7500, lowAccTimeout: 6500, highAccMaxAge: 0, lowAccMaxAge: 10000 }
@@ -12137,7 +12149,7 @@
       showToast(
         `⚠️ 定位精度僅 ±${acc}m（可能受室內遮蔽影響）`,
         '🎯 高精度重試',
-        () => relocateRecordInPlace(record.id, false),
+        () => relocateRecordInPlace(record.id),
         6500
       );
     } else {
@@ -14673,6 +14685,29 @@
       }
     }
   }
+  function switchEditModalTab(tabKey) {
+    const nextTab = tabKey === 'actions' ? 'actions' : 'edit';
+    state.editModalActiveTab = nextTab;
+    const bar = $('editModalTabBar');
+    if (bar) {
+      bar.querySelectorAll('.edit-modal-tab-btn[data-edit-tab]').forEach(btn => {
+        const isAct = btn.getAttribute('data-edit-tab') === nextTab;
+        btn.classList.toggle('active', isAct);
+        btn.setAttribute('aria-selected', isAct ? 'true' : 'false');
+      });
+    }
+    const actPane = $('editTabActions');
+    const formPane = $('editTabForm');
+    if (actPane) actPane.classList.toggle('active', nextTab === 'actions');
+    if (formPane) formPane.classList.toggle('active', nextTab === 'edit');
+  }
+  function closeEditModalClean() {
+    resetEditGeoSearchUI();
+    if (editModal) editModal.classList.remove('show');
+    state.editingId = null;
+    state.editOpenedFromMap = false;
+    state.editModalActiveTab = 'edit';
+  }
   function openEditModal(id, opts) {
     const item = state.locations.find(x => x.id === id);
     if (!item) return;
@@ -14680,8 +14715,17 @@
     state.editingId = id;
     state.editOpenedFromMap = !!(opts && opts.fromMap);
     const isSimple = !!(settings && settings.simpleMode);
+    const { valid } = getItemNavAndMapLinks(item);
+    const cleanAddr = (item.address && !String(item.address).startsWith('（')) ? String(item.address).trim() : '';
+    const subInfo = cleanAddr || (valid ? `${item.lat}, ${item.lng}` : '無座標');
     if ($('editModalTitle')) {
-      $('editModalTitle').textContent = isSimple ? '✏️ 修改名稱與分類圖示' : '✏️ 編輯紀錄';
+      $('editModalTitle').textContent = item.note || (isSimple ? '✏️ 修改名稱與分類圖示' : '✏️ 編輯紀錄');
+    }
+    if ($('editModalSubInfo')) {
+      $('editModalSubInfo').textContent = subInfo;
+    }
+    if ($('editTabFormBtn')) {
+      $('editTabFormBtn').textContent = isSimple ? '✏️ 修改名稱／圖示' : '✏️ 編輯資料';
     }
     syncAllTagSelects();
     $('editNote').value = item.note;
@@ -14696,6 +14740,7 @@
     $('editCoords').value = hasValidCoords(item.lat, item.lng) ? `${item.lat}, ${item.lng}` : '';
     if ($('editPinnedChk')) $('editPinnedChk').checked = !!item.pinned;
     if ($('editArchivedChk')) $('editArchivedChk').checked = !!item.archived;
+    renderEditActionsPane(item);
     const quickRenameHintEl = $('editQuickRenameHint');
     if (quickRenameHintEl) {
       if (opts && opts.promptRenameHint) {
@@ -14706,8 +14751,10 @@
         quickRenameHintEl.style.display = 'none';
       }
     }
+    const initTab = (opts && opts.initialTab === 'actions') ? 'actions' : 'edit';
+    switchEditModalTab(initTab);
     editModal.classList.add('show');
-    if (opts && opts.promptRenameHint && $('editNote')) {
+    if (initTab === 'edit' && opts && opts.promptRenameHint && $('editNote')) {
       setTimeout(() => {
         try {
           $('editNote').focus();
@@ -14715,7 +14762,7 @@
         } catch (e) {}
       }, 40);
     }
-    if (opts && opts.focusGeoSearch && !isSimple) {
+    if (initTab === 'edit' && opts && opts.focusGeoSearch && !isSimple) {
       const sEl = $('editGeoSearchStatus');
       if (sEl) {
         sEl.style.display = 'block';
@@ -14756,7 +14803,9 @@
       });
       persistQuickNavSlots();
       editModal.classList.remove('show');
+      state.editingId = null;
       state.editOpenedFromMap = false;
+      state.editModalActiveTab = 'edit';
       syncRouteStopsWithState();
       saveData({ trackChange: true });
       refreshViews();
@@ -14783,7 +14832,10 @@
     }
     const rawAddress = $('editAddress').value.trim();
     const nextAddress = rawAddress ? normalizeLegacyAddressText(rawAddress) : '';
-    const nextParkSlot = toTraditionalZhTw($('editSlot').value.trim()).trim();
+    // v7.21：僅停車分類顯示並寫入車格／樓層，切換為其他分類時保留原值
+    const nextParkSlot = nextTag === '停車'
+      ? toTraditionalZhTw($('editSlot').value.trim()).trim()
+      : (item.parkSlot || '');
     const coordsRaw = $('editCoords').value.trim();
     let nextLat = '0.000000';
     let nextLng = '0.000000';
@@ -14833,7 +14885,9 @@
     if (state.editOpenedFromMap && isMapTabActive()) {
       state.mapPreserveViewportOnce = true;
     }
+    state.editingId = null;
     state.editOpenedFromMap = false;
+    state.editModalActiveTab = 'edit';
     syncRouteStopsWithState();
     saveData({ trackChange: true });
     refreshViews();
@@ -14885,17 +14939,47 @@
       copyTextSafe(item.note || '未命名地點', `📋 無地址與座標，已複製名稱：${item.note || '未命名地點'}`);
     }
   }
-  function deleteRecord(id) {
+  function deleteRecord(id, opts) {
     if (guardIdbHydrating('刪除紀錄')) return;
     const target = state.locations.find(x => x.id === id);
     if (!target) return;
+    const reopenEditOnCancel = !!(opts && opts.fromEditModal && editModal && editModal.classList.contains('show'));
+    if (reopenEditOnCancel) editModal.classList.remove('show');
     openConfirmModal({
       title: '🗑️ 確認刪除紀錄',
       msg: `確定要刪除「${target.note}」嗎？刪除前會自動建立還原點，8 秒內亦可按「復原」。`,
       confirmLabel: '確認刪除',
+      onCancel: isEsc => {
+        if (!isEsc && reopenEditOnCancel && editModal && state.editingId === id && state.locations.some(x => x.id === id)) {
+          editModal.classList.add('show');
+        } else if (reopenEditOnCancel) {
+          resetEditGeoSearchUI();
+          state.editingId = null;
+          state.editOpenedFromMap = false;
+          state.editModalActiveTab = 'edit';
+        }
+      },
       onConfirm: () => {
         const idx = state.locations.findIndex(x => x.id === id);
-        if (idx === -1) return;
+        if (idx === -1) {
+          if (reopenEditOnCancel) {
+            resetEditGeoSearchUI();
+            state.editingId = null;
+            state.editOpenedFromMap = false;
+            state.editModalActiveTab = 'edit';
+          }
+          return;
+        }
+        if (reopenEditOnCancel) {
+          resetEditGeoSearchUI();
+          editModal.classList.remove('show');
+          if (state.editOpenedFromMap && isMapTabActive()) {
+            state.mapPreserveViewportOnce = true;
+          }
+          state.editingId = null;
+          state.editOpenedFromMap = false;
+          state.editModalActiveTab = 'edit';
+        }
         saveAutoSnapshot(`刪除「${state.locations[idx].note}」前`);
         const snap = snapshotForUndo();
         // v5.77：刪除紀錄點前同步快照並保留捷徑槽位，不連動移除已設捷徑
@@ -19739,7 +19823,7 @@
   });
   bindCustomTagAdder('confirmCustomTagBtn', customTagInput, tagInput);
   editTagSelect.addEventListener('change', syncEditTagUI);
-  bindCustomTagAdder('confirmEditCustomTagBtn', editCustomTagInput, editTagSelect);
+  bindCustomTagAdder('confirmEditCustomTagBtn', editCustomTagInput, editTagSelect, syncEditTagUI);
   batchTagSelect.addEventListener('change', () => {
     const isCustom = batchTagSelect.value === '__CUSTOM__';
     batchCustomTagBox.style.display = isCustom ? 'flex' : 'none';
@@ -21242,8 +21326,61 @@
     $('editTimestamp').value = nowTimeStr();
     showToast('🕒 已填入現在時間');
   });
-  $('editRelocateBtn').addEventListener('click', () => {
-    if (state.editingId) relocateRecordInPlace(state.editingId, true);
+  // v7.21：編輯彈窗「快捷操作／編輯資料」分頁切換與快捷動作委派
+  onEl('editModalTabBar', 'click', e => {
+    const tabBtn = e.target.closest('.edit-modal-tab-btn[data-edit-tab]');
+    if (!tabBtn) return;
+    switchEditModalTab(tabBtn.getAttribute('data-edit-tab'));
+  });
+  onEl('editTabActions', 'click', e => {
+    if (e.target.closest('a.sheet-tile, a.sheet-tile-row')) {
+      setTimeout(closeEditModalClean, 0);
+      return;
+    }
+    const toggleMoreBtn = e.target.closest('[data-edit-toggle-more]');
+    if (toggleMoreBtn) {
+      const box = $('editActionsMoreBox');
+      if (box) {
+        const nextShow = !box.classList.contains('show');
+        box.classList.toggle('show', nextShow);
+        toggleMoreBtn.textContent = nextShow ? '▴ 收合更多操作' : '▾ 更多操作（置頂、收起、其他複製）';
+      }
+      return;
+    }
+    const tagChip = e.target.closest('[data-edit-tag]');
+    if (tagChip) {
+      const id = state.editingId;
+      const newTag = tagChip.getAttribute('data-edit-tag');
+      closeEditModalClean();
+      if (id && newTag) quickChangeRecordTag(id, newTag);
+      return;
+    }
+    const actBtn = e.target.closest('[data-edit-act]');
+    const act = actBtn ? actBtn.getAttribute('data-edit-act') : '';
+    if (!act) return;
+    const id = state.editingId;
+    if (act === 'close' || !id) {
+      closeEditModalClean();
+      return;
+    }
+    if (act === 'delete') {
+      if (!state.locations.some(x => x.id === id)) {
+        closeEditModalClean();
+        return;
+      }
+      deleteRecord(id, { fromEditModal: true });
+      return;
+    }
+    closeEditModalClean();
+    if (act === 'assign-slot') openDirectSlotAssignModal(id);
+    if (act === 'show-on-map') focusSingleRecordOnMap(id);
+    if (act === 'pin') togglePinState(id);
+    if (act === 'share') shareSingleRecord(id);
+    if (act === 'archive') toggleArchive(id);
+    if (act === 'copy') copyRecord(id, 'primary');
+    if (act === 'copy-coords') copyRecord(id, 'coords');
+    if (act === 'copy-note') copyRecord(id, 'note');
+    if (act === 'copy-share') copyRecord(id, 'share');
   });
   onEl('editSearchCoordBtn', 'click', () => {
     if (state.editingId) searchCoordsInEditModal();
@@ -21273,8 +21410,22 @@
     }
     showToast(`✅ 已填入座標（${cand.lat}, ${cand.lng}），按「儲存」套用`);
   });
-  bindModalDismiss(editModal, 'cancelEditBtn', resetEditGeoSearchUI);
+  bindModalDismiss(editModal, 'cancelEditBtn', 'closeEditModalXBtn', () => {
+    resetEditGeoSearchUI();
+    state.editingId = null;
+    state.editOpenedFromMap = false;
+    state.editModalActiveTab = 'edit';
+  });
   $('saveEditBtn').addEventListener('click', saveEditModal);
+  // v7.20：於編輯視窗（包含地圖點選標記開啟的編輯視窗）點擊刪除紀錄
+  onEl('deleteEditBtn', 'click', () => {
+    if (!state.editingId) return;
+    if (!state.locations.some(x => x.id === state.editingId)) {
+      closeEditModalClean();
+      return;
+    }
+    deleteRecord(state.editingId, { fromEditModal: true });
+  });
   actionSheet.addEventListener('click', handleSheetClick);
   // v7.5：整併全域 document click（外部點擊收合＋行動端外部導航攔截）
   document.addEventListener('click', e => {
