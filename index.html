@@ -1,12 +1,12 @@
-<!-- 位置紀錄工作台 v7.42｜更新日期：2026-12-17｜由 v7.41 升級：快速導航設定「清空地址（✕）」即時消除剪貼簿亮框提示；簡易版編輯快速導航時若已解析或保留座標，新增「📍 已鎖定精準座標」視覺確認提示 -->
+<!-- 位置紀錄工作台 v7.43｜更新日期：2026-12-17｜由 v7.42 升級：「查地址」改名為「目前位址」；修正「更多 ▾」與「✕」按鈕樣式優先權，改為查詢完成後才顯示；大幅區分 Google 地圖輔助搜尋區（暖琥珀外連備援樣式）與系統搜尋結果框（白底藍框清單與標題列）之視覺層次 -->
 <!DOCTYPE html>
 <html lang="zh-TW">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>位置紀錄工作台 v7.42</title>
+  <title>位置紀錄工作台 v7.43</title>
   <meta name="description" content="純單頁式位置紀錄、門牌地址查詢與行程導航工作台" />
-  <meta property="og:title" content="位置紀錄工作台 v7.42" />
+  <meta property="og:title" content="位置紀錄工作台 v7.43" />
   <meta property="og:description" content="純單頁式位置紀錄、門牌地址查詢與行程導航工作台" />
   <script>
     // v7.2：於畫面繪製前預先判斷版本偏好（首次開啟預設簡易版，否則依上次使用版本），避免閃爍
@@ -137,9 +137,12 @@
     .current-addr-text { flex: 1 1 105px; min-width: 0; background: #ffffff; border: 1px solid #cbd5e1; border-radius: 8px; padding: 7px 9px; font-size: 0.92rem; font-weight: 700; color: #0f172a; line-height: 1.42; white-space: normal; word-break: break-word; overflow-wrap: anywhere; user-select: text; -webkit-user-select: text; cursor: text; }
     .current-addr-text.is-placeholder { color: #64748b; font-weight: 600; font-size: 0.86rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; background: rgba(255,255,255,0.75); border-color: #e2e8f0; cursor: default; }
     .current-addr-box.is-error .current-addr-text { color: #b91c1c; border-color: #fecaca; background: #fffafa; }
-    .current-addr-more-btn { display: none; flex-shrink: 0; min-height: 38px; padding: 6px 8px; font-size: 0.8rem; font-weight: 800; }
-    .current-addr-close-btn { display: none; flex-shrink: 0; min-width: 34px; min-height: 38px; padding: 6px 8px; font-size: 0.82rem; font-weight: 800; line-height: 1; }
-    .current-addr-box.has-result .current-addr-more-btn,
+    .current-addr-box .current-addr-more-btn,
+    .current-addr-box .current-addr-close-btn { display: none; flex-shrink: 0; min-height: 38px; font-weight: 800; }
+    .current-addr-box .current-addr-more-btn { padding: 6px 8px; font-size: 0.8rem; }
+    .current-addr-box .current-addr-close-btn { min-width: 34px; padding: 6px 8px; font-size: 0.82rem; line-height: 1; }
+    /* v7.43：修正 .btn-xs 覆寫問題，未查詢或定位進行中不顯示「更多」，查詢完成後才出現 */
+    .current-addr-box.has-result:not(.is-fetching) .current-addr-more-btn,
     .current-addr-box.has-result .current-addr-close-btn { display: inline-flex; }
     @media (max-width: 360px) { .current-addr-box.has-result .current-addr-compact-row { flex-wrap: wrap; } }
     html.ui-large .current-addr-box.has-result .current-addr-compact-row { flex-wrap: wrap; }
@@ -341,9 +344,10 @@
     .detected-city-chip { flex-shrink: 0; max-width: 100%; background: #ecfdf5; border: 1px solid #6ee7b7; color: #065f46; padding: 5px 9px; font-size: 0.74rem; border-radius: 999px; font-weight: 700; white-space: nowrap; }
     .detected-city-chip.is-inactive { background: #f8fafc; border-color: #cbd5e1; color: #475569; }
     .place-dist-badge { display: inline-block; background: #eff6ff; color: #1d4ed8; border-radius: 4px; padding: 1px 5px; font-size: 0.69rem; font-weight: 700; margin-left: 4px; vertical-align: middle; }
-    /* v7.38：搜尋結果框限制最大高度並補齊長字串強制斷行，避免低相似度或手機窄螢幕造成版面變形 */
-    .search-results { display: none; border-top: 1px solid var(--border); margin-top: 6px; padding-top: 4px; max-height: 360px; overflow-y: auto; overscroll-behavior: contain; min-width: 0; }
+    /* v7.38／v7.43：搜尋結果框採俐落白底藍框與標題列區分，限制最大高度並補齊長字串強制斷行 */
+    .search-results { display: none; background: #ffffff; border: 1.5px solid #bfdbfe; border-radius: 11px; margin-top: 8px; padding: 7px 10px 6px; box-shadow: 0 2px 6px rgba(37, 99, 235, 0.06); max-height: 360px; overflow-y: auto; overscroll-behavior: contain; min-width: 0; }
     .search-results.show { display: block; }
+    .search-results-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 0.78rem; font-weight: 800; color: #1d4ed8; padding-bottom: 5px; margin-bottom: 4px; border-bottom: 1.5px solid #e2e8f0; }
     /* v7.24／v7.38：修正 iOS Safari 因原生 select 雙箭頭內距與窄螢幕並排擠壓造成的文字柱狀變形；保留 16px 防自動放大 */
     .place-candidate { display: flex; justify-content: space-between; align-items: center; gap: 6px; padding: 7px 0; border-bottom: 1px dashed var(--border); flex-wrap: nowrap; min-width: 0; }
     .place-candidate:last-child { border-bottom: none; padding-bottom: 2px; }
@@ -619,18 +623,22 @@
   .map-geo-progress-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 0.75rem; font-weight: 700; color: #1e40af; margin-bottom: 5px; flex-wrap: wrap; }
   .map-geo-track { width: 100%; height: 6px; background: #e2e8f0; border-radius: 999px; overflow: hidden; }
   .map-geo-fill { height: 100%; background: var(--primary); border-radius: 999px; transition: width 0.2s ease; width: 0%; }
-  /* v7.38：Google 地圖置頂輔助與常駐精簡列、低相似度預設收合抽屜樣式 */
-  .search-fallback-assist { margin-top: 7px; background: #f0f9ff; border: 1.5px solid #bae6fd; border-radius: 10px; padding: 8px 10px; display: none; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; font-size: 0.82rem; color: #0f172a; line-height: 1.44; min-width: 0; max-width: 100%; }
+  /* v7.38／v7.43：Google 地圖置頂輔助改為暖琥珀色「外部工具／備援」風格，與白底藍框搜尋結果明確區隔 */
+  .search-fallback-assist { margin-top: 8px; background: linear-gradient(180deg, #fffbeb 0%, #fef3c7 100%); border: 1.5px solid #f59e0b; border-left: 4px solid #d97706; border-radius: 10px; padding: 8px 10px; display: none; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; font-size: 0.82rem; color: #78350f; line-height: 1.44; min-width: 0; max-width: 100%; }
   .search-fallback-assist.show { display: flex; }
-  .search-fallback-assist.is-compact { background: #f8fafc; border: 1px dashed #cbd5e1; padding: 6px 9px; font-size: 0.78rem; color: #475569; gap: 6px; }
+  .search-fallback-assist.is-compact { background: #fffbeb; border: 1px solid #fcd34d; border-left: 4px solid #f59e0b; padding: 6px 9px; font-size: 0.78rem; color: #92400e; gap: 6px; }
+  .assist-tag-badge { display: inline-block; background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; border-radius: 6px; padding: 1px 6px; font-size: 0.72rem; font-weight: 800; margin-right: 4px; vertical-align: middle; }
   .assist-msg { flex: 1 1 190px; min-width: 0; word-break: break-word; overflow-wrap: anywhere; font-weight: 700; }
-  .search-fallback-assist.is-compact .assist-msg { font-weight: 600; }
+  .search-fallback-assist.is-compact .assist-msg { font-weight: 700; }
   .search-fallback-actions { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; max-width: 100%; }
   .search-fallback-actions a.nav-link, .search-fallback-actions button { min-height: 36px; padding: 5px 10px; font-size: 0.82rem; white-space: nowrap; }
+  .search-fallback-actions a.assist-gmap-btn { background: #ffffff; color: #92400e; border: 1.5px solid #d97706; border-radius: 8px; font-weight: 800; box-shadow: 0 1px 2px rgba(217, 119, 6, 0.12); }
+  .search-fallback-actions a.assist-gmap-btn:hover { background: #fef3c7; }
+  .search-fallback-actions button.assist-paste-btn { background: #1e293b; color: #ffffff; border: 1.5px solid #0f172a; }
   .search-fallback-assist.is-compact .search-fallback-actions a.nav-link,
   .search-fallback-assist.is-compact .search-fallback-actions button { min-height: 32px; padding: 4px 9px; font-size: 0.78rem; border-radius: 7px; }
-  .search-fallback-assist.simple-search-assist { margin-top: 9px; padding: 10px 11px; border-radius: 12px; font-size: 0.92rem; background: #ecfdf5; border-color: #86efac; }
-  .search-fallback-assist.simple-search-assist.is-compact { background: #f8fafc; border-color: #cdd8d1; padding: 8px 10px; font-size: 0.86rem; }
+  .search-fallback-assist.simple-search-assist { margin-top: 9px; padding: 10px 11px; border-radius: 12px; font-size: 0.92rem; background: linear-gradient(180deg, #fffbeb 0%, #fef3c7 100%); border: 1.5px solid #f59e0b; border-left: 5px solid #d97706; color: #78350f; }
+  .search-fallback-assist.simple-search-assist.is-compact { background: #fffbeb; border: 1px solid #fcd34d; border-left: 4px solid #f59e0b; padding: 8px 10px; font-size: 0.86rem; color: #92400e; }
   .search-fallback-assist.simple-search-assist .search-fallback-actions { width: 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
   .search-fallback-assist.simple-search-assist .search-fallback-actions a.nav-link,
   .search-fallback-assist.simple-search-assist .search-fallback-actions button { width: 100%; min-height: 44px; font-size: 0.92rem; font-weight: 800; border-radius: 10px; white-space: normal; text-align: center; }
@@ -1009,8 +1017,9 @@
   .simple-search-row .search-box { flex: 1 1 190px; }
   .simple-search-row input { min-height: 50px; font-size: 1.04rem; }
   .simple-search-go-btn { min-height: 50px; padding: 10px 18px; font-size: 1.04rem; font-weight: 800; border-radius: 10px; }
-  .simple-search-results { display: none; margin-top: 10px; max-height: 400px; overflow-y: auto; overscroll-behavior: contain; min-width: 0; }
+  .simple-search-results { display: none; margin-top: 10px; background: #f8fafc; border: 1.5px solid #cbd5e1; border-radius: 13px; padding: 9px; max-height: 400px; overflow-y: auto; overscroll-behavior: contain; min-width: 0; }
   .simple-search-results.show { display: flex; flex-direction: column; gap: 8px; }
+  .simple-search-results .search-results-head { margin-bottom: 0; padding-bottom: 6px; font-size: 0.88rem; }
   .simple-cand-card { border: 1.5px solid #cdd8d1; border-radius: 13px; padding: 11px 12px; background: #fff; min-width: 0; max-width: 100%; }
   .simple-cand-name { font-size: 1.04rem; font-weight: 800; color: #0f172a; line-height: 1.35; margin-bottom: 3px; word-break: break-word; overflow-wrap: anywhere; }
   .simple-cand-addr { font-size: 0.88rem; color: #475569; line-height: 1.38; margin-bottom: 8px; word-break: break-word; overflow-wrap: anywhere; }
@@ -1346,7 +1355,7 @@
 <body>
 <div class="container">
   <div class="top-bar">
-    <h1>📍 位置工作台 <span id="appVersionBadge" class="ver-badge">v7.42</span> <span id="totalBadge" class="count-badge" tabindex="0" role="button" aria-label="查看全部已儲存紀錄" style="cursor:pointer;" title="點此查看全部已儲存紀錄">0 筆</span></h1>
+    <h1>📍 位置工作台 <span id="appVersionBadge" class="ver-badge">v7.43</span> <span id="totalBadge" class="count-badge" tabindex="0" role="button" aria-label="查看全部已儲存紀錄" style="cursor:pointer;" title="點此查看全部已儲存紀錄">0 筆</span></h1>
     <div class="top-actions">
       <div id="versionSwitchGroup" class="version-switch-group" role="group" aria-label="介面版本切換">
         <span id="currentModeLabel" class="mode-status-text is-simple">目前：簡易版</span>
@@ -1402,9 +1411,9 @@
         <!-- v7.0：補回 .current-addr-title 元素以正確顯示查地址關聯地標名稱 -->
         <div class="current-addr-title"></div>
         <div class="current-addr-compact-row">
-          <button id="showCurrentAddrBtn" class="btn-outline btn-xs current-addr-trigger-btn" type="button" title="定位並查詢目前所在街道地址">🧭 查地址</button>
+          <button id="showCurrentAddrBtn" class="btn-outline btn-xs current-addr-trigger-btn" type="button" title="定位並查詢目前所在位址">🧭 目前位址</button>
           <button id="stopCurrentAddrBtn" class="btn-xs btn-stop-inline" type="button" title="停止目前位置查詢">⏹ 停止</button>
-          <div id="currentAddrText" class="current-addr-text is-placeholder">點左側「查地址」顯示目前位置</div>
+          <div id="currentAddrText" class="current-addr-text is-placeholder">點左側「目前位址」顯示所在位置</div>
           <button type="button" id="toggleCurrentAddrDetailsBtn" class="btn-outline btn-xs current-addr-more-btn" aria-haspopup="true" aria-expanded="false">更多 ▾</button>
           <button type="button" id="closeCurrentAddrBtn" class="btn-outline btn-xs current-addr-close-btn" title="清除目前地址" aria-label="清除目前地址">✕</button>
         </div>
@@ -2735,8 +2744,8 @@
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 <script>
 (function() {
-  // 版號常數：同步套用於畫面、標題與備份檔名（v7.16／v7.42）
-  const APP_VERSION = 'v7.42';
+  // 版號常數：同步套用於畫面、標題與備份檔名（v7.16／v7.43）
+  const APP_VERSION = 'v7.43';
   const STORAGE_KEY = 'saved_locations_v2';
   const SETTINGS_KEY = 'ntice_settings_v1';
   const SNAPSHOT_KEY = 'ntice_snapshot_v1';
@@ -8663,7 +8672,7 @@
     }
     return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(full || '台灣')}`;
   }
-  // v7.38：支援完整警示引導／常駐精簡小列雙模式，固定提供 Google 地圖搜尋與一鍵貼回自動解析
+  // v7.38／v7.43：支援完整警示引導／常駐精簡小列雙模式，加上外部備援識別標籤與固定提供 Google 地圖搜尋與一鍵貼回自動解析
   function renderGeoFallbackAssist(boxEl, queryText, cityHint, msg, actionAttr, actionLabel, opts) {
     if (!boxEl) return;
     const isCompact = !!(opts && opts.compact);
@@ -8671,12 +8680,13 @@
     const gUrl = buildGoogleMapsSearchUrl(queryText, cityHint);
     const gMapBtnText = isCompact ? '🗺️ Google 地圖搜' : '🗺️ 在 Google 地圖搜尋';
     const pasteBtnText = isCompact ? '📋 貼回結果' : '📋 貼上剛查到的位置';
+    const badgeLabel = isCompact ? 'Google 地圖備援' : 'Google 地圖外連輔助';
     const extraManualBtn = (!isSimple && !isCompact && actionAttr && actionLabel)
       ? `<button type="button" class="btn-outline btn-xs" ${actionAttr}>${esc(actionLabel)}</button>`
       : '';
     boxEl.classList.toggle('is-compact', isCompact);
     boxEl.innerHTML = `
-      <span class="assist-msg">${isCompact ? '🔎' : '💡'} ${esc(msg)}</span>
+      <span class="assist-msg"><span class="assist-tag-badge">${badgeLabel}</span>${esc(msg)}</span>
       <div class="search-fallback-actions">
         <a class="nav-link assist-gmap-btn" href="${esc(gUrl)}" target="_blank" rel="noopener noreferrer">${gMapBtnText}</a>
         <button type="button" class="btn-primary btn-xs assist-paste-btn" data-act="paste-back-assist">${pasteBtnText}</button>
@@ -11969,13 +11979,16 @@
         </div>
       `;
     } else {
-      placeResultsBox.innerHTML = proCardsHtml;
+      const proHeadHtml = state.lastSearchCandidates.length > 0
+        ? `<div class="search-results-head"><span>📍 系統搜尋結果（共 ${state.lastSearchCandidates.length} 筆）</span></div>`
+        : '';
+      placeResultsBox.innerHTML = proHeadHtml + proCardsHtml;
     }
     placeResultsBox.querySelectorAll('select.place-tag-select').forEach(sel => {
       sel.value = preferredTag;
     });
     placeResultsBox.classList.add('show');
-    // v5.88／v7.1／v7.38：簡易版搜尋結果卡片於低相似度時預設收合抽屜，正常結果加上高度上限與斷行防護
+    // v5.88／v7.1／v7.38／v7.43：簡易版搜尋結果卡片於低相似度時預設收合抽屜，正常結果補齊獨立標題列與白藍框容器
     const simpleResEl = $('simpleSearchResults');
     if (simpleResEl) {
       if (state.lastSearchCandidates.length > 0) {
@@ -12008,7 +12021,7 @@
             </div>
           `;
         } else {
-          simpleResEl.innerHTML = simpleCardsHtml;
+          simpleResEl.innerHTML = `<div class="search-results-head"><span>📍 系統搜尋結果（共 ${simpleList.length} 筆）</span></div>` + simpleCardsHtml;
         }
         simpleResEl.classList.add('show');
       } else {
@@ -12199,12 +12212,11 @@
     if (stopBtn) stopBtn.classList.remove('show');
     if ($('simpleCloseAddrBtn')) $('simpleCloseAddrBtn').textContent = '收起地址';
     if (boxEl) {
-      boxEl.classList.remove('has-result');
-      boxEl.classList.remove('is-error');
+      boxEl.classList.remove('has-result', 'is-error', 'is-fetching');
     }
     if (titleEl) titleEl.textContent = '📍 目前所在地址（可直接選取或點擊操作）';
     if (textEl) {
-      textEl.textContent = '點左側「查地址」顯示目前位置';
+      textEl.textContent = '點左側「目前位址」顯示所在位置';
       textEl.classList.add('is-placeholder');
     }
     if (metaEl) metaEl.textContent = '';
@@ -12220,7 +12232,7 @@
       if ($('simpleAddrMeta')) $('simpleAddrMeta').textContent = '';
     }
   }
-  // v5.92：停止進行中的「查地址」任務並還原按鈕狀態
+  // v5.92／v7.43：停止進行中的「目前位址」任務並還原按鈕狀態
   function stopActiveCurrentAddrTask(opts) {
     const task = activeCurrentAddrTask;
     if (!task) return;
@@ -12235,7 +12247,7 @@
     isFetchingCurrentAddr = false;
     if ($('showCurrentAddrBtn')) {
       $('showCurrentAddrBtn').disabled = false;
-      $('showCurrentAddrBtn').textContent = '🧭 查地址';
+      $('showCurrentAddrBtn').textContent = '🧭 目前位址';
     }
     if ($('stopCurrentAddrBtn')) $('stopCurrentAddrBtn').classList.remove('show');
     if ($('refreshCurrentAddrBtn')) $('refreshCurrentAddrBtn').disabled = false;
@@ -12250,13 +12262,13 @@
     const boxEl = $('currentAddrBox');
     if (boxEl) {
       boxEl.classList.add('has-result');
-      boxEl.classList.remove('is-error');
+      boxEl.classList.remove('is-error', 'is-fetching');
     }
     if (textEl) {
       textEl.classList.remove('is-placeholder');
       textEl.textContent = '⏹ 已停止查詢（可點右側重試）';
     }
-    if (metaEl) metaEl.textContent = '⏹ 已停止本次位置查詢，可再點「🧭 查地址」或「🔄 重新取得」';
+    if (metaEl) metaEl.textContent = '⏹ 已停止本次位置查詢，可再點「🧭 目前位址」或「🔄 重新取得」';
     if ($('simpleAddrResultBox')) {
       if ($('simpleAddrTitle')) $('simpleAddrTitle').textContent = '⏹ 已停止查詢';
       if ($('simpleAddrText')) $('simpleAddrText').textContent = '已停止目前位置查詢，可再點「我現在在哪？」重試';
@@ -12265,7 +12277,7 @@
     showToast('⏹ 已停止查詢目前位置');
   }
   function fetchAndShowCurrentAddress(opts) {
-    if (isFetchingCurrentAddr) { showToast('⏳ 正在定位與查詢地址，請稍候（可點「停止」取消）'); return; }
+    if (isFetchingCurrentAddr) { showToast('⏳ 正在定位與查詢目前位址，請稍候（可點「停止」取消）'); return; }
     if (!navigator.geolocation) {
       showToast('❌ 此瀏覽器不支援定位功能');
       return;
@@ -12300,7 +12312,7 @@
     if (shareBtn) shareBtn.disabled = true;
     if (gMapLink) gMapLink.style.display = 'none';
     if (boxEl) {
-      boxEl.classList.add('has-result');
+      boxEl.classList.add('has-result', 'is-fetching');
       boxEl.classList.remove('is-error');
     }
     setCurrentAddrDetailsOpen(keepDetailsOpen);
@@ -12326,7 +12338,8 @@
     const finish = () => {
       if (activeCurrentAddrTask === task) activeCurrentAddrTask = null;
       isFetchingCurrentAddr = false;
-      if (triggerBtn) { triggerBtn.disabled = false; triggerBtn.textContent = '🧭 查地址'; }
+      if (boxEl) boxEl.classList.remove('is-fetching');
+      if (triggerBtn) { triggerBtn.disabled = false; triggerBtn.textContent = '🧭 目前位址'; }
       if (stopBtn) stopBtn.classList.remove('show');
       if (refreshBtn) refreshBtn.disabled = false;
       if ($('simpleWhereAmIBtn')) $('simpleWhereAmIBtn').disabled = false;
@@ -12522,7 +12535,7 @@
     lastSaveCurrentAddrAt = nowTs;
     const cur = state.lastCurrentAddrItem;
     if (!cur || !hasValidCoords(cur.lat, cur.lng)) {
-      showToast('請先點按「查地址」取得目前位置');
+      showToast('請先點按「目前位址」取得目前位置');
       return;
     }
     // v5.98：移除 quickRecordTypeSelect 殘留判斷，預設採用「行程」分類
@@ -19487,7 +19500,7 @@
   onEl('copyCurrentAddrBtn', 'click', () => {
     const addr = state.lastCurrentAddressText || (($('currentAddrText') && $('currentAddrText').textContent) || '').trim();
     if (!addr || addr === '查詢中...' || addr === '尚未取得目前地址' || addr.startsWith('點左側') || addr.startsWith('❌')) {
-      showToast('請先點按「查地址」取得目前位置');
+      showToast('請先點按「目前位址」取得目前位置');
       return;
     }
     copyTextSafe(addr, '📋 已複製目前地址');
@@ -19495,7 +19508,7 @@
   onEl('copyCurrentCoordsBtn', 'click', () => {
     const cur = state.lastCurrentAddrItem;
     if (!cur || !hasValidCoords(cur.lat, cur.lng)) {
-      showToast('請先點按「查地址」取得目前位置');
+      showToast('請先點按「目前位址」取得目前位置');
       return;
     }
     const coordStr = `${cur.lat}, ${cur.lng}`;
@@ -19503,7 +19516,7 @@
   });
   onEl('shareCurrentAddrBtn', 'click', async () => {
     if (!state.lastCurrentAddrItem) {
-      showToast('請先點按「查地址」取得目前位置');
+      showToast('請先點按「目前位址」取得目前位置');
       return;
     }
     const text = formatShareLocationText(state.lastCurrentAddrItem);
