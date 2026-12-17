@@ -1,12 +1,12 @@
-<!-- 位置紀錄工作台 v7.51｜更新日期：2026-12-17｜由 v7.50 升級：修正 iPhone／iOS Safari 自動字體放大膨脹、導覽列與一鍵快速記錄於 390px 寬度折疊、以及快捷導航卡片邊框變形與文字擠壓問題，使 iPhone 與 Android 版面及字級一致 -->
+<!-- 位置紀錄工作台 v7.52｜更新日期：2026-12-17｜由 v7.51 升級：取消「最近剛記的地點」區塊、專業版右欄仿照簡易版新增「🚀 一鍵導航（最新紀錄點＋目前停車位＋我的最愛）」、並修正專業版最愛格頂部色條／.grid-2 手機斷點／iOS Safari 底部懸浮列避讓 -->
 <!DOCTYPE html>
 <html lang="zh-TW">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>位置紀錄工作台 v7.51</title>
+  <title>位置紀錄工作台 v7.52</title>
   <meta name="description" content="純單頁式位置紀錄、門牌地址查詢與行程導航工作台" />
-  <meta property="og:title" content="位置紀錄工作台 v7.51" />
+  <meta property="og:title" content="位置紀錄工作台 v7.52" />
   <meta property="og:description" content="純單頁式位置紀錄、門牌地址查詢與行程導航工作台" />
   <script>
     // v7.2／v7.47：於畫面繪製前預先判斷版本偏好與大字體設定（首次開啟預設簡易版，否則依上次使用版本），避免閃爍跳動
@@ -186,7 +186,8 @@
     .detail-name-tag-row > input[type="text"] { flex: 1 1 0; width: auto; min-width: 0; }
     .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; margin-bottom: 7px; }
     .grid-2 > * { min-width: 0; max-width: 100%; }
-    @media (max-width: 400px) { .grid-2 { grid-template-columns: 1fr; } }
+    /* v7.52：將 .grid-2 單欄斷點降至 340px，使 iPhone 14 (390px) 與 Android (412px) 維持相同雙欄排版 */
+    @media (max-width: 340px) { .grid-2 { grid-template-columns: 1fr; } }
     @media (max-width: 480px) { html.ui-large .grid-2 { grid-template-columns: 1fr; } }
     .search-box { display: flex; gap: 5px; align-items: center; flex: 1 1 170px; min-width: 0; }
     .search-box input { flex: 1; min-width: 0; }
@@ -200,8 +201,8 @@
   }
   button { -webkit-appearance: none; appearance: none; padding: 10px 13px; min-height: 42px; border: none; border-radius: 9px; font-size: 0.92rem; font-weight: 700; cursor: pointer; white-space: nowrap; touch-action: manipulation; }
   button:disabled { opacity: 0.55; cursor: not-allowed; }
-  /* v5.76：全站一致的鍵盤 :focus-visible 無障礙焦點樣式（含 #totalBadge 與 #recentCollapsedSummary） */
-  button:focus-visible, a.nav-link:focus-visible, a.map-popup-nav:focus-visible, a.fb-link:focus-visible, .map-popup-btn:focus-visible, .slot-pick-item:focus-visible, .day-group-head-toggle:focus-visible, #totalBadge:focus-visible, #recentCollapsedSummary:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+  /* v5.76／v7.52：全站一致的鍵盤 :focus-visible 無障礙焦點樣式（含 #totalBadge） */
+  button:focus-visible, a.nav-link:focus-visible, a.map-popup-nav:focus-visible, a.fb-link:focus-visible, .map-popup-btn:focus-visible, .slot-pick-item:focus-visible, .day-group-head-toggle:focus-visible, #totalBadge:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
   input[type="text"]:focus-visible, input[type="number"]:focus-visible, input[type="date"]:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid rgba(37, 99, 235, 0.35); outline-offset: 1px; border-color: var(--primary); }
   /* v7.39／v7.40：剪貼簿受限時高亮提示目標輸入框或文字區，確保使用者一眼看見可貼上的位置 */
   input.paste-target-pulse, textarea.paste-target-pulse { border-color: var(--primary) !important; background: #eff6ff !important; box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.28) !important; transition: box-shadow 0.18s ease, background 0.18s ease, border-color 0.18s ease; }
@@ -329,15 +330,15 @@
     .nav-slot-wrap { position: relative; display: flex; flex-direction: column; min-width: 0; }
     .nav-slot-wrap.is-dragging { opacity: 0.45; }
     .nav-slot-wrap.is-drag-over .nav-slot-btn { outline: 2px dashed var(--primary); outline-offset: 2px; background: #eff6ff; border-color: var(--primary); }
-    /* v7.14：固定捷徑按鈕高度，確保無論名稱 1 行或 2 行皆保持統一大小 */
-    .nav-slot-btn { width: 100%; height: 94px; min-height: 94px; padding: 17px 7px 8px; border-radius: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; text-align: center; overflow: hidden; min-width: 0; font-family: "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", -apple-system, BlinkMacSystemFont, sans-serif; transition: transform 0.08s ease, border-color 0.14s ease, background 0.14s ease; border: 1px solid #d5dfec; background: #ffffff; color: #0f172a; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04); }
+    /* v7.14／v7.52：固定捷徑按鈕高度並改用 border-top 色條＋appearance: none，避免 iOS Safari 圓角內陰影變形 */
+    .nav-slot-btn { -webkit-appearance: none; appearance: none; width: 100%; height: 94px; min-height: 94px; padding: 17px 7px 8px; border-radius: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; text-align: center; overflow: hidden; min-width: 0; font-family: "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", -apple-system, BlinkMacSystemFont, sans-serif; transition: transform 0.08s ease, border-color 0.14s ease, background 0.14s ease; border: 1px solid #d5dfec; background: #ffffff; color: #0f172a; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04); }
     html.ui-large .nav-slot-btn { height: 100px; min-height: 100px; }
     .nav-slot-btn:hover:not(:disabled) { border-color: #93c5fd; background: #f8fbff; }
     .nav-slot-btn:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
     .nav-slot-btn:active:not(:disabled) { transform: scale(0.97); }
     .nav-slot-btn.is-empty { background: #f8fafc; border: 1px dashed #cbd5e1; color: #64748b; box-shadow: none; padding-top: 16px; gap: 3px; }
     .nav-slot-btn.is-empty:hover:not(:disabled) { border-color: var(--primary); color: var(--primary); background: #f0f7ff; }
-    .nav-slot-btn.is-slot-filled { background: var(--slot-soft-bg, #f8fbff); border: 1px solid var(--slot-border, #cbd5e1); box-shadow: inset 0 3.5px 0 0 var(--slot-fg, var(--primary)), 0 1px 2px rgba(15, 23, 42, 0.05); }
+    .nav-slot-btn.is-slot-filled { background: var(--slot-soft-bg, #f8fbff); border: 1px solid var(--slot-border, #cbd5e1); border-top: 3.5px solid var(--slot-fg, var(--primary)); box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05); }
     .nav-slot-btn.is-slot-filled:hover:not(:disabled) { border-color: var(--slot-fg, var(--primary)); background: var(--slot-bg, #eff6ff); }
     .nav-slot-btn.is-slot-filled .nav-slot-num { top: 6px; left: 7px; padding: 1px 5px; border-radius: 5px; background: rgba(255, 255, 255, 0.9); border: 1px solid var(--slot-border, #cbd5e1); color: var(--slot-fg, #475569); }
     .nav-slot-btn.is-slot-filled .nav-slot-icon-badge { border: 1px solid var(--slot-border, #cbd5e1); }
@@ -448,7 +449,6 @@
     .record-item.is-selected { background: #eff6ff !important; border-color: #3b82f6 !important; box-shadow: 0 0 0 1px rgba(59, 130, 246, 0.25); opacity: 1 !important; }
     /* v7.25／v7.27：長按紀錄卡片進入多選模式的觸控防選字與按壓視覺回饋（專業版與簡易版已儲存紀錄通用） */
     #recordList .record-item:not(.is-expanded),
-    #recentList .record-item:not(.is-expanded) { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
     .record-item.is-longpressing { transform: scale(0.985); border-color: #60a5fa !important; background: #eff6ff !important; box-shadow: 0 2px 8px rgba(37, 99, 235, 0.16); }
     .record-item.is-swipeable.is-longpressing .record-swipe-surface { background: #eff6ff !important; }
     .record-row-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-width: 0; }
@@ -1368,6 +1368,21 @@
   html.ui-simple body.selecting { padding-bottom: calc(134px + env(safe-area-inset-bottom, 0px)); }
   html.ui-simple body.selecting #toast { bottom: calc(136px + env(safe-area-inset-bottom, 0px)); }
   html.ui-simple body.selecting .floating-fab-group { bottom: calc(136px + env(safe-area-inset-bottom, 0px)); }
+  /* v7.52：為 iOS Safari 底部懸浮網址列額外預留安全高度，避免頂部懸浮鈕、單手操作列與提示條遭遮擋，不影響 Android 版面 */
+  @media (max-width: 600px) {
+    @supports (-webkit-touch-callout: none) {
+      .floating-fab-group { bottom: calc(24px + max(18px, env(safe-area-inset-bottom, 0px))); }
+      body.has-thumb-dock:not(.selecting) .floating-fab-group { bottom: calc(96px + max(18px, env(safe-area-inset-bottom, 0px))); }
+      body.selecting .floating-fab-group { bottom: calc(176px + max(16px, env(safe-area-inset-bottom, 0px))); }
+      html.ui-simple body.selecting .floating-fab-group { bottom: calc(144px + max(16px, env(safe-area-inset-bottom, 0px))); }
+      .mobile-thumb-dock { padding-bottom: calc(10px + max(18px, env(safe-area-inset-bottom, 0px))); }
+      body.has-thumb-dock:not(.selecting) { padding-bottom: calc(104px + max(18px, env(safe-area-inset-bottom, 0px))); }
+      #toast { bottom: calc(26px + max(18px, env(safe-area-inset-bottom, 0px))); }
+      body.has-thumb-dock:not(.selecting) #toast { bottom: calc(100px + max(18px, env(safe-area-inset-bottom, 0px))); }
+      body.selecting #toast { bottom: calc(172px + max(16px, env(safe-area-inset-bottom, 0px))); }
+      html.ui-simple body.selecting #toast { bottom: calc(144px + max(16px, env(safe-area-inset-bottom, 0px))); }
+    }
+  }
   /* v5.89：簡易版地圖頁（html.ui-simple #page-map）大按鍵與提示文字放大（非簡易版完全不套用） */
   html.ui-simple #page-map .section-title { font-size: 1.12rem; }
   html.ui-simple #page-map .row-acts { gap: 8px; }
@@ -1384,7 +1399,18 @@
   .search-card-paste-btn:hover, .search-card-paste-btn:active { background: #dbeafe; border-color: var(--primary); }
   .quick-note-followup { background: #eff6ff; border-color: #93c5fd; }
   .quick-note-followup .preset-chip.is-picked { background: var(--primary); border-color: var(--primary); color: #fff; }
-  .pro-smart-return-card { border: 1.5px solid #f59e0b; background: #fffcf2; }
+  /* v7.52：專業版仿造簡易版「🚀 一鍵導航」整合卡片與子區塊樣式 */
+  .pro-quicknav-card { padding: 13px; }
+  .pro-quicknav-head { display: flex; align-items: center; justify-content: flex-start; gap: 8px; flex-wrap: wrap; margin-bottom: 6px; }
+  .pro-quicknav-card.has-smart .pro-quicknav-head { margin-bottom: 8px; }
+  .pro-quicknav-title-row { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .pro-quicknav-slots-sub.quick-nav-card { background: transparent; border: none; border-radius: 0; box-shadow: none; padding: 0; margin: 0; }
+  .pro-quicknav-slots-sub.has-divider { margin-top: 11px; padding-top: 10px; border-top: 1.5px dashed #cbd5e1; }
+  .pro-quicknav-slots-sub .quick-nav-head { margin-bottom: 8px; }
+  .pro-quicknav-slots-sub.is-empty-compact .quick-nav-head { margin-bottom: 0; }
+  @media (max-width: 430px) { .pro-quicknav-card { padding: 12px; } }
+  .pro-smart-return-card { border: 1.5px solid #f59e0b; background: #fffcf2; border-radius: 12px; padding: 11px 12px; margin-top: 2px; }
+  .pro-smart-return-card.has-latest-above { margin-top: 9px; }
   .pro-smart-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; flex-wrap: wrap; }
   .pro-smart-badge { display: inline-flex; align-items: center; gap: 4px; font-size: 0.78rem; font-weight: 800; padding: 2px 8px; border-radius: 6px; background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; }
   .pro-smart-time { font-size: 0.78rem; font-weight: 700; color: #64748b; }
@@ -1416,7 +1442,7 @@
 <body>
 <div class="container">
   <div class="top-bar">
-    <h1>📍 位置工作台 <span id="appVersionBadge" class="ver-badge">v7.51</span> <span id="totalBadge" class="count-badge" tabindex="0" role="button" aria-label="查看全部已儲存紀錄" style="cursor:pointer;" title="點此查看全部已儲存紀錄">0 筆</span></h1>
+    <h1>📍 位置工作台 <span id="appVersionBadge" class="ver-badge">v7.52</span> <span id="totalBadge" class="count-badge" tabindex="0" role="button" aria-label="查看全部已儲存紀錄" style="cursor:pointer;" title="點此查看全部已儲存紀錄">0 筆</span></h1>
     <div class="top-actions">
       <div id="versionSwitchGroup" class="version-switch-group" role="group" aria-label="介面版本切換">
         <span id="currentModeLabel" class="mode-status-text is-simple">目前：簡易版</span>
@@ -1672,49 +1698,46 @@
     </div>
     </div>
     <div class="workspace-col-side">
-    <div id="proSmartReturnCard" class="card pro-smart-return-card" style="display:none;" aria-live="polite"></div>
-    <!-- v5.94：常用捷徑僅在有設定時顯示窗框、未設定不留空白格佔位，標頭保留新增鈕 -->
-    <div id="quickNavPanelCard" class="card quick-nav-card">
-      <div class="quick-nav-head">
-        <div class="quick-nav-title-wrap">
-          <span class="section-title">⭐ 我的最愛</span>
-          <span id="quickNavCountText" class="quick-nav-count">0/9</span>
-        </div>
-        <div class="quick-nav-head-acts">
-          <button type="button" id="addQuickNavSlotBtn" class="btn-outline btn-xs" title="新增我的最愛（自動往前遞補順序）">＋ 新增最愛</button>
-          <button type="button" id="toggleSlotBatchModeBtn" class="btn-outline btn-xs" style="display:none;">🗑️ 清理</button>
-          <button type="button" id="toggleQuickNavBtn" class="btn-outline btn-xs" style="display:none;" aria-expanded="false" aria-controls="quickNavExtraWrap" title="展開第 4～9 格更多最愛">展開 ▾</button>
+    <!-- v7.52：專業版仿造簡易版整併「🚀 一鍵導航」卡片（📍 最新紀錄點 2 筆＋🚗 目前停車位＋⭐ 我的最愛），並取消「最近剛記的地點」 -->
+    <div id="proQuickNavSection" class="card pro-quicknav-card">
+      <div class="pro-quicknav-head">
+        <div class="pro-quicknav-title-row">
+          <span class="section-title">🚀 一鍵導航</span>
+          <span id="proSmartSubhead" class="simple-smart-inline-label" style="display:none;">📍 最新紀錄點</span>
         </div>
       </div>
-      <div id="quickNavPanelBody">
-        <div id="quickNavSlotsGrid">
-          <div id="quickNavPrimaryGrid" class="quick-nav-grid"></div>
-          <div id="quickNavExtraWrap" class="quick-nav-extra-wrap">
-            <div class="quick-nav-extra-divider"><span>更多最愛 · 第 4～9 格</span></div>
-            <div id="quickNavExtraGrid" class="quick-nav-grid"></div>
+      <div id="proSmartLatestWrap" class="simple-slots-grid"></div>
+      <div id="proSmartReturnCard" class="pro-smart-return-card" style="display:none;" aria-live="polite"></div>
+      <!-- v5.94：常用捷徑僅在有設定時顯示窗框、未設定不留空白格佔位，標頭保留新增鈕 -->
+      <div id="quickNavPanelCard" class="quick-nav-card pro-quicknav-slots-sub">
+        <div class="quick-nav-head">
+          <div class="quick-nav-title-wrap">
+            <span class="section-title">⭐ 我的最愛</span>
+            <span id="quickNavCountText" class="quick-nav-count">0/9</span>
+          </div>
+          <div class="quick-nav-head-acts">
+            <button type="button" id="addQuickNavSlotBtn" class="btn-outline btn-xs" title="新增我的最愛（自動往前遞補順序）">＋ 新增最愛</button>
+            <button type="button" id="toggleSlotBatchModeBtn" class="btn-outline btn-xs" style="display:none;">🗑️ 清理</button>
+            <button type="button" id="toggleQuickNavBtn" class="btn-outline btn-xs" style="display:none;" aria-expanded="false" aria-controls="quickNavExtraWrap" title="展開第 4～9 格更多最愛">展開 ▾</button>
           </div>
         </div>
-        <div id="slotBatchManageBar" class="slot-manage-bar" style="display:none;">
-          <span id="slotBatchCountText" class="slot-batch-hint">點選上方我的最愛勾選要移除的項目</span>
-          <div class="row-acts">
-            <button type="button" id="selectAllFilledSlotsBtn" class="btn-outline btn-xs">全選已設</button>
-            <button type="button" id="deleteSelectedSlotsBtn" class="btn-danger-solid btn-xs" disabled>刪除(0)</button>
-            <button type="button" id="exitSlotBatchModeBtn" class="btn-outline btn-xs">完成</button>
+        <div id="quickNavPanelBody">
+          <div id="quickNavSlotsGrid">
+            <div id="quickNavPrimaryGrid" class="quick-nav-grid"></div>
+            <div id="quickNavExtraWrap" class="quick-nav-extra-wrap">
+              <div class="quick-nav-extra-divider"><span>更多最愛 · 第 4～9 格</span></div>
+              <div id="quickNavExtraGrid" class="quick-nav-grid"></div>
+            </div>
+          </div>
+          <div id="slotBatchManageBar" class="slot-manage-bar" style="display:none;">
+            <span id="slotBatchCountText" class="slot-batch-hint">點選上方我的最愛勾選要移除的項目</span>
+            <div class="row-acts">
+              <button type="button" id="selectAllFilledSlotsBtn" class="btn-outline btn-xs">全選已設</button>
+              <button type="button" id="deleteSelectedSlotsBtn" class="btn-danger-solid btn-xs" disabled>刪除(0)</button>
+              <button type="button" id="exitSlotBatchModeBtn" class="btn-outline btn-xs">完成</button>
+            </div>
           </div>
         </div>
-      </div>
-    </div>
-    <div class="card">
-      <div class="section-head mb-6">
-        <div class="section-title">🕒 最近剛記的地點</div>
-        <div class="row-acts">
-          <button id="toggleRecentListBtn" class="btn-outline btn-xs" type="button">展開</button>
-          <button id="jumpToAllListBtn" class="btn-outline btn-xs" type="button">看全部 →</button>
-        </div>
-      </div>
-      <div id="recentCollapsedSummary" class="quick-nav-collapsed-hint" tabindex="0" role="button" aria-controls="recentListBody" aria-label="展開最近剛記的地點或查看全部已儲存紀錄"></div>
-      <div id="recentListBody" style="display:none;">
-        <div id="recentList"></div>
       </div>
     </div>
     </div>
@@ -2806,15 +2829,14 @@
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 <script>
 (function() {
-  // 版號常數：同步套用於畫面、標題與備份檔名（v7.16／v7.51）
-  const APP_VERSION = 'v7.51';
+  // 版號常數：同步套用於畫面、標題與備份檔名（v7.16／v7.52）
+  const APP_VERSION = 'v7.52';
   const STORAGE_KEY = 'saved_locations_v2';
   const SETTINGS_KEY = 'ntice_settings_v1';
   const SNAPSHOT_KEY = 'ntice_snapshot_v1';
   const TAG_STYLES_KEY = 'ntice_tag_styles_v1';
   const CUSTOM_TAGS_KEY = 'ntice_custom_tags_v1';
   const QUICK_NAV_SLOTS_KEY = 'ntice_quick_nav_slots_v1';
-  const RECENT_OPEN_KEY = 'ntice_recent_open_v1';
   const SEARCH_HISTORY_KEY = 'ntice_search_history_v1';
   const GEO_CACHE_STORAGE_KEY = 'ntice_geo_cache_v1';
   const CHAINED_ROUTE_KEY = 'ntice_chained_route_v1';
@@ -3192,7 +3214,6 @@
     tagStyles: {},
     quickNavSlots: Array(QUICK_NAV_SLOT_COUNT).fill(null),
     quickNavOpen: false,
-    recentOpen: false,
     slotBatchMode: false,
     selectedSlotIndices: new Set(),
     assigningRecordId: null,
@@ -6270,44 +6291,96 @@
     refreshViews({ scope: 'full', updateMap: true });
     offerUndo(`🙈 已將「${item.note}」移至隱藏紀錄（可於「已隱藏」分頁查閱）`, snap);
   }
+  // v7.52：專業版仿造簡易版「🚀 一鍵導航」，同時渲染「📍 最新紀錄點（最新 2 筆非停車有效座標點）」與「🚗 目前停車位」
   function renderProSmartReturnCard() {
     const card = $('proSmartReturnCard');
-    if (!card) return;
+    const latestWrap = $('proSmartLatestWrap');
+    const subhead = $('proSmartSubhead');
+    const quickSec = $('proQuickNavSection');
+    const slotsSub = $('quickNavPanelCard');
     if (settings && settings.simpleMode) {
-      card.style.display = 'none';
+      if (card) card.style.display = 'none';
+      if (latestWrap) latestWrap.style.display = 'none';
+      if (subhead) subhead.style.display = 'none';
+      if (quickSec) quickSec.classList.remove('has-smart');
+      if (slotsSub) slotsSub.classList.remove('has-divider');
       return;
     }
     const activePark = state.locations.find(x => !x.archived && x.tag === '停車');
-    if (!activePark) {
-      card.style.display = 'none';
-      card.innerHTML = '';
-      return;
+    let smartCount = 0;
+    if (latestWrap) {
+      const latestNavList = state.locations
+        .filter(x => !x.archived && x.tag !== '停車' && hasValidCoords(x.lat, x.lng))
+        .slice(0, 2);
+      smartCount = latestNavList.length;
+      if (smartCount > 0) {
+        latestWrap.style.display = '';
+        latestWrap.innerHTML = latestNavList.map(latestNav => {
+          const st = getTagStyle(latestNav.tag || '行程');
+          const relLatest = formatSimpleRelativeTime(latestNav.timestamp);
+          const timeLatest = latestNav.timestamp ? extractClockTime(latestNav.timestamp).slice(0, 5) : '';
+          const cleanLatestAddr = latestNav.address && !String(latestNav.address).startsWith('（')
+            ? latestNav.address
+            : `${latestNav.lat}, ${latestNav.lng}`;
+          const subText = relLatest || timeLatest || cleanLatestAddr;
+          const { preferredHref, preferredSchemeHref } = getItemNavAndMapLinks(latestNav);
+          const cssVars = buildSlotThemeVars(st);
+          return `
+            <div class="simple-slot-wrap">
+              <button type="button" class="simple-slot-btn is-has-edit" style="${cssVars}" data-pro-go-url="${esc(preferredHref)}" data-pro-go-scheme="${esc(preferredSchemeHref)}" data-pro-go-name="${esc(latestNav.note)}">
+                <span class="simple-slot-icon" style="background:${st.bg}; color:${st.fg};">${esc(st.icon)}</span>
+                <span class="simple-slot-text">
+                  <span class="simple-slot-label${subText ? ' has-sub' : ''}">${esc(latestNav.note)}</span>
+                  ${subText ? `<span class="simple-slot-sub">${esc(subText)}</span>` : ''}
+                </span>
+              </button>
+              <button type="button" class="simple-slot-edit-btn" data-pro-smart-edit="${esc(latestNav.id)}" aria-label="編輯「${esc(latestNav.note)}」" title="編輯或隱藏此紀錄">✎</button>
+            </div>
+          `;
+        }).join('');
+      } else {
+        latestWrap.style.display = 'none';
+        latestWrap.innerHTML = '';
+      }
+      if (subhead) subhead.style.display = smartCount > 0 ? 'inline-flex' : 'none';
     }
-    const timeHint = activePark.timestamp ? extractClockTime(activePark.timestamp).slice(0, 5) : '';
-    const relHint = formatSimpleRelativeTime(activePark.timestamp);
-    const timeMeta = [timeHint ? `停於 ${timeHint}` : '', relHint].filter(Boolean).join(' · ');
-    const canNav = hasValidCoords(activePark.lat, activePark.lng) || (activePark.address && !activePark.address.startsWith('（'));
-    const { preferredHref, preferredSchemeHref } = getItemNavAndMapLinks(activePark);
-    const addrLine = activePark.address && !activePark.address.startsWith('（')
-      ? activePark.address
-      : (hasValidCoords(activePark.lat, activePark.lng) ? `${activePark.lat}, ${activePark.lng}` : '');
-    card.style.display = 'block';
-    card.innerHTML = `
-      <div class="pro-smart-head">
-        <span class="pro-smart-badge">🚗 目前停車位</span>
-        ${timeMeta ? `<span class="pro-smart-time">${esc(timeMeta)}</span>` : ''}
-      </div>
-      <div class="pro-smart-title">${esc(activePark.note)}</div>
-      <div class="pro-smart-slot-row">
-        ${activePark.parkSlot ? `<span class="pro-smart-slot-pill">🅿️ ${esc(activePark.parkSlot)}</span>` : ''}
-        ${addrLine ? `<span>${esc(addrLine)}</span>` : ''}
-      </div>
-      <div class="pro-smart-actions">
-        ${canNav ? `<a class="nav-link" href="${preferredHref}" data-scheme="${esc(preferredSchemeHref)}" target="_blank" rel="noopener noreferrer">🧭 導航找車</a>` : ''}
-        <button type="button" class="btn-outline btn-xs" data-pro-smart-edit="${esc(activePark.id)}">✏️ 編輯車格</button>
-        <button type="button" class="btn-success btn-xs" data-pro-smart-done="${esc(activePark.id)}">🙈 隱藏紀錄</button>
-      </div>
-    `;
+    if (card) {
+      if (!activePark) {
+        card.style.display = 'none';
+        card.innerHTML = '';
+        card.classList.remove('has-latest-above');
+      } else {
+        const timeHint = activePark.timestamp ? extractClockTime(activePark.timestamp).slice(0, 5) : '';
+        const relHint = formatSimpleRelativeTime(activePark.timestamp);
+        const timeMeta = [timeHint ? `停於 ${timeHint}` : '', relHint].filter(Boolean).join(' · ');
+        const canNav = hasValidCoords(activePark.lat, activePark.lng) || (activePark.address && !activePark.address.startsWith('（'));
+        const { preferredHref, preferredSchemeHref } = getItemNavAndMapLinks(activePark);
+        const addrLine = activePark.address && !activePark.address.startsWith('（')
+          ? activePark.address
+          : (hasValidCoords(activePark.lat, activePark.lng) ? `${activePark.lat}, ${activePark.lng}` : '');
+        card.style.display = 'block';
+        card.classList.toggle('has-latest-above', smartCount > 0);
+        card.innerHTML = `
+          <div class="pro-smart-head">
+            <span class="pro-smart-badge">🚗 目前停車位</span>
+            ${timeMeta ? `<span class="pro-smart-time">${esc(timeMeta)}</span>` : ''}
+          </div>
+          <div class="pro-smart-title">${esc(activePark.note)}</div>
+          <div class="pro-smart-slot-row">
+            ${activePark.parkSlot ? `<span class="pro-smart-slot-pill">🅿️ ${esc(activePark.parkSlot)}</span>` : ''}
+            ${addrLine ? `<span>${esc(addrLine)}</span>` : ''}
+          </div>
+          <div class="pro-smart-actions">
+            ${canNav ? `<a class="nav-link" href="${preferredHref}" data-scheme="${esc(preferredSchemeHref)}" target="_blank" rel="noopener noreferrer">🧭 導航找車</a>` : ''}
+            <button type="button" class="btn-outline btn-xs" data-pro-smart-edit="${esc(activePark.id)}">✏️ 編輯車格</button>
+            <button type="button" class="btn-success btn-xs" data-pro-smart-done="${esc(activePark.id)}">🙈 隱藏紀錄</button>
+          </div>
+        `;
+      }
+    }
+    const hasSmart = smartCount > 0 || !!activePark;
+    if (quickSec) quickSec.classList.toggle('has-smart', hasSmart);
+    if (slotsSub) slotsSub.classList.toggle('has-divider', hasSmart);
   }
   function renderSimpleModeDynamicViews() {
     if (!settings || !settings.simpleMode) return;
@@ -6883,7 +6956,6 @@
     }
     if (isFull) updateSnapshotUI();
     renderProSmartReturnCard();
-    renderRecentList();
     if (isFull || isTagChange) syncFilterTagSelect();
     if (isFull) renderMiniCalendar();
     // v7.50：支援跨分頁同步重繪時保留清單捲動視覺錨點
@@ -14967,42 +15039,6 @@
     }
     return `<div class="${itemClasses}" data-id="${esc(item.id)}">${cardInnerHtml}</div>`;
   }
-  function initRecentOpenPref() {
-    state.recentOpen = safeGetStorage(RECENT_OPEN_KEY, '1') === '1';
-  }
-  function setRecentOpen(isOpen, persistPref) {
-    state.recentOpen = !!isOpen;
-    if (persistPref) {
-      safeSetStorage(RECENT_OPEN_KEY, state.recentOpen ? '1' : '0');
-      broadcastSync('recent_open');
-    }
-    syncRecentCollapseUI();
-  }
-  function syncRecentCollapseUI() {
-    const body = $('recentListBody');
-    const summary = $('recentCollapsedSummary');
-    const toggleBtn = $('toggleRecentListBtn');
-    const activeItems = state.locations.filter(x => !x.archived);
-    if (body) body.style.display = state.recentOpen ? 'block' : 'none';
-    if (toggleBtn) {
-      toggleBtn.textContent = state.recentOpen ? '收合' : '展開';
-      toggleBtn.classList.toggle('active-toggle', state.recentOpen);
-    }
-    if (summary) {
-      if (state.recentOpen) {
-        summary.style.display = 'none';
-      } else {
-        summary.style.display = 'flex';
-        if (!activeItems.length) {
-          summary.innerHTML = `<span>${state.locations.length ? '目前紀錄皆在「已隱藏」分頁中' : '尚無位置紀錄，點上方按鈕開始紀錄'}</span><span style="color:var(--primary); font-weight:700;">看全部 →</span>`;
-        } else {
-          const latest = activeItems[0];
-          const shortT = extractClockTime(latest.timestamp).slice(0, 5);
-          summary.innerHTML = `<span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">最新：<b>${esc(latest.note)}</b>${shortT ? ' · ' + esc(shortT) : ''}</span><span style="color:var(--primary); font-weight:700; flex-shrink:0;">展開最新 ${Math.min(2, activeItems.length)} 筆 →</span>`;
-        }
-      }
-    }
-  }
   function buildRecordSlotMap() {
     const map = new Map();
     (state.quickNavSlots || []).forEach((s, idx) => {
@@ -15012,22 +15048,6 @@
       arr.push(idx + 1);
     });
     return map;
-  }
-  function renderRecentList() {
-    const container = $('recentList');
-    const activeItems = state.locations.filter(x => !x.archived);
-    if (!activeItems.length) {
-      container.innerHTML = state.locations.length
-        ? '<div class="empty-state">目前紀錄都在「已隱藏」分頁中<div class="empty-state-acts"><button type="button" class="btn-outline btn-xs" data-empty-act="open-archived">🙈 前往查看已隱藏</button></div></div>'
-        : '<div class="empty-state">尚無位置紀錄，點「📍 記目前位置」或「📋 貼連結」即可存下第一個地點</div>';
-      syncRecentCollapseUI();
-      return;
-    }
-    const ref = state.currentRefCoords;
-    const top2 = activeItems.slice(0, 2);
-    const recordSlotMap = buildRecordSlotMap();
-    container.innerHTML = top2.map(item => renderRecordItemHtml(item, getRefDistance(item, ref), { compact: true, recordSlotMap })).join('');
-    syncRecentCollapseUI();
   }
   // v5.99：列表分組大量展開漸進渲染序號控制，避免舊任務覆蓋新結果
   let mainListRenderSeq = 0;
@@ -19562,7 +19582,6 @@
   document.querySelectorAll('.tab-btn[data-page]').forEach(btn => {
     btn.addEventListener('click', () => switchMainPage(btn.getAttribute('data-page')));
   });
-  $('jumpToAllListBtn').addEventListener('click', () => switchMainPage('page-list'));
   if ($('totalBadge')) {
     $('totalBadge').addEventListener('click', () => switchMainPage('page-list'));
     // v5.76：補齊 #totalBadge 鍵盤 Enter／空白鍵操作支援
@@ -19570,24 +19589,6 @@
       if (e.key !== 'Enter' && e.key !== ' ') return;
       e.preventDefault();
       switchMainPage('page-list');
-    });
-  }
-  onEl('toggleRecentListBtn', 'click', () => setRecentOpen(!state.recentOpen, true));
-  if ($('recentCollapsedSummary')) {
-    const activateRecentSummary = moveFocus => {
-      if (state.locations.some(x => !x.archived)) {
-        setRecentOpen(true, true);
-        if (moveFocus && $('toggleRecentListBtn')) $('toggleRecentListBtn').focus();
-      } else {
-        switchMainPage('page-list');
-      }
-    };
-    $('recentCollapsedSummary').addEventListener('click', () => activateRecentSummary(false));
-    // v5.76：補齊 #recentCollapsedSummary 鍵盤 Enter／空白鍵操作與展開後焦點銜接
-    $('recentCollapsedSummary').addEventListener('keydown', e => {
-      if (e.key !== 'Enter' && e.key !== ' ') return;
-      e.preventDefault();
-      activateRecentSummary(true);
     });
   }
   $('jumpBackToListFromMapBtn').addEventListener('click', () => { state.returnToSelectMode = false; switchMainPage('page-list'); });
@@ -19972,6 +19973,23 @@
   });
   onEl('closeQuickNoteFollowupBtn', 'click', () => {
     if ($('quickNoteFollowup')) $('quickNoteFollowup').classList.remove('show');
+  });
+  // v7.52：專業版「一鍵導航 → 📍 最新紀錄點」點選卡片直接導航，點右上 ✎ 開啟編輯／隱藏
+  onEl('proSmartLatestWrap', 'click', e => {
+    const editBtn = e.target.closest('button[data-pro-smart-edit]');
+    if (editBtn) {
+      e.stopPropagation();
+      openEditModal(editBtn.getAttribute('data-pro-smart-edit'));
+      return;
+    }
+    const goEl = e.target.closest('[data-pro-go-url]');
+    if (!goEl) return;
+    const href = goEl.getAttribute('data-pro-go-url');
+    const scheme = goEl.getAttribute('data-pro-go-scheme');
+    const name = goEl.getAttribute('data-pro-go-name') || '目的地';
+    if (!href) return;
+    showToast(`🧭 導航至「${name}」`);
+    openExternalUrl(href, { schemeUrl: scheme });
   });
   onEl('proSmartReturnCard', 'click', e => {
     const doneBtn = e.target.closest('button[data-pro-smart-done]');
@@ -20699,10 +20717,9 @@
         syncSearchCardCollapsedHint();
       }
     }
-    // v6.5／v7.8：切換簡易版／專業版時同步重繪清單與近期紀錄，確保專業版錨點樣式即時切換
+    // v6.5／v7.8／v7.52：切換簡易版／專業版時同步重繪一鍵導航與清單，確保樣式即時切換
     if (typeof renderProSmartReturnCard === 'function') renderProSmartReturnCard();
     if (typeof renderMainList === 'function') renderMainList();
-    if (typeof renderRecentList === 'function') renderRecentList();
     if (!on) {
       switchMainPage('page-record');
     } else {
@@ -21814,8 +21831,6 @@
   }
   window.addEventListener('scroll', cancelActiveRecordLongPress, { passive: true });
   bindRecordLongPress($('recordList'), false);
-  bindRecordLongPress($('recentList'), true);
-  $('recentList').addEventListener('click', e => handleListCardInteraction(e, false));
   $('recordList').addEventListener('click', e => handleListCardInteraction(e, true));
   // v5.95：主列表位置區塊左滑露出置頂按鈕（僅觸發於水平角度鎖定，不影響垂直捲動與多選模式）
   $('recordList').addEventListener('touchstart', e => {
@@ -23709,8 +23724,6 @@
     clearChainedRouteState();
     initQuickNavOpenPref();
     syncQuickNavCollapseUI();
-    initRecentOpenPref();
-    syncRecentCollapseUI();
     renderQuickNavSlots();
     renderSearchHistoryBar();
     updateBackupUI();
@@ -23777,7 +23790,6 @@
     if (kind === 'tag_styles') { state.tagStyles = loadTagStyles(); syncAllTagSelects(); refreshViews(); return; }
     if (kind === 'custom_tags') { state.customTags = loadCustomTags(); syncAllTagSelects(); refreshViews(); return; }
     if (kind === 'quick_nav_slots') { state.quickNavSlots = loadQuickNavSlots(); renderQuickNavSlots(); renderSimpleModeDynamicViews(); return; }
-    if (kind === 'recent_open') { initRecentOpenPref(); syncRecentCollapseUI(); return; }
     if (kind === 'search_history') { state.searchHistory = loadSearchHistory(); renderSearchHistoryBar(); }
   }
   const STORAGE_KEY_TO_SYNC_KIND = {
@@ -23788,7 +23800,6 @@
     [TAG_STYLES_KEY]: 'tag_styles',
     [CUSTOM_TAGS_KEY]: 'custom_tags',
     [QUICK_NAV_SLOTS_KEY]: 'quick_nav_slots',
-    [RECENT_OPEN_KEY]: 'recent_open',
     [SEARCH_HISTORY_KEY]: 'search_history'
   };
   window.addEventListener('storage', e => {
@@ -23831,7 +23842,6 @@
   state.quickNavSlots = loadQuickNavSlots();
   state.searchHistory = loadSearchHistory();
   initQuickNavOpenPref();
-  initRecentOpenPref();
   settings = loadSettings();
   syncNavPrefControls();
   const todayStr = getTodayDateKey();
@@ -23857,13 +23867,19 @@
       e.returnValue = '';
     }
   });
-  // v7.2：簡易版停留首頁或由背景切回前景時，自動更新即時推薦相對時間顯示（前景事件已整併至上方 visibilitychange）
+  // v7.2／v7.52：停留首頁／記位置頁或由背景切回前景時，自動更新簡易版與專業版「一鍵導航」相對時間顯示
   function refreshSimpleRelativeTimesOnTick() {
-    if (!settings || !settings.simpleMode) return;
     if (document.visibilityState === 'hidden') return;
-    if (state.simpleSubPage !== 'home') return;
     if (!state.locations || !state.locations.length) return;
-    renderSimpleModeDynamicViews();
+    if (settings && settings.simpleMode) {
+      if (state.simpleSubPage !== 'home') return;
+      renderSimpleModeDynamicViews();
+      return;
+    }
+    const recPage = $('page-record');
+    if (recPage && recPage.classList.contains('active')) {
+      renderProSmartReturnCard();
+    }
   }
   setInterval(refreshSimpleRelativeTimesOnTick, 60000);
   hydrateFromIdb();
@@ -23892,7 +23908,7 @@
         });
         renderSearchCandidates();
       }
-      renderRecentList();
+      renderProSmartReturnCard();
       renderMainList();
     }, () => {}, 6000);
   }
