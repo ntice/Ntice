@@ -1,12 +1,12 @@
-<!-- 位置紀錄工作台 v7.37｜更新日期：2026-12-16｜由 v7.36 升級：取消簡易版記停車位後「補填樓層／車格」操作列；簡易版「一鍵導航」最新紀錄點預設可顯示 2 筆且窗格尺寸與「我的最愛」完全一致；目前停車位大版面卡片維持不變 -->
+<!-- 位置紀錄工作台 v7.42｜更新日期：2026-12-17｜由 v7.41 升級：快速導航設定「清空地址（✕）」即時消除剪貼簿亮框提示；簡易版編輯快速導航時若已解析或保留座標，新增「📍 已鎖定精準座標」視覺確認提示 -->
 <!DOCTYPE html>
 <html lang="zh-TW">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>位置紀錄工作台 v7.37</title>
+  <title>位置紀錄工作台 v7.42</title>
   <meta name="description" content="純單頁式位置紀錄、門牌地址查詢與行程導航工作台" />
-  <meta property="og:title" content="位置紀錄工作台 v7.37" />
+  <meta property="og:title" content="位置紀錄工作台 v7.42" />
   <meta property="og:description" content="純單頁式位置紀錄、門牌地址查詢與行程導航工作台" />
   <script>
     // v7.2：於畫面繪製前預先判斷版本偏好（首次開啟預設簡易版，否則依上次使用版本），避免閃爍
@@ -181,6 +181,8 @@
   /* v5.76：全站一致的鍵盤 :focus-visible 無障礙焦點樣式（含 #totalBadge 與 #recentCollapsedSummary） */
   button:focus-visible, a.nav-link:focus-visible, a.map-popup-nav:focus-visible, a.fb-link:focus-visible, .map-popup-btn:focus-visible, .slot-pick-item:focus-visible, .day-group-head-toggle:focus-visible, #totalBadge:focus-visible, #recentCollapsedSummary:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
   input[type="text"]:focus-visible, input[type="number"]:focus-visible, input[type="date"]:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid rgba(37, 99, 235, 0.35); outline-offset: 1px; border-color: var(--primary); }
+  /* v7.39／v7.40：剪貼簿受限時高亮提示目標輸入框或文字區，確保使用者一眼看見可貼上的位置 */
+  input.paste-target-pulse, textarea.paste-target-pulse { border-color: var(--primary) !important; background: #eff6ff !important; box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.28) !important; transition: box-shadow 0.18s ease, background 0.18s ease, border-color 0.18s ease; }
   .btn-primary { background: var(--primary); color: #fff; flex-shrink: 0; }
   .btn-success { background: var(--success); color: #fff; }
   .btn-warn { background: #fef3c7; color: #92400e; border: 1px solid #f59e0b; }
@@ -339,26 +341,29 @@
     .detected-city-chip { flex-shrink: 0; max-width: 100%; background: #ecfdf5; border: 1px solid #6ee7b7; color: #065f46; padding: 5px 9px; font-size: 0.74rem; border-radius: 999px; font-weight: 700; white-space: nowrap; }
     .detected-city-chip.is-inactive { background: #f8fafc; border-color: #cbd5e1; color: #475569; }
     .place-dist-badge { display: inline-block; background: #eff6ff; color: #1d4ed8; border-radius: 4px; padding: 1px 5px; font-size: 0.69rem; font-weight: 700; margin-left: 4px; vertical-align: middle; }
-    .search-results { display: none; border-top: 1px solid var(--border); margin-top: 6px; padding-top: 4px; }
+    /* v7.38：搜尋結果框限制最大高度並補齊長字串強制斷行，避免低相似度或手機窄螢幕造成版面變形 */
+    .search-results { display: none; border-top: 1px solid var(--border); margin-top: 6px; padding-top: 4px; max-height: 360px; overflow-y: auto; overscroll-behavior: contain; min-width: 0; }
     .search-results.show { display: block; }
-    /* v7.24：修正 iOS Safari 因原生 select 雙箭頭內距過寬與 min-width:150px 造成的搜尋結果強制折疊換行；保留 16px 防自動放大 */
+    /* v7.24／v7.38：修正 iOS Safari 因原生 select 雙箭頭內距與窄螢幕並排擠壓造成的文字柱狀變形；保留 16px 防自動放大 */
     .place-candidate { display: flex; justify-content: space-between; align-items: center; gap: 6px; padding: 7px 0; border-bottom: 1px dashed var(--border); flex-wrap: nowrap; min-width: 0; }
     .place-candidate:last-child { border-bottom: none; padding-bottom: 2px; }
     .place-info { min-width: 0; flex: 1 1 0; }
-    .place-name { font-size: 0.92rem; font-weight: 700; color: #0f172a; line-height: 1.32; word-break: break-word; }
-    .place-sub { font-size: 0.8rem; color: var(--muted); line-height: 1.3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .place-candidate.is-picked .place-sub { white-space: normal; word-break: break-word; }
+    .place-name { font-size: 0.92rem; font-weight: 700; color: #0f172a; line-height: 1.32; word-break: break-word; overflow-wrap: anywhere; }
+    .place-sub { font-size: 0.8rem; color: var(--muted); line-height: 1.3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+    .place-candidate.is-picked .place-sub { white-space: normal; word-break: break-word; overflow-wrap: anywhere; }
     .place-btns { display: flex; gap: 4px; flex-shrink: 0; align-items: center; flex-wrap: nowrap; justify-content: flex-end; max-width: 100%; }
     .place-tag-select { -webkit-appearance: none; appearance: none; background-color: #fff; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 4.5L6 8l3.5-3.5' fill='none' stroke='%23475569' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 5px center; background-size: 10px 10px; padding: 4px 18px 4px 6px !important; font-size: 16px !important; min-height: 36px !important; height: 36px; line-height: 1.2; border-radius: 7px !important; width: auto !important; max-width: 78px; flex-shrink: 0; text-overflow: ellipsis; }
     @media (min-width: 600px) { .place-tag-select { padding: 4px 20px 4px 7px !important; font-size: 0.82rem !important; max-width: 86px; min-height: 36px !important; } }
     .place-btns a.nav-link { padding: 5px 8px; font-size: 0.8rem; min-height: 36px; white-space: nowrap; }
     .place-btns button[data-cand-idx] { padding: 5px 9px; font-size: 0.8rem; min-height: 36px; white-space: nowrap; }
-    @media (max-width: 340px) {
-      .place-candidate { flex-wrap: wrap; }
+    @media (max-width: 440px) {
+      .place-candidate { flex-wrap: wrap; align-items: flex-start; gap: 5px; }
       .place-info { flex: 1 1 100%; }
+      .place-sub { white-space: normal; word-break: break-word; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+      .place-candidate.is-picked .place-sub { display: block; -webkit-line-clamp: unset; overflow: visible; }
       .place-btns { width: 100%; justify-content: flex-end; }
     }
-    @media (max-width: 460px) {
+    @media (max-width: 520px) {
       html.ui-large .place-candidate { flex-wrap: wrap; }
       html.ui-large .place-info { flex: 1 1 100%; }
       html.ui-large .place-btns { width: 100%; justify-content: flex-end; }
@@ -614,9 +619,31 @@
   .map-geo-progress-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 0.75rem; font-weight: 700; color: #1e40af; margin-bottom: 5px; flex-wrap: wrap; }
   .map-geo-track { width: 100%; height: 6px; background: #e2e8f0; border-radius: 999px; overflow: hidden; }
   .map-geo-fill { height: 100%; background: var(--primary); border-radius: 999px; transition: width 0.2s ease; width: 0%; }
-  .search-fallback-assist { margin-top: 6px; background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 8px; padding: 7px 9px; display: none; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; font-size: 0.75rem; color: #475569; line-height: 1.42; }
+  /* v7.38：Google 地圖置頂輔助與常駐精簡列、低相似度預設收合抽屜樣式 */
+  .search-fallback-assist { margin-top: 7px; background: #f0f9ff; border: 1.5px solid #bae6fd; border-radius: 10px; padding: 8px 10px; display: none; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; font-size: 0.82rem; color: #0f172a; line-height: 1.44; min-width: 0; max-width: 100%; }
   .search-fallback-assist.show { display: flex; }
-  .search-fallback-actions { display: flex; gap: 5px; align-items: center; flex-wrap: wrap; }
+  .search-fallback-assist.is-compact { background: #f8fafc; border: 1px dashed #cbd5e1; padding: 6px 9px; font-size: 0.78rem; color: #475569; gap: 6px; }
+  .assist-msg { flex: 1 1 190px; min-width: 0; word-break: break-word; overflow-wrap: anywhere; font-weight: 700; }
+  .search-fallback-assist.is-compact .assist-msg { font-weight: 600; }
+  .search-fallback-actions { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; max-width: 100%; }
+  .search-fallback-actions a.nav-link, .search-fallback-actions button { min-height: 36px; padding: 5px 10px; font-size: 0.82rem; white-space: nowrap; }
+  .search-fallback-assist.is-compact .search-fallback-actions a.nav-link,
+  .search-fallback-assist.is-compact .search-fallback-actions button { min-height: 32px; padding: 4px 9px; font-size: 0.78rem; border-radius: 7px; }
+  .search-fallback-assist.simple-search-assist { margin-top: 9px; padding: 10px 11px; border-radius: 12px; font-size: 0.92rem; background: #ecfdf5; border-color: #86efac; }
+  .search-fallback-assist.simple-search-assist.is-compact { background: #f8fafc; border-color: #cdd8d1; padding: 8px 10px; font-size: 0.86rem; }
+  .search-fallback-assist.simple-search-assist .search-fallback-actions { width: 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+  .search-fallback-assist.simple-search-assist .search-fallback-actions a.nav-link,
+  .search-fallback-assist.simple-search-assist .search-fallback-actions button { width: 100%; min-height: 44px; font-size: 0.92rem; font-weight: 800; border-radius: 10px; white-space: normal; text-align: center; }
+  .search-fallback-assist.simple-search-assist.is-compact .search-fallback-actions a.nav-link,
+  .search-fallback-assist.simple-search-assist.is-compact .search-fallback-actions button { min-height: 38px; font-size: 0.86rem; padding: 5px 8px; }
+  @media (max-width: 340px) { .search-fallback-assist.simple-search-assist .search-fallback-actions { grid-template-columns: 1fr; } }
+  .low-conf-cand-drawer { width: 100%; min-width: 0; }
+  .low-conf-toggle-btn { width: 100%; min-height: 38px; padding: 7px 11px; border-radius: 9px; border: 1px dashed #94a3b8; background: #f8fafc; color: #334155; font-size: 0.84rem; font-weight: 800; display: flex; align-items: center; justify-content: space-between; gap: 6px; text-align: left; white-space: normal; cursor: pointer; }
+  .low-conf-toggle-btn:hover { background: #f1f5f9; border-color: #64748b; }
+  .low-conf-cand-list { display: none; margin-top: 6px; }
+  .low-conf-cand-drawer.is-open .low-conf-cand-list { display: block; }
+  .simple-search-results .low-conf-cand-drawer.is-open .low-conf-cand-list { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+  .simple-search-results .low-conf-toggle-btn { min-height: 44px; font-size: 0.92rem; border-radius: 11px; border-color: #94a3b8; background: #f8fafc; }
   /* v5.92：弱網路／室內定位救援條與停止查詢按鈕樣式 */
   .geo-rescue-bar { display: none; margin-top: 7px; padding: 7px 9px; border-radius: 9px; background: #fffbeb; border: 1px solid #fcd34d; gap: 6px; align-items: center; justify-content: space-between; flex-wrap: wrap; font-size: 0.8rem; font-weight: 700; color: #92400e; }
   .geo-rescue-bar.show { display: flex; }
@@ -982,11 +1009,11 @@
   .simple-search-row .search-box { flex: 1 1 190px; }
   .simple-search-row input { min-height: 50px; font-size: 1.04rem; }
   .simple-search-go-btn { min-height: 50px; padding: 10px 18px; font-size: 1.04rem; font-weight: 800; border-radius: 10px; }
-  .simple-search-results { display: none; margin-top: 10px; }
+  .simple-search-results { display: none; margin-top: 10px; max-height: 400px; overflow-y: auto; overscroll-behavior: contain; min-width: 0; }
   .simple-search-results.show { display: flex; flex-direction: column; gap: 8px; }
-  .simple-cand-card { border: 1.5px solid #cdd8d1; border-radius: 13px; padding: 11px 12px; background: #fff; }
-  .simple-cand-name { font-size: 1.04rem; font-weight: 800; color: #0f172a; line-height: 1.35; margin-bottom: 3px; word-break: break-word; }
-  .simple-cand-addr { font-size: 0.88rem; color: #475569; line-height: 1.38; margin-bottom: 8px; word-break: break-word; }
+  .simple-cand-card { border: 1.5px solid #cdd8d1; border-radius: 13px; padding: 11px 12px; background: #fff; min-width: 0; max-width: 100%; }
+  .simple-cand-name { font-size: 1.04rem; font-weight: 800; color: #0f172a; line-height: 1.35; margin-bottom: 3px; word-break: break-word; overflow-wrap: anywhere; }
+  .simple-cand-addr { font-size: 0.88rem; color: #475569; line-height: 1.38; margin-bottom: 8px; word-break: break-word; overflow-wrap: anywhere; }
   /* v7.1：簡易版搜尋無座標項目改採柔和文字提示 */
   .simple-cand-coord-hint { display: inline-block; margin-left: 4px; font-size: 0.82rem; font-weight: 700; color: #64748b; }
   .simple-cand-acts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
@@ -1319,7 +1346,7 @@
 <body>
 <div class="container">
   <div class="top-bar">
-    <h1>📍 位置工作台 <span id="appVersionBadge" class="ver-badge">v7.37</span> <span id="totalBadge" class="count-badge" tabindex="0" role="button" aria-label="查看全部已儲存紀錄" style="cursor:pointer;" title="點此查看全部已儲存紀錄">0 筆</span></h1>
+    <h1>📍 位置工作台 <span id="appVersionBadge" class="ver-badge">v7.42</span> <span id="totalBadge" class="count-badge" tabindex="0" role="button" aria-label="查看全部已儲存紀錄" style="cursor:pointer;" title="點此查看全部已儲存紀錄">0 筆</span></h1>
     <div class="top-actions">
       <div id="versionSwitchGroup" class="version-switch-group" role="group" aria-label="介面版本切換">
         <span id="currentModeLabel" class="mode-status-text is-simple">目前：簡易版</span>
@@ -1466,6 +1493,8 @@
         </div>
         <div id="searchHistoryBar" class="search-history-bar" style="display:none;" aria-label="最近搜尋紀錄"></div>
         <div id="placeSearchStatus" class="help-text" style="display:none; margin-top:6px;"></div>
+        <!-- v7.38：Google 地圖輔助搜尋列固定置於候選結果上方，低相似度時第一眼即可使用 -->
+        <div id="placeSearchAssistBox" class="search-fallback-assist" aria-live="polite"></div>
         <div id="placeResultsBox" class="search-results"></div>
         <div id="pickedCandidateEditPanel" class="picked-cand-panel" aria-live="polite">
           <div class="picked-cand-head">
@@ -1489,7 +1518,6 @@
             <button type="button" id="savePickedCandBtn" class="btn-success" style="width:100%; font-weight:700;">✅ 確認存入（保留正確導航座標）</button>
           </div>
         </div>
-        <div id="placeSearchAssistBox" class="search-fallback-assist" aria-live="polite"></div>
         <div id="manualExtraPanel" class="manual-extra-panel">
           <div class="manual-action-grid">
             <button id="pasteManualClipBtn" class="btn-primary btn-xs" type="button">📋 貼入剪貼簿</button>
@@ -1996,6 +2024,7 @@
           <button id="simpleStopSearchBtn" class="btn-stop-inline" type="button" title="停止目前搜尋">⏹ 停止</button>
         </div>
         <div id="simpleSearchStatus" class="help-text" style="display:none; margin-top:8px; font-size:0.94rem;"></div>
+        <div id="simplePlaceSearchAssistBox" class="search-fallback-assist simple-search-assist" aria-live="polite"></div>
         <div id="simpleSearchResults" class="simple-search-results"></div>
       </form>
     </div>
@@ -2365,6 +2394,8 @@
           <input type="text" id="slotAddressInput" placeholder="例：台北市信義區信義路五段7號 或 台北車站">
           <button type="button" id="clearSlotAddressBtn" class="inline-clear-x" title="清空地址內容" aria-label="清空地址內容">✕</button>
         </div>
+        <!-- v7.42：簡易版隱藏座標欄時，若已透過貼上連結／既有項目帶入座標，顯示簡潔鎖定確認 -->
+        <div id="simpleSlotCoordLockHint" class="help-text" style="display:none; color:#15803d; font-weight:700; margin-top:-2px; margin-bottom:4px;" aria-live="polite"></div>
         <div class="slot-full-only">
           <label class="field-label" for="slotCoordsInput">經緯度座標（選填，有座標將優先精準導航）</label>
           <div class="inline-clear-wrap">
@@ -2625,6 +2656,8 @@
         </div>
       </div>
       <textarea id="batchTripTextarea" rows="4" placeholder="新竹都城隍廟&#10;南寮漁港&#10;北埔老街"></textarea>
+      <!-- v7.41：多點行程文字區常駐提示列，顯示貼入結果或剪貼簿權限受限指引 -->
+      <div id="batchTripPasteStatus" class="help-text" style="display:none; margin-top:5px;" aria-live="polite"></div>
     </div>
     <div class="card sub-card mb-6" style="padding:8px 9px;">
       <!-- v5.97：已移除多點貼入的團名選填與切換開關，保留日期、分類與查址地區偏好 -->
@@ -2702,8 +2735,8 @@
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 <script>
 (function() {
-  // 版號常數：同步套用於畫面、標題與備份檔名（v7.16／v7.37）
-  const APP_VERSION = 'v7.37';
+  // 版號常數：同步套用於畫面、標題與備份檔名（v7.16／v7.42）
+  const APP_VERSION = 'v7.42';
   const STORAGE_KEY = 'saved_locations_v2';
   const SETTINGS_KEY = 'ntice_settings_v1';
   const SNAPSHOT_KEY = 'ntice_snapshot_v1';
@@ -2924,7 +2957,19 @@
     const now = Date.now();
     if (now - lastStorageWarnAt >= 15000 && typeof showToast === 'function') {
       lastStorageWarnAt = now;
-      showToast('⚠️ 瀏覽器儲存空間已滿或寫入失敗，請立即下載備份檔以免資料遺失', null, null, 5000);
+      // v7.40：儲存寫入失敗時於 Toast 直接提供一鍵匯出 JSON 備份快捷鈕
+      showToast(
+        '⚠️ 瀏覽器儲存空間已滿或寫入失敗，請立即下載備份檔以免資料遺失',
+        '⬇️ 立即匯出 JSON',
+        () => {
+          if (typeof triggerQuickBannerBackup === 'function') {
+            triggerQuickBannerBackup($('storageErrorBackupBtn') || $('bannerBackupBtn'));
+          } else if (typeof exportBackupJson === 'function') {
+            exportBackupJson(true);
+          }
+        },
+        7000
+      );
     }
   }
   function safeSetStorage(key, val) {
@@ -4485,6 +4530,16 @@
     if (addrEl) {
       addrEl.textContent = rawAddr || (validCoord ? `座標：${parsedCoord.lat.toFixed(6)}, ${parsedCoord.lng.toFixed(6)}` : '請輸入目的地地址、貼上座標連結，或切換分頁載入已儲存地點');
     }
+    const simpleCoordHint = $('simpleSlotCoordLockHint');
+    if (simpleCoordHint) {
+      if (settings && settings.simpleMode && validCoord) {
+        simpleCoordHint.textContent = `📍 已鎖定精準座標（${parsedCoord.lat.toFixed(5)}, ${parsedCoord.lng.toFixed(5)}）`;
+        simpleCoordHint.style.display = 'block';
+      } else {
+        simpleCoordHint.textContent = '';
+        simpleCoordHint.style.display = 'none';
+      }
+    }
   }
   function renderSlotStylePickers() {
     const eff = getDraftSlotEffectiveStyle();
@@ -4916,26 +4971,13 @@
       }
     );
   }
-  // v5.81：貼上地圖分享文字／連結／座標，自動填入捷徑欄位並反查地址；v5.93 加入停止控制與反查逾時保護
-  async function handleSlotPasteParse() {
+  // v5.81／v7.40／v7.41：解析捷徑分享文字／連結／座標並填入欄位與反查地址（按鈕貼上與輸入框 paste 事件共用）
+  async function applySlotRawParse(raw, opts) {
     const addrEl = $('slotAddressInput');
     const coordsEl = $('slotCoordsInput');
     const labelEl = $('slotCustomLabelInput');
-    let raw = '';
-    try {
-      if (navigator.clipboard && navigator.clipboard.readText) {
-        const clipText = await navigator.clipboard.readText();
-        if (clipText && clipText.trim()) raw = clipText.trim();
-      }
-    } catch (e) {}
-    if (!raw) {
-      raw = [addrEl && addrEl.value, coordsEl && coordsEl.value].filter(Boolean).join(' ').trim();
-    }
-    if (!raw) {
-      setSlotGeoStatusMsg('⚠️ 剪貼簿無內容或未授權，請先貼入地址／座標到上方欄位再試', 'warn');
-      if (addrEl) addrEl.focus();
-      return;
-    }
+    const fromDirectPaste = !!(opts && opts.fromDirectPaste);
+    if (addrEl && typeof addrEl._pasteRestoreFn === 'function') addrEl._pasteRestoreFn();
     cancelActiveSlotGeoTask(true);
     const mySeq = slotGeoSearchSeq;
     const parsed = parseSmartManualText(raw);
@@ -4946,7 +4988,7 @@
       if (parsed.name && labelEl && !labelEl.value.trim()) {
         labelEl.value = parsed.name.slice(0, 14);
       }
-      if (parsed.address && addrEl && !addrEl.value.trim()) {
+      if (parsed.address && addrEl && (fromDirectPaste || !addrEl.value.trim())) {
         addrEl.value = parsed.address;
       }
       renderSlotModalPreview();
@@ -4970,7 +5012,7 @@
         const cleanAddr = (geo && !geo.failed && !geo.timedOut && !geo.aborted && geo.address && !geo.address.startsWith('（'))
           ? stripTrailingTwPostcode(toTraditionalZhTw(geo.address))
           : '';
-        if (cleanAddr && addrEl && (!addrEl.value.trim() || !parsed.address)) {
+        if (cleanAddr && addrEl && (fromDirectPaste ? (!parsed.address || addrEl.value.trim() === raw) : (!addrEl.value.trim() || !parsed.address))) {
           addrEl.value = cleanAddr;
         }
         if (labelEl && !labelEl.value.trim()) {
@@ -4997,7 +5039,7 @@
     }
     if (parsed.address || parsed.name) {
       if (parsed.address && addrEl) addrEl.value = parsed.address;
-      else if (parsed.name && addrEl && !addrEl.value.trim()) addrEl.value = parsed.name;
+      else if (parsed.name && addrEl && (fromDirectPaste || !addrEl.value.trim())) addrEl.value = parsed.name;
       if (parsed.name && labelEl && !labelEl.value.trim()) labelEl.value = parsed.name.slice(0, 14);
       renderSlotModalPreview();
       setSlotGeoStatusMsg('✅ 已從文字萃取目的地，若需精準座標可點「🔍 依內容查座標」', 'ok');
@@ -5008,6 +5050,26 @@
       return;
     }
     setSlotGeoStatusMsg('⚠️ 無法辨識座標或地址，請改貼含經緯度或地址的分享內容', 'warn');
+  }
+  async function handleSlotPasteParse() {
+    const addrEl = $('slotAddressInput');
+    const coordsEl = $('slotCoordsInput');
+    if (addrEl) {
+      try { addrEl.focus(); } catch (e) {}
+    }
+    const res = await tryReadClipboardTextSafe();
+    let raw = res.ok ? res.text : '';
+    if (!raw) {
+      raw = [addrEl && addrEl.value, coordsEl && coordsEl.value].filter(Boolean).join(' ').trim();
+    }
+    if (!raw) {
+      promptManualPasteFallback(addrEl, res.reason, msg => setSlotGeoStatusMsg(msg, 'warn'));
+      return;
+    }
+    if (res.ok && typeof showToast === 'function') {
+      showToast('📋 已貼入剪貼簿內容，正在解析...');
+    }
+    await applySlotRawParse(raw, { fromDirectPaste: false });
   }
   // v5.81：依捷徑目的地或按鈕名稱線上查詢座標；v5.93 加入停止中止、8.5 秒整體逾時與弱網降載
   async function handleSlotGeoSearch() {
@@ -5748,6 +5810,8 @@
     });
   }
   function syncQuickParkFollowupState(remapMap) {
+    // v7.38：先同步「順手改名／分類」提示列，避免因目前沒有 lastQuickParkingId 而提早 return 漏同步
+    syncQuickNoteFollowupState(remapMap);
     if (!state.lastQuickParkingId) return;
     if (remapMap && remapMap.has(state.lastQuickParkingId)) {
       state.lastQuickParkingId = remapMap.get(state.lastQuickParkingId);
@@ -5761,7 +5825,6 @@
     if ($('quickParkFollowupTitle')) {
       $('quickParkFollowupTitle').textContent = `🅿️ 已記「${target.note}」｜可補填車格`;
     }
-    syncQuickNoteFollowupState(remapMap);
   }
   function syncQuickNoteFollowupState(remapMap) {
     if (!state.lastQuickNoteId) return;
@@ -8600,14 +8663,24 @@
     }
     return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(full || '台灣')}`;
   }
-  function renderGeoFallbackAssist(boxEl, queryText, cityHint, msg, actionAttr, actionLabel) {
+  // v7.38：支援完整警示引導／常駐精簡小列雙模式，固定提供 Google 地圖搜尋與一鍵貼回自動解析
+  function renderGeoFallbackAssist(boxEl, queryText, cityHint, msg, actionAttr, actionLabel, opts) {
     if (!boxEl) return;
+    const isCompact = !!(opts && opts.compact);
+    const isSimple = !!(opts && opts.isSimple);
     const gUrl = buildGoogleMapsSearchUrl(queryText, cityHint);
+    const gMapBtnText = isCompact ? '🗺️ Google 地圖搜' : '🗺️ 在 Google 地圖搜尋';
+    const pasteBtnText = isCompact ? '📋 貼回結果' : '📋 貼上剛查到的位置';
+    const extraManualBtn = (!isSimple && !isCompact && actionAttr && actionLabel)
+      ? `<button type="button" class="btn-outline btn-xs" ${actionAttr}>${esc(actionLabel)}</button>`
+      : '';
+    boxEl.classList.toggle('is-compact', isCompact);
     boxEl.innerHTML = `
-      <span class="assist-msg">💡 ${esc(msg)}</span>
+      <span class="assist-msg">${isCompact ? '🔎' : '💡'} ${esc(msg)}</span>
       <div class="search-fallback-actions">
-        <a class="nav-link" href="${esc(gUrl)}" target="_blank" rel="noopener noreferrer">🗺️ 在 Google 地圖搜尋</a>
-        <button type="button" class="btn-outline btn-xs" ${actionAttr}>${esc(actionLabel)}</button>
+        <a class="nav-link assist-gmap-btn" href="${esc(gUrl)}" target="_blank" rel="noopener noreferrer">${gMapBtnText}</a>
+        <button type="button" class="btn-primary btn-xs assist-paste-btn" data-act="paste-back-assist">${pasteBtnText}</button>
+        ${extraManualBtn}
       </div>
     `;
     boxEl.classList.add('show');
@@ -11350,7 +11423,9 @@
     if ($('pickedCandNameInput')) $('pickedCandNameInput').value = initTitle;
     if ($('pickedCandAddrInput')) $('pickedCandAddrInput').value = cand.address || '';
     if ($('pickedCoordLockText')) {
-      $('pickedCoordLockText').textContent = `🧭 已鎖定導航座標：${cand.lat}, ${cand.lng}（可自由修改上方地址文字，絕不覆蓋正確座標）`;
+      $('pickedCoordLockText').textContent = hasValidCoords(cand.lat, cand.lng)
+        ? `🧭 已鎖定導航座標：${cand.lat}, ${cand.lng}（可自由修改上方地址文字，絕不覆蓋正確座標）`
+        : '📍 本筆依地址／名稱帶入（目前無精確座標，導航時將以地址查詢）';
     }
     syncPickedOverrideNotice(initTitle);
     const panel = $('pickedCandidateEditPanel');
@@ -11396,12 +11471,22 @@
     else activeSearchMeta.userStopped = true;
     activeSearchController.abort();
   }
+  function clearPlaceSearchAssistBoxes() {
+    ['placeSearchAssistBox', 'simplePlaceSearchAssistBox'].forEach(id => {
+      const box = $(id);
+      if (box) {
+        box.innerHTML = '';
+        box.classList.remove('show', 'is-compact');
+      }
+    });
+  }
   async function searchPlaceCandidates() {
-    const rawQ = placeQueryInput.value.trim();
+    const inputRawQ = placeQueryInput.value.trim();
     placeSearchStatus.style.display = 'block';
     syncSimpleSearchStatus('', true);
-    if (!rawQ) {
+    if (!inputRawQ) {
       setDualSearchStatus('請先輸入地點名稱、地址，或貼上座標／Google 地圖連結。', true);
+      clearPlaceSearchAssistBoxes();
       return;
     }
     if (activeSearchController) {
@@ -11416,7 +11501,7 @@
     if ($('simpleSearchBtn')) $('simpleSearchBtn').disabled = true;
     setPlaceSearchStopVisible(true);
     state.lastSearchCandidates = [];
-    state.lastSearchQuery = rawQ;
+    state.lastSearchQuery = inputRawQ;
     hidePickedCandidatePanel(false);
     placeResultsBox.innerHTML = '';
     placeResultsBox.classList.remove('show');
@@ -11424,9 +11509,19 @@
       $('simpleSearchResults').innerHTML = '';
       $('simpleSearchResults').classList.remove('show');
     }
-    const assistBox = $('placeSearchAssistBox');
-    if (assistBox) { assistBox.innerHTML = ''; assistBox.classList.remove('show'); }
-    const coords = extractCoordsFromText(rawQ);
+    clearPlaceSearchAssistBoxes();
+    // v7.38：若貼入 Google 地圖分享文字／網址（無純座標時），先萃取純淨店名與地址避免整串網址拖垮相似度
+    const smartParsedInput = parseSmartManualText(inputRawQ);
+    const rawQ = (!smartParsedInput.coords && (smartParsedInput.hasAnyUrl || smartParsedInput.hasShortLink) && (smartParsedInput.address || smartParsedInput.name))
+      ? (smartParsedInput.address || smartParsedInput.name)
+      : inputRawQ;
+    if (!smartParsedInput.coords && smartParsedInput.hasShortLink && !smartParsedInput.address && !smartParsedInput.name) {
+      setDualSearchStatus('⚠️ 短網址（maps.app.goo.gl）受瀏覽器跨網域限制無法展開，請改貼「完整地址／店名」或長按插針「複製座標」：', true);
+      renderPlaceSearchAssist(inputRawQ, 'empty', '');
+      releaseActiveSearchUi(meta);
+      return;
+    }
+    const coords = smartParsedInput.coords || extractCoordsFromText(inputRawQ);
     if (coords && hasValidCoords(coords.lat, coords.lng)) {
       const lat = coords.lat.toFixed(6);
       const lng = coords.lng.toFixed(6);
@@ -11503,16 +11598,18 @@
       } else {
         const timeoutMsg = '⏱️ 網路較慢或圖資回應逾時，未能完成搜尋；請檢查網路，或改用下方 Google 地圖找地點／貼回座標：';
         placeSearchStatus.textContent = timeoutMsg;
-        syncSimpleSearchStatus('⏱️ 網路較慢或逾時，可重試或縮小搜尋範圍。', true);
+        syncSimpleSearchStatus('⏱️ 網路較慢或圖資逾時，可重試或用下方 Google 地圖搜尋後貼回：', true);
         renderPlaceSearchAssist(rawQ, 'timeout', assistCity);
       }
     };
+    // v7.39：偵測弱網路時縮短線上總搜尋上限至 9 秒，加快引導至 Google 地圖搜尋與貼回
+    const searchTimeoutMs = isWeakNetworkHint() ? 9000 : 14000;
     timer = controller ? setTimeout(() => {
       if (activeSearchMeta === meta) {
         meta.timedOut = true;
         controller.abort();
       }
-    }, 14000) : null;
+    }, searchTimeoutMs) : null;
     const bgCoordsPromise = (!state.currentRefCoords && typeof navigator !== 'undefined' && navigator.geolocation)
       ? ensureCurrentCoordsAsync(1400).catch(() => null)
       : null;
@@ -11628,9 +11725,29 @@
       if (!rankedItems.length) {
         if (timer) { clearTimeout(timer); timer = null; }
         pruneSearchHistory(rawQ);
-        const notFoundMsg = `找不到與「${rawQ}」相符的台灣地點（搜尋僅限台灣），可加上縣市／路名再試，或改用下方 Google 地圖輔助定位：`;
+        // v7.38：若為 Google 地圖貼回的台灣完整地址或名稱，即使免費圖資未命中，仍提供一筆免座標快速儲存卡供簡易／專業版一鍵記下
+        if (smartParsedInput && (smartParsedInput.address || (smartParsedInput.hasAnyUrl && smartParsedInput.name))) {
+          const fallbackTitle = smartParsedInput.name || smartParsedInput.address;
+          const fallbackAddr = smartParsedInput.address || '（由貼上內容帶入，依名稱導航）';
+          state.lastSearchCandidates = [{
+            name: fallbackTitle,
+            displayName: fallbackTitle,
+            address: fallbackAddr,
+            matchedHint: '已萃取貼上資料（無座標，可依地址導航）',
+            distText: '',
+            distSourceLabel: '',
+            isPureAddressNoPoi: false,
+            lat: '0.000000',
+            lng: '0.000000'
+          }];
+          setDualSearchStatus('✅ 已從貼上內容帶入地點資料（無精確座標，仍可按「導航」或直接存入）：', true);
+          renderSearchCandidates({ lowConfidence: false });
+          renderPlaceSearchAssist(rawQ, 'compact', gAssistCity);
+          return;
+        }
+        const notFoundMsg = `找不到與「${rawQ}」相符的台灣地點（搜尋僅限台灣），可加上縣市／路名再試，或直接用上方 Google 地圖搜尋後貼回：`;
         placeSearchStatus.textContent = notFoundMsg;
-        syncSimpleSearchStatus(`找不到與「${rawQ}」相符的台灣地點，請加上縣市或路名再試。`, true);
+        syncSimpleSearchStatus(`找不到與「${rawQ}」相符的台灣地點，建議用 Google 地圖搜尋後貼回地址或座標：`, true);
         renderPlaceSearchAssist(rawQ, 'empty', gAssistCity);
         return;
       }
@@ -11684,17 +11801,26 @@
       const expandNote = expandedToAllTw
         ? `（${targetFilterCity}查無相符結果，已自動放寬至全台）`
         : (targetFilterCity ? `（${targetFilterCity}）` : '');
+      const collapseLowConf = isLowConfidence || onlyAuxResults;
       const resStatusMsg = isLowConfidence
-        ? `⚠️ 核心字詞相似度過低，未自動選取；以下為最接近的 ${state.lastSearchCandidates.length} 筆候選${expandNote}（可點名稱挑選並微調）：`
+        ? `⚠️ 關鍵字相似度過低${expandNote}，已先收合相近結果避免佔滿畫面；建議直接用下方 Google 地圖搜尋後貼回：`
         : (onlyAuxResults
-          ? `⚠️ 目前僅找到附屬設施（如充電站／停車場）${expandNote}，建議參考下方 Google 地圖確認主建物：`
+          ? `⚠️ 目前僅找到附屬設施（充電站／停車場）${expandNote}，已暫時收合；建議用 Google 地圖確認主建物：`
           : `找到 ${state.lastSearchCandidates.length} 筆台灣結果${expandNote}，點「存入」即加入（點名稱可微調地址）：`);
       placeSearchStatus.textContent = resStatusMsg;
-      syncSimpleSearchStatus(`找到 ${state.lastSearchCandidates.length} 筆結果，可直接點「導航」或「記下來」：`, true);
-      renderSearchCandidates();
-      if (isLowConfidence || onlyAuxResults) {
+      const simpleResMsg = isLowConfidence
+        ? `⚠️ 找不到完全相符的地點${expandNote}，建議按下方「在 Google 地圖搜尋」，複製地址或座標後再按「貼上剛查到的位置」：`
+        : (onlyAuxResults
+          ? `⚠️ 只找到停車場或充電站等周邊設施${expandNote}，建議用下方 Google 地圖找正確位置：`
+          : `找到 ${state.lastSearchCandidates.length} 筆結果，可直接點「導航」或「記下來」：`);
+      syncSimpleSearchStatus(simpleResMsg, true);
+      if (collapseLowConf) {
         renderPlaceSearchAssist(rawQ, onlyAuxResults ? 'aux_only' : 'low_conf', gAssistCity);
+      } else {
+        // v7.38：一般搜尋有命中時仍常駐一行輕量 Google 地圖搜尋與貼回按鈕，防止名稱相似卻找錯分店
+        renderPlaceSearchAssist(rawQ, 'compact', gAssistCity);
       }
+      renderSearchCandidates({ lowConfidence: collapseLowConf });
     } catch (err) {
       if (timer) { clearTimeout(timer); timer = null; }
       if ((err && err.name === 'AbortError') || (controller && controller.signal.aborted)) {
@@ -11774,27 +11900,46 @@
     bar.style.display = 'flex';
   }
   function renderPlaceSearchAssist(rawQuery, reasonMode, cityHint) {
-    const msg = reasonMode === 'timeout'
-      ? '目前網路較慢或圖資回應逾時：可改用 Google 地圖搜尋後「複製完整地址」或「長按插針複製經緯度」再貼回補登'
-      : (reasonMode === 'empty'
-        ? '公開圖資查無相符地點？外開 Google 地圖搜尋後，可「複製完整地址」或「長按插針複製經緯度」再切至手動補登貼回'
-        : (reasonMode === 'aux_only'
-          ? '公開圖資僅收錄附屬設施（充電站／停車場），建議用 Google 地圖確認主建物並複製地址／座標貼回'
-          : '核心關鍵字相似度過低：請於上方清單手動挑選，或改用 Google 地圖搜尋確認後複製地址／座標貼回'));
+    const isCompact = reasonMode === 'compact';
+    const msg = isCompact
+      ? '沒找到想要的那間？'
+      : (reasonMode === 'timeout'
+        ? '圖資回應逾時：請用 Google 地圖搜尋後「複製地址」或「長按插針複製座標」，回來一鍵貼上即可：'
+        : (reasonMode === 'empty'
+          ? '免費圖資查無此地點：建議用 Google 地圖搜尋後「複製地址／座標」，點右側直接貼回：'
+          : (reasonMode === 'aux_only'
+            ? '免費圖資僅找到充電站或停車場：建議改用 Google 地圖確認主建物後複製貼回：'
+            : '相似度偏低（相近結果已先收合）：改用 Google 地圖精準查找並複製地址／座標貼回：')));
     renderGeoFallbackAssist(
       $('placeSearchAssistBox'),
       rawQuery,
       cityHint,
       msg,
       'data-act="switch-manual-assist"',
-      '✏️ 貼回地址／座標補登'
+      '✏️ 切手動欄',
+      { compact: isCompact, isSimple: false }
+    );
+    const simpleMsg = isCompact
+      ? '沒找到正確店家？可改用 Google 地圖查完再貼回：'
+      : (reasonMode === 'timeout'
+        ? '查詢較慢或逾時：點左側開 Google 地圖查詢，複製地址或座標後按右側貼回：'
+        : '點左側去 Google 地圖搜尋，複製「完整地址」或「座標」後回來按右側貼上：');
+    renderGeoFallbackAssist(
+      $('simplePlaceSearchAssistBox'),
+      rawQuery,
+      cityHint,
+      simpleMsg,
+      '',
+      '',
+      { compact: isCompact, isSimple: true }
     );
   }
-  function renderSearchCandidates() {
+  function renderSearchCandidates(opts) {
+    const isLowConfDrawer = !!(opts && opts.lowConfidence);
     const allTags = getAllKnownTags();
     const tagOptsHtml = buildTagOptionsHtml(allTags, false);
     const preferredTag = allTags.includes(tagInput.value) ? tagInput.value : '行程';
-    placeResultsBox.innerHTML = state.lastSearchCandidates.map((c, idx) => {
+    const proCardsHtml = state.lastSearchCandidates.map((c, idx) => {
       const { preferredHref, preferredSchemeHref } = getItemNavAndMapLinks({ note: c.displayName || c.name, address: c.address, lat: c.lat, lng: c.lng });
       const hintText = c.matchedHint && c.matchedHint !== c.address ? `（${c.matchedHint}）` : '';
       const distTitleAttr = c.distSourceLabel ? ` title="距離計算基準：${esc(c.distSourceLabel)}"` : '';
@@ -11813,15 +11958,29 @@
         </div>
       `;
     }).join('');
+    if (isLowConfDrawer && state.lastSearchCandidates.length > 0) {
+      placeResultsBox.innerHTML = `
+        <div class="low-conf-cand-drawer">
+          <button type="button" class="low-conf-toggle-btn" data-low-conf-toggle="1" data-count="${state.lastSearchCandidates.length}" aria-expanded="false">
+            <span>🔍 查看相近參考結果（${state.lastSearchCandidates.length} 筆，相似度偏低）</span>
+            <span aria-hidden="true">▾</span>
+          </button>
+          <div class="low-conf-cand-list">${proCardsHtml}</div>
+        </div>
+      `;
+    } else {
+      placeResultsBox.innerHTML = proCardsHtml;
+    }
     placeResultsBox.querySelectorAll('select.place-tag-select').forEach(sel => {
       sel.value = preferredTag;
     });
     placeResultsBox.classList.add('show');
-    // v5.88／v7.1：簡易版搜尋結果卡片移除分類下拉選單，僅保留名稱、地址（無座標加柔和提示）與兩顆大操作按鈕
+    // v5.88／v7.1／v7.38：簡易版搜尋結果卡片於低相似度時預設收合抽屜，正常結果加上高度上限與斷行防護
     const simpleResEl = $('simpleSearchResults');
     if (simpleResEl) {
       if (state.lastSearchCandidates.length > 0) {
-        simpleResEl.innerHTML = state.lastSearchCandidates.slice(0, 6).map((c, idx) => {
+        const simpleList = state.lastSearchCandidates.slice(0, 6);
+        const simpleCardsHtml = simpleList.map((c, idx) => {
           const hasCoord = hasValidCoords(c.lat, c.lng);
           const { preferredHref, preferredSchemeHref } = getItemNavAndMapLinks({ note: c.displayName || c.name, address: c.address, lat: c.lat, lng: c.lng });
           const distBadge = c.distText ? ` <span class="place-dist-badge">距 ${esc(c.distText)}</span>` : '';
@@ -11838,6 +11997,19 @@
             </div>
           `;
         }).join('');
+        if (isLowConfDrawer) {
+          simpleResEl.innerHTML = `
+            <div class="low-conf-cand-drawer">
+              <button type="button" class="low-conf-toggle-btn" data-low-conf-toggle="1" data-count="${simpleList.length}" aria-expanded="false">
+                <span>🔍 查看相近參考結果（${simpleList.length} 筆，相似度偏低）</span>
+                <span aria-hidden="true">▾</span>
+              </button>
+              <div class="low-conf-cand-list">${simpleCardsHtml}</div>
+            </div>
+          `;
+        } else {
+          simpleResEl.innerHTML = simpleCardsHtml;
+        }
         simpleResEl.classList.add('show');
       } else {
         simpleResEl.innerHTML = '';
@@ -12937,6 +13109,9 @@
     hidePickedCandidatePanel(true);
     const assistBox = $('placeSearchAssistBox');
     if (assistBox && state.manualMode) { assistBox.innerHTML = ''; assistBox.classList.remove('show'); }
+    if (placeQueryInput && typeof placeQueryInput._pasteRestoreFn === 'function') {
+      placeQueryInput._pasteRestoreFn();
+    }
     if (state.manualMode) {
       placeQueryInput.placeholder = '貼上 Google 地圖分享內容、地址或座標（貼上自動解析）';
       placeSearchBtn.textContent = '解析';
@@ -15654,6 +15829,10 @@
         broadcastSync('locations');
       }, () => {
         idbState.pendingAsyncWrites = Math.max(0, idbState.pendingAsyncWrites - 1);
+        // v7.39：idbSet 異常 reject 時補上 localStorage 備援與寫入失敗警示
+        if (seq !== idbState.saveSeq) return;
+        if (!safeSetStorage(STORAGE_KEY, jsonStr)) warnStorageWriteFailure();
+        broadcastSync('locations');
       });
     } else {
       let lsOk = false;
@@ -15685,6 +15864,9 @@
           broadcastSync('locations');
         }, () => {
           if (trackPending) idbState.pendingAsyncWrites = Math.max(0, idbState.pendingAsyncWrites - 1);
+          if (seq !== idbState.saveSeq) return;
+          if (!lsOk) warnStorageWriteFailure();
+          broadcastSync('locations');
         });
       } else {
         if (!lsOk) idbState.lastMode = 'localStorage';
@@ -17395,6 +17577,20 @@
       dupReason: ''
     };
   }
+  // v7.41：更新多點文字行程彈窗內嵌貼入提示列
+  function setBatchTripPasteStatus(msg, tone) {
+    const el = $('batchTripPasteStatus');
+    if (!el) return;
+    const text = String(msg || '').trim();
+    if (!text) {
+      el.textContent = '';
+      el.style.display = 'none';
+      return;
+    }
+    el.textContent = text;
+    el.style.display = 'block';
+    el.style.color = tone === 'warn' ? '#b45309' : (tone === 'ok' ? '#15803d' : '#475569');
+  }
   function resetBatchTextTripState(isDismiss) {
     const bt = state.batchTextTrip;
     bt.jobId++;
@@ -17414,6 +17610,9 @@
     bt.isSearching = false;
     if (!isDismiss) return;
     bt.items = [];
+    setBatchTripPasteStatus('', '');
+    const ta = $('batchTripTextarea');
+    if (ta && typeof ta._pasteRestoreFn === 'function') ta._pasteRestoreFn();
     const progWrap = $('batchTripProgressWrap');
     if (progWrap) progWrap.classList.remove('show');
     const progFill = $('batchTripProgressFill');
@@ -19348,21 +19547,80 @@
     quickParkFollowup.classList.remove('show');
   });
   onEl('searchCardCollapsedBar', 'click', () => setSearchCardExpanded(true, true));
+  // v7.39：統一剪貼簿讀取與降級引導工具（區分「無權限／iframe 限制」與「剪貼簿為空」，並確保必有視覺聚焦＋Toast 回饋）
+  async function tryReadClipboardTextSafe() {
+    if (typeof navigator === 'undefined' || !navigator.clipboard || typeof navigator.clipboard.readText !== 'function') {
+      return { ok: false, reason: 'unsupported', text: '' };
+    }
+    try {
+      const text = await navigator.clipboard.readText();
+      const trimmed = String(text || '').trim();
+      if (!trimmed) return { ok: false, reason: 'empty', text: '' };
+      return { ok: true, reason: 'ok', text: trimmed };
+    } catch (err) {
+      return { ok: false, reason: 'denied', text: '' };
+    }
+  }
+  function promptManualPasteFallback(targetInput, reason, contextOrStatusCb) {
+    const isTextarea = !!(targetInput && targetInput.tagName === 'TEXTAREA');
+    if (targetInput) {
+      try { targetInput.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) {}
+      try { targetInput.focus(); } catch (e) {}
+      try { if (targetInput.value && !isTextarea) targetInput.select(); } catch (e) {}
+      if (!targetInput.classList.contains('paste-target-pulse')) {
+        targetInput.dataset.pasteOrigPlaceholder = targetInput.placeholder || '';
+      }
+      if (typeof targetInput._pasteRestoreFn === 'function') {
+        targetInput.removeEventListener('input', targetInput._pasteRestoreFn);
+        targetInput.removeEventListener('blur', targetInput._pasteRestoreFn);
+      }
+      targetInput.placeholder = isTextarea
+        ? '請在此處按 Ctrl+V 或長按選「貼上」多行行程文字'
+        : '請在此處按 Ctrl+V 或長按選「貼上」（貼上即自動解析）';
+      targetInput.classList.add('paste-target-pulse');
+      clearTimeout(targetInput._pastePulseTimer);
+      const restorePulse = () => {
+        clearTimeout(targetInput._pastePulseTimer);
+        targetInput.classList.remove('paste-target-pulse');
+        if (targetInput.dataset.pasteOrigPlaceholder !== undefined) {
+          targetInput.placeholder = targetInput.dataset.pasteOrigPlaceholder;
+          delete targetInput.dataset.pasteOrigPlaceholder;
+        }
+        targetInput.removeEventListener('input', restorePulse);
+        targetInput.removeEventListener('blur', restorePulse);
+        targetInput._pasteRestoreFn = null;
+      };
+      targetInput._pasteRestoreFn = restorePulse;
+      targetInput._pastePulseTimer = setTimeout(restorePulse, 2800);
+      targetInput.addEventListener('input', restorePulse, { once: true });
+      targetInput.addEventListener('blur', restorePulse, { once: true });
+    }
+    const isEmpty = reason === 'empty';
+    const guideMsg = isEmpty
+      ? '⚠️ 剪貼簿目前沒有文字，請先複製內容，或直接在亮起輸入框貼上。'
+      : '📋 瀏覽器限制自動讀取剪貼簿：請直接在亮起輸入框按 Ctrl+V 或長按選「貼上」！';
+    const toastMsg = isEmpty
+      ? '⚠️ 剪貼簿目前是空的，請先複製文字、地址或座標'
+      : '📋 請在亮起輸入框按 Ctrl+V 或長按「貼上」';
+    if (typeof contextOrStatusCb === 'function') contextOrStatusCb(guideMsg);
+    else if (contextOrStatusCb) syncSimpleSearchStatus(guideMsg, true);
+    else setManualStatus(guideMsg, 'warn');
+    showToast(toastMsg);
+  }
   onEl('quickPasteLinkBtn', 'click', async () => {
     setSearchOrManualMode(true);
-    try {
-      if (navigator.clipboard && navigator.clipboard.readText) {
-        const clip = await navigator.clipboard.readText();
-        if (clip && clip.trim()) {
-          placeQueryInput.value = clip.trim();
-          clearPlaceQueryBtn.classList.add('show');
-          parseCoordsOrUrl(clip.trim());
-          return;
-        }
-      }
-    } catch (err) {}
-    if (placeQueryInput) placeQueryInput.focus();
-    setManualStatus('請於上方輸入框貼上 Google 地圖分享內容、地址或座標。', 'warn');
+    if (placeQueryInput) {
+      try { placeQueryInput.focus(); } catch (e) {}
+    }
+    const res = await tryReadClipboardTextSafe();
+    if (res.ok) {
+      placeQueryInput.value = res.text;
+      clearPlaceQueryBtn.classList.add('show');
+      showToast('📋 已貼入內容，正在解析...');
+      parseCoordsOrUrl(res.text);
+      return;
+    }
+    promptManualPasteFallback(placeQueryInput, res.reason, false);
   });
   onEl('clearSearchDraftBtn', 'click', clearAllSearchDrafts);
   onEl('collapseSearchCardBtn', 'click', () => setSearchCardExpanded(false, false));
@@ -19714,8 +19972,22 @@
     syncSimpleSlotHiddenCoordsOnAddrEdit();
     renderSlotModalPreview();
   });
+  // v7.41：快速導航設定欄貼上座標、地圖連結或多行分享文字時立即自動解析並帶入
+  $('slotAddressInput').addEventListener('paste', e => {
+    const pasted = (e.clipboardData && e.clipboardData.getData('text')) || '';
+    if (!pasted.trim()) return;
+    if (extractCoordsFromText(pasted) || /https?:\/\/\S+/i.test(pasted) || /[\r\n]/.test(pasted.trim())) {
+      setTimeout(() => {
+        const val = ($('slotAddressInput') && $('slotAddressInput').value || '').trim();
+        if (!val) return;
+        showToast('📋 已自動解析貼上內容');
+        applySlotRawParse(val, { fromDirectPaste: true });
+      }, 30);
+    }
+  });
   $('clearSlotAddressBtn').addEventListener('click', () => {
     const inp = $('slotAddressInput');
+    if (inp && typeof inp._pasteRestoreFn === 'function') inp._pasteRestoreFn();
     inp.value = '';
     syncSimpleSlotHiddenCoordsOnAddrEdit();
     renderSlotModalPreview();
@@ -19724,6 +19996,7 @@
   $('slotCoordsInput').addEventListener('input', renderSlotModalPreview);
   $('clearSlotCoordsBtn').addEventListener('click', () => {
     const inp = $('slotCoordsInput');
+    if (inp && typeof inp._pasteRestoreFn === 'function') inp._pasteRestoreFn();
     inp.value = '';
     renderSlotModalPreview();
     inp.focus();
@@ -20107,6 +20380,18 @@
     }
     applySimpleMode(on);
     persistSettings();
+    // v7.39：切換簡易版／專業版時雙向同步搜尋框文字（排除手動補登草稿干擾）
+    const simpleInEl = $('simplePlaceQueryInput');
+    if (simpleInEl && placeQueryInput && !state.manualMode) {
+      if (on && placeQueryInput.value && !simpleInEl.value) {
+        simpleInEl.value = placeQueryInput.value;
+        if ($('simpleClearQueryBtn')) $('simpleClearQueryBtn').classList.toggle('show', simpleInEl.value.length > 0);
+      } else if (!on && simpleInEl.value && !placeQueryInput.value) {
+        placeQueryInput.value = simpleInEl.value;
+        if (clearPlaceQueryBtn) clearPlaceQueryBtn.classList.toggle('show', placeQueryInput.value.length > 0);
+        syncSearchCardCollapsedHint();
+      }
+    }
     // v6.5／v7.8：切換簡易版／專業版時同步重繪清單與近期紀錄，確保專業版錨點樣式即時切換
     if (typeof renderProSmartReturnCard === 'function') renderProSmartReturnCard();
     if (typeof renderMainList === 'function') renderMainList();
@@ -20191,11 +20476,28 @@
       if (placeQueryInput) placeQueryInput.value = '';
       if (clearPlaceQueryBtn) clearPlaceQueryBtn.classList.remove('show');
       syncSimpleSearchStatus('', false);
+      clearPlaceSearchAssistBoxes();
       if ($('simpleSearchResults')) {
         $('simpleSearchResults').innerHTML = '';
         $('simpleSearchResults').classList.remove('show');
       }
       $('simplePlaceQueryInput').focus();
+    });
+    // v7.38：簡易版搜尋框貼上座標或 Google 地圖連結時自動帶入解析
+    $('simplePlaceQueryInput').addEventListener('paste', e => {
+      const pasted = (e.clipboardData && e.clipboardData.getData('text')) || '';
+      if (!pasted.trim()) return;
+      if (extractCoordsFromText(pasted) || /https?:\/\/\S+/i.test(pasted) || /[\r\n]/.test(pasted.trim())) {
+        setTimeout(() => {
+          const val = $('simplePlaceQueryInput').value.trim();
+          $('simpleClearQueryBtn').classList.toggle('show', val.length > 0);
+          if (placeQueryInput) {
+            placeQueryInput.value = $('simplePlaceQueryInput').value;
+            if (clearPlaceQueryBtn) clearPlaceQueryBtn.classList.toggle('show', val.length > 0);
+          }
+          if (val) searchPlaceCandidates();
+        }, 30);
+      }
     });
   }
   onEl('simpleSearchWrap', 'submit', e => {
@@ -20205,7 +20507,28 @@
     }
     searchPlaceCandidates();
   });
+  function toggleLowConfDrawer(toggleBtn) {
+    if (!toggleBtn) return;
+    const drawer = toggleBtn.closest('.low-conf-cand-drawer');
+    if (!drawer) return;
+    const nextOpen = !drawer.classList.contains('is-open');
+    drawer.classList.toggle('is-open', nextOpen);
+    toggleBtn.setAttribute('aria-expanded', nextOpen ? 'true' : 'false');
+    const cnt = toggleBtn.getAttribute('data-count') || '';
+    const spans = toggleBtn.querySelectorAll('span');
+    if (spans[0]) {
+      spans[0].textContent = nextOpen
+        ? `▲ 收合相近參考結果（${cnt} 筆，相似度偏低）`
+        : `🔍 查看相近參考結果（${cnt} 筆，相似度偏低）`;
+    }
+    if (spans[1]) spans[1].textContent = nextOpen ? '▴' : '▾';
+  }
   onEl('simpleSearchResults', 'click', e => {
+    const lowConfBtn = e.target.closest('button[data-low-conf-toggle]');
+    if (lowConfBtn) {
+      toggleLowConfDrawer(lowConfBtn);
+      return;
+    }
     const saveBtn = e.target.closest('button[data-simple-cand-save]');
     if (!saveBtn) return;
     const idx = parseInt(saveBtn.getAttribute('data-simple-cand-save'), 10);
@@ -20337,7 +20660,13 @@
       e.preventDefault();
     }
   });
-  bindImeInput(placeQueryInput, clearPlaceQueryBtn, () => isComposingPlaceQuery, v => { isComposingPlaceQuery = v; }, () => syncSearchCardCollapsedHint());
+  bindImeInput(placeQueryInput, clearPlaceQueryBtn, () => isComposingPlaceQuery, v => { isComposingPlaceQuery = v; }, () => {
+    if (!state.manualMode && $('simplePlaceQueryInput')) {
+      $('simplePlaceQueryInput').value = placeQueryInput.value;
+      if ($('simpleClearQueryBtn')) $('simpleClearQueryBtn').classList.toggle('show', placeQueryInput.value.length > 0);
+    }
+    syncSearchCardCollapsedHint();
+  });
   function resetPlaceSearchBox(focusInput) {
     if (activeSearchMeta && activeSearchController) {
       activeSearchMeta.superseded = true;
@@ -20349,16 +20678,27 @@
       setPlaceSearchStopVisible(false);
     }
     placeQueryInput.value = '';
+    placeQueryInput.classList.remove('paste-target-pulse');
     state.lastSearchQuery = '';
     clearPlaceQueryBtn.classList.remove('show');
+    if (!state.manualMode) {
+      if ($('simplePlaceQueryInput')) {
+        $('simplePlaceQueryInput').value = '';
+        $('simplePlaceQueryInput').classList.remove('paste-target-pulse');
+      }
+      if ($('simpleClearQueryBtn')) $('simpleClearQueryBtn').classList.remove('show');
+    }
     placeResultsBox.innerHTML = '';
     placeResultsBox.classList.remove('show');
     hidePickedCandidatePanel(false);
     placeSearchStatus.textContent = '';
     placeSearchStatus.style.display = 'none';
     syncSimpleSearchStatus('', false);
-    const assistBox = $('placeSearchAssistBox');
-    if (assistBox) { assistBox.innerHTML = ''; assistBox.classList.remove('show'); }
+    clearPlaceSearchAssistBoxes();
+    if ($('simpleSearchResults')) {
+      $('simpleSearchResults').innerHTML = '';
+      $('simpleSearchResults').classList.remove('show');
+    }
     syncSearchCardCollapsedHint();
     if (focusInput) placeQueryInput.focus();
   }
@@ -20400,7 +20740,51 @@
     syncDetectedCityUI();
     if (placeQueryInput.value.trim()) searchPlaceCandidates();
   });
-  $('placeSearchAssistBox').addEventListener('click', e => {
+  // v7.38／v7.39：方案 C 一鍵貼回閉環（改用共用剪貼簿安全讀取與高亮回饋）
+  async function handleOneClickPasteFromAssist(isSimpleContext) {
+    const simpleInput = $('simplePlaceQueryInput');
+    const focusTarget = isSimpleContext ? simpleInput : placeQueryInput;
+    if (!isSimpleContext) {
+      const prevQ = placeQueryInput.value.trim().replace(/^\d{3,6}\s*/, '');
+      setSearchOrManualMode(true);
+      if (prevQ && !noteInput.value.trim()) noteInput.value = prevQ;
+    }
+    if (focusTarget) {
+      try { focusTarget.focus(); } catch (e) {}
+    }
+    const res = await tryReadClipboardTextSafe();
+    if (isSimpleContext) {
+      if (res.ok) {
+        if (simpleInput) {
+          simpleInput.value = res.text;
+          if ($('simpleClearQueryBtn')) $('simpleClearQueryBtn').classList.add('show');
+        }
+        if (placeQueryInput) {
+          placeQueryInput.value = res.text;
+          if (clearPlaceQueryBtn) clearPlaceQueryBtn.classList.add('show');
+        }
+        showToast('📋 已貼入複製內容，正在解析位置...');
+        searchPlaceCandidates();
+        return;
+      }
+      promptManualPasteFallback(simpleInput, res.reason, true);
+      return;
+    }
+    if (res.ok) {
+      placeQueryInput.value = res.text;
+      clearPlaceQueryBtn.classList.add('show');
+      parseCoordsOrUrl(res.text);
+      showToast('📋 已貼回並解析複製的位置資料');
+      return;
+    }
+    promptManualPasteFallback(placeQueryInput, res.reason, false);
+  }
+  onEl('placeSearchAssistBox', 'click', e => {
+    const pasteBtn = e.target.closest('button[data-act="paste-back-assist"]');
+    if (pasteBtn) {
+      handleOneClickPasteFromAssist(false);
+      return;
+    }
     const btn = e.target.closest('button[data-act="switch-manual-assist"]');
     if (!btn) return;
     const prevQ = placeQueryInput.value.trim().replace(/^\d{3,6}\s*/, '');
@@ -20411,6 +20795,12 @@
     setManualStatus('💡 在 Google 地圖點「分享 → 複製店名與地址」或長按插針「複製座標」，再按「📋 貼入剪貼簿」即可自動解析填入！');
     placeQueryInput.focus();
     showToast('✏️ 已切至手動補登，可貼入完整地址、分享文字或座標');
+  });
+  onEl('simplePlaceSearchAssistBox', 'click', e => {
+    const pasteBtn = e.target.closest('button[data-act="paste-back-assist"]');
+    if (pasteBtn) {
+      handleOneClickPasteFromAssist(true);
+    }
   });
   function saveSearchResultRecord(finalTitle, finalAddr, lat, lng, chosenTag) {
     let tag = chosenTag || tagInput.value;
@@ -20450,6 +20840,11 @@
     return (prepRes && prepRes.record) ? prepRes.record : true;
   }
   placeResultsBox.addEventListener('click', e => {
+    const lowConfBtn = e.target.closest('button[data-low-conf-toggle]');
+    if (lowConfBtn) {
+      toggleLowConfDrawer(lowConfBtn);
+      return;
+    }
     if (e.target.closest('a.nav-link') || e.target.closest('select.place-tag-select')) return;
     const pickTrigger = e.target.closest('[data-cand-pick]');
     if (pickTrigger) {
@@ -20718,27 +21113,33 @@
     }
   });
   $('pasteManualClipBtn').addEventListener('click', async () => {
-    try {
-      if (navigator.clipboard && navigator.clipboard.readText) {
-        const text = await navigator.clipboard.readText();
-        if (text && text.trim()) {
-          placeQueryInput.value = text.trim();
-          clearPlaceQueryBtn.classList.add('show');
-          parseCoordsOrUrl(text.trim());
-          return;
-        }
-      }
-    } catch (err) {}
-    placeQueryInput.focus();
-    setManualStatus('請長按上方輸入框選擇「貼上」，貼上後會自動解析填入。', 'warn');
+    // v7.39：同步先聚焦輸入框保留手勢觸發，並依剪貼簿權限受限／空值狀態提供亮框與 Toast 明確回饋
+    if (!state.manualMode) setSearchOrManualMode(true);
+    if (placeQueryInput) {
+      try { placeQueryInput.focus(); } catch (e) {}
+    }
+    const res = await tryReadClipboardTextSafe();
+    if (res.ok) {
+      placeQueryInput.value = res.text;
+      clearPlaceQueryBtn.classList.add('show');
+      showToast('📋 已貼入剪貼簿內容，正在解析...');
+      parseCoordsOrUrl(res.text);
+      return;
+    }
+    promptManualPasteFallback(placeQueryInput, res.reason, false);
   });
   $('resetManualFormBtn').addEventListener('click', () => {
     cancelActiveManualFillTask(true);
+    // v7.40：清空補登表單時即時復原剪貼簿亮框提示
+    if (placeQueryInput && typeof placeQueryInput._pasteRestoreFn === 'function') {
+      placeQueryInput._pasteRestoreFn();
+    }
     ['manualAddress', 'manualCoords'].forEach(id => {
       const el = $(id);
       if (el) el.value = '';
     });
     placeQueryInput.value = '';
+    placeQueryInput.classList.remove('paste-target-pulse');
     clearPlaceQueryBtn.classList.remove('show');
     noteInput.value = '';
     state.manualAutoNote = false;
@@ -21909,32 +22310,45 @@
   onEl('openBatchTextTripBtn', 'click', openBatchTextTripModal);
   bindModalDismiss('batchTextTripModal', 'closeBatchTextTripBtn', 'cancelBatchTextTripBtn', () => resetBatchTextTripState(true));
   onEl('batchTripPasteClipBtn', 'click', async () => {
+    // v7.40／v7.41：多點文字行程統一改用安全剪貼簿讀取，並於內嵌提示列持續顯示狀態
     const ta = $('batchTripTextarea');
-    if (!navigator.clipboard || !navigator.clipboard.readText) {
-      showToast('此瀏覽器不支援一鍵讀取剪貼簿，請長按輸入框貼上');
-      if (ta) ta.focus();
-      return;
+    if (ta) {
+      try { ta.focus(); } catch (e) {}
     }
-    try {
-      const text = await navigator.clipboard.readText();
-      if (!text || !text.trim()) {
-        showToast('剪貼簿目前沒有文字內容');
-        return;
-      }
+    const res = await tryReadClipboardTextSafe();
+    if (res.ok) {
       if (ta) {
-        ta.value = ta.value.trim() ? `${ta.value.replace(/\s+$/, '')}\n${text}` : text;
+        if (typeof ta._pasteRestoreFn === 'function') ta._pasteRestoreFn();
+        ta.value = ta.value.trim() ? `${ta.value.replace(/\s+$/, '')}\n${res.text}` : res.text;
         ta.focus();
       }
+      setBatchTripPasteStatus('✅ 已從剪貼簿貼入內容，可點下方「解析並自動查地址」。', 'ok');
       showToast('📋 已貼入剪貼簿文字');
-    } catch {
-      showToast('瀏覽器未授權剪貼簿讀取，請直接於輸入框貼上');
-      if (ta) ta.focus();
+      return;
+    }
+    promptManualPasteFallback(ta, res.reason, msg => setBatchTripPasteStatus(msg, 'warn'));
+  });
+  onEl('batchTripTextarea', 'paste', () => {
+    setTimeout(() => {
+      const ta = $('batchTripTextarea');
+      if (ta && ta.value.trim()) {
+        setBatchTripPasteStatus('✅ 已貼入行程內容，可點下方「解析並自動查地址」。', 'ok');
+      }
+    }, 30);
+  });
+  onEl('batchTripTextarea', 'input', () => {
+    const st = $('batchTripPasteStatus');
+    const ta = $('batchTripTextarea');
+    if (st && st.style.display === 'block' && (!ta || !ta.value.trim())) {
+      setBatchTripPasteStatus('', '');
     }
   });
   onEl('batchTripClearBtn', 'click', () => {
-    if ($('batchTripTextarea')) {
-      $('batchTripTextarea').value = '';
-      $('batchTripTextarea').focus();
+    const ta = $('batchTripTextarea');
+    if (ta) {
+      if (typeof ta._pasteRestoreFn === 'function') ta._pasteRestoreFn();
+      ta.value = '';
+      ta.focus();
     }
     resetBatchTextTripState(true);
   });
@@ -22835,6 +23249,9 @@
     const snap = snapshotForUndo();
     const targetIds = new Set(targets.map(x => x.id));
     state.locations.forEach(x => { if (targetIds.has(x.id)) x.archived = true; });
+    // v7.38：批次移入已隱藏後同步更新路線與快速追填／改名提示列狀態
+    syncRouteStopsWithState();
+    syncQuickParkFollowupState();
     saveData({ trackChange: true });
     closeArchiveCleanupModal(false);
     refreshViews();
@@ -23054,17 +23471,20 @@
       applyCrossTabSyncKind(msg.kind, true);
     };
   }
-  window.addEventListener('pagehide', () => {
+  window.addEventListener('pagehide', e => {
     flushPendingSaveData();
     if (persistGeoCacheTimer) persistGeoCacheNow();
-    clearCleanupMobileExportStep();
-    if (state.lastBlobUrl) {
-      try { URL.revokeObjectURL(state.lastBlobUrl); } catch (e) {}
-      state.lastBlobUrl = null;
-    }
-    if (state.batchExportBlobUrl) {
-      try { URL.revokeObjectURL(state.batchExportBlobUrl); } catch (e) {}
-      state.batchExportBlobUrl = null;
+    // v7.38：僅於非 bfcache 頁面快取保存情境下撤銷 Blob URL，避免手機返回後匯出下載連結失效
+    if (!e || !e.persisted) {
+      clearCleanupMobileExportStep();
+      if (state.lastBlobUrl) {
+        try { URL.revokeObjectURL(state.lastBlobUrl); } catch (err) {}
+        state.lastBlobUrl = null;
+      }
+      if (state.batchExportBlobUrl) {
+        try { URL.revokeObjectURL(state.batchExportBlobUrl); } catch (err) {}
+        state.batchExportBlobUrl = null;
+      }
     }
   });
   // 初始化（同步標題與畫面的 APP_VERSION）
