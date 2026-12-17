@@ -1,12 +1,12 @@
-<!-- 位置紀錄工作台 v7.68｜更新日期：2026-12-17｜由 v7.67 升級：將地圖頁「☑️ 回多選」更名為「📋 返回所選清單」，並於「工具／設定」補上長按地點卡片進入批次選取之精簡操作小提示 -->
+<!-- 位置紀錄工作台 v7.70｜更新日期：2026-12-17｜由 v7.69 升級：取消「📋 多點貼上」面板上方說明提示文字，讓輸入區更精簡直覺 -->
 <!DOCTYPE html>
 <html lang="zh-TW">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>位置紀錄工作台 v7.68</title>
+  <title>位置紀錄工作台 v7.70</title>
   <meta name="description" content="純單頁式位置紀錄、門牌地址查詢與行程導航工作台" />
-  <meta property="og:title" content="位置紀錄工作台 v7.68" />
+  <meta property="og:title" content="位置紀錄工作台 v7.70" />
   <meta property="og:description" content="純單頁式位置紀錄、門牌地址查詢與行程導航工作台" />
   <script>
     // v7.2／v7.47：於畫面繪製前預先判斷版本偏好與大字體設定（首次開啟預設簡易版，否則依上次使用版本），避免閃爍跳動
@@ -125,13 +125,13 @@
   @media (max-width: 420px) { html.ui-large .search-expanded-top-row { flex-wrap: wrap; } html.ui-large .search-expanded-top-row .mode-switch-full { flex: 1 1 100%; } html.ui-large .search-collapse-inline-btn { width: 100%; min-height: 40px; } }
   .batch-trip-inline-panel { display: none; margin-top: 2px; }
   .batch-trip-inline-panel.show { display: block; }
-  .manual-action-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-bottom: 7px; }
+  /* v7.69：手動補登已取消「🎯 帶入現況」按鈕，改為「貼入剪貼簿／清空」雙欄等寬排列 */
+  .manual-action-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin-bottom: 7px; }
   .manual-action-grid button { min-width: 0; min-height: 38px; padding: 6px 5px; font-size: 0.82rem; overflow: hidden; text-overflow: ellipsis; }
   /* v7.56／v7.57：手動補登與候選微調面板共用的名稱＋分類單列並排樣式 */
   .manual-name-tag-row { flex-wrap: nowrap; }
   .manual-name-tag-row > input[type="text"] { flex: 1 1 0; width: auto; min-width: 0; }
   .manual-name-tag-row > select { flex: 0 0 auto; width: auto; min-width: 86px; max-width: 122px; }
-  @media (max-width: 340px) { .manual-action-grid { grid-template-columns: 1fr; } }
   /* v7.54：已取消「搜尋地點」下方詳細填寫區及其切換列樣式 */
   .manual-extra-panel { display: none; margin-top: 8px; padding-top: 8px; border-top: 1px dashed #cbd5e1; }
   .manual-extra-panel.show { display: block; }
@@ -1446,7 +1446,7 @@
 <body>
 <div class="container">
   <div class="top-bar">
-    <h1>📍 位置工作台 <span id="appVersionBadge" class="ver-badge">v7.68</span> <span id="totalBadge" class="count-badge" tabindex="0" role="button" aria-label="查看全部已儲存紀錄" style="cursor:pointer;" title="點此查看全部已儲存紀錄">0 筆</span></h1>
+    <h1>📍 位置工作台 <span id="appVersionBadge" class="ver-badge">v7.70</span> <span id="totalBadge" class="count-badge" tabindex="0" role="button" aria-label="查看全部已儲存紀錄" style="cursor:pointer;" title="點此查看全部已儲存紀錄">0 筆</span></h1>
     <div class="top-actions">
       <div id="versionSwitchGroup" class="version-switch-group" role="group" aria-label="介面版本切換">
         <span id="currentModeLabel" class="mode-status-text is-simple">目前：簡易版</span>
@@ -1616,15 +1616,14 @@
           </div>
         </div>
         <div id="manualExtraPanel" class="manual-extra-panel">
+          <!-- v7.69：已取消手動補登「🎯 帶入現況」與專屬停止按鈕 -->
           <div class="manual-action-grid">
             <button id="pasteManualClipBtn" class="btn-primary btn-xs" type="button">📋 貼入剪貼簿</button>
-            <button id="fillCurrentLocBtn" class="btn-outline btn-xs" type="button">🎯 帶入現況</button>
             <button id="resetManualFormBtn" class="btn-outline btn-xs" type="button">🧹 清空</button>
           </div>
           <div id="manualStatus" class="manual-status-note">
             <span id="manualStatusText" class="manual-status-text">💡 貼上 Google 地圖分享內容、經緯度或地址即自動解析。</span>
             <div class="manual-status-acts">
-              <button id="cancelFillCurrentLocBtn" class="btn-stop-inline btn-xs" type="button" title="停止定位或反查地址">⏹ 停止</button>
               <button id="toggleManualEditBtn" class="btn-outline btn-xs" type="button">✏️ 編輯</button>
             </div>
           </div>
@@ -1645,9 +1644,8 @@
             <button id="addManualBtn" class="btn-success" style="width:100%; font-weight:700;" type="button">✅ 儲存補登紀錄</button>
           </div>
         </div>
-        <!-- v7.53：多點貼上內嵌工作面板（取消浮動視窗，直接在卡片內填入與編修） -->
+        <!-- v7.53／v7.70：多點貼上內嵌工作面板（已取消上方操作說明提示詞，直接顯示行程輸入欄） -->
         <div id="batchTripInlinePanel" class="batch-trip-inline-panel" aria-live="polite">
-          <div class="help-text" style="margin:0 0 8px;">貼上多行景點或文字行程（亦支援「1. 新竹都城隍廟」「09:30 南寮漁港」「A → B → C」），會依序自動搜尋地址與座標；<b>搜尋不到時會暫時留空</b>，方便存入後再到「已儲存紀錄」點「⚠️ 缺座標」手動搜尋。</div>
           <div class="field-box mb-6">
             <div class="sub-label" style="margin-bottom:4px;">
               <span>📝 行程清單內容（每行一點）</span>
@@ -2770,8 +2768,8 @@
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous"></script>
 <script>
 (function() {
-  // 版號常數：同步套用於畫面、標題與備份檔名（v7.16／v7.68）
-  const APP_VERSION = 'v7.68';
+  // 版號常數：同步套用於畫面、標題與備份檔名（v7.16／v7.70）
+  const APP_VERSION = 'v7.70';
   const IDB_DIRTY_SYNC_KEY = 'ntice_idb_dirty_v1';
   const STORAGE_KEY = 'saved_locations_v2';
   const SETTINGS_KEY = 'ntice_settings_v1';
@@ -13277,12 +13275,7 @@
     }
   }
   function clearAllSearchDrafts() {
-    if (typeof cancelActiveManualFillTask === 'function') cancelActiveManualFillTask(true);
     ++state.manualParseSeq;
-    if ($('fillCurrentLocBtn')) {
-      $('fillCurrentLocBtn').disabled = false;
-      $('fillCurrentLocBtn').textContent = '🎯 帶入現況';
-    }
     ['manualAddress', 'manualCoords'].forEach(id => {
       const el = $(id);
       if (el) el.value = '';
@@ -21352,154 +21345,7 @@
     setManualEditOpen(nextOpen, true);
     if (!nextOpen) syncManualStatusFromFields();
   });
-  // v5.93：手動補登「🎯 帶入現況」獨立取消定位與 5.5 秒反查逾時保護
-  let activeManualFillTask = null;
-  function setManualFillStopVisible(visible) {
-    const stopBtn = $('cancelFillCurrentLocBtn');
-    if (stopBtn) stopBtn.classList.toggle('show', !!visible);
-  }
-  function restoreFillCurrentBtn() {
-    const btn = $('fillCurrentLocBtn');
-    if (btn) {
-      btn.disabled = false;
-      btn.textContent = '🎯 帶入現況';
-    }
-    setManualFillStopVisible(false);
-  }
-  function cancelActiveManualFillTask(silent) {
-    ++state.manualParseSeq;
-    const task = activeManualFillTask;
-    activeManualFillTask = null;
-    if (task) {
-      task.cancelled = true;
-      if (task.geoHandle) { try { task.geoHandle.cancel(); } catch (e) {} }
-      if (task.controller) { try { task.controller.abort(); } catch (e) {} }
-    }
-    restoreFillCurrentBtn();
-    if (!silent) {
-      if (task && task.hasCoords) {
-        setManualStatus('⏹ 已停止地址反查，已保留現況座標（可直接儲存，或點「✏️ 編輯」手動補填地址）。', 'warn');
-        showToast('⏹ 已停止地址反查並保留座標');
-      } else {
-        setManualStatus('⏹ 已取消帶入現況定位，可重新定位或點「✏️ 編輯」手動輸入。', 'warn');
-        showToast('⏹ 已取消帶入現況');
-      }
-    }
-  }
-  onEl('cancelFillCurrentLocBtn', 'click', () => cancelActiveManualFillTask(false));
-  $('fillCurrentLocBtn').addEventListener('click', () => {
-    const btn = $('fillCurrentLocBtn');
-    cancelActiveManualFillTask(true);
-    const mySeq = state.manualParseSeq;
-    const task = {
-      seq: mySeq,
-      cancelled: false,
-      hasCoords: false,
-      geoHandle: null,
-      controller: typeof AbortController === 'function' ? new AbortController() : null
-    };
-    activeManualFillTask = task;
-    if (btn) {
-      btn.disabled = true;
-      btn.textContent = '⏳ 定位中...';
-    }
-    setManualFillStopVisible(true);
-    setManualStatus('⏳ 正在取得目前位置與地址（室內可點右方「⏹ 停止」取消）...');
-    const applyCoordsAndReverse = async (coords, ageHintText) => {
-      if (task.cancelled || mySeq !== state.manualParseSeq || activeManualFillTask !== task) return;
-      task.hasCoords = true;
-      const lat = Number(coords.lat).toFixed(6);
-      const lng = Number(coords.lng).toFixed(6);
-      clearAutoManualFields();
-      setAutoManualField($('manualCoords'), 'manualAutoCoords', `${lat}, ${lng}`);
-      setManualStatus(
-        `🔍 已帶入座標（${lat}, ${lng}${ageHintText ? `・${ageHintText}` : ''}），正在反查詳細地址...`
-      );
-      try {
-        const geo = await reverseGeocodeWithTimeout(lat, lng, {
-          timeoutMs: 5500,
-          signal: task.controller ? task.controller.signal : undefined
-        });
-        if (task.cancelled || mySeq !== state.manualParseSeq || activeManualFillTask !== task) return;
-        const mTag = ($('manualTagSelect') && $('manualTagSelect').value) || '行程';
-        const hasCleanAddr = !!(geo && !geo.failed && !geo.timedOut && !geo.aborted && geo.address && !String(geo.address).startsWith('（'));
-        const cleanAddr = hasCleanAddr ? stripTrailingTwPostcode(toTraditionalZhTw(geo.address)) : '';
-        if (canOverwriteManualField(noteInput, 'manualAutoNote')) {
-          setAutoManualField(noteInput, 'manualAutoNote', buildSmartDefaultName(hasCleanAddr ? geo : null, mTag));
-        }
-        if (cleanAddr && canOverwriteManualField($('manualAddress'), 'manualAutoAddress')) {
-          setAutoManualField($('manualAddress'), 'manualAutoAddress', cleanAddr);
-        }
-        const finalName = noteInput.value.trim() || buildSmartDefaultName(hasCleanAddr ? geo : null, mTag);
-        const finalAddr = $('manualAddress') ? $('manualAddress').value.trim() : cleanAddr;
-        if (cleanAddr) {
-          setManualStatus(`✅ 已帶入現況「${finalName}」${formatManualSummaryParts(finalName, finalAddr, lat, lng)}（可直接儲存，或點「✏️ 編輯」修改）`, 'ok');
-        } else {
-          setManualStatus(`⚠️ 已帶入座標（${lat}, ${lng}），網路較慢暫未取得地址（可直接儲存，或點「✏️ 編輯」補寫地址）`, 'warn');
-        }
-      } catch (e) {
-        if (!task.cancelled && mySeq === state.manualParseSeq && activeManualFillTask === task) {
-          setManualStatus(`⚠️ 已帶入座標（${lat}, ${lng}），暫未取得地址（可直接儲存或手動補填）`, 'warn');
-        }
-      } finally {
-        if (activeManualFillTask === task) activeManualFillTask = null;
-        if (mySeq === state.manualParseSeq) restoreFillCurrentBtn();
-      }
-    };
-    const freshRef = getValidLastKnownCoordsInfo(15000);
-    if (freshRef) {
-      applyCoordsAndReverse({ lat: freshRef.lat, lng: freshRef.lng }, '');
-      return;
-    }
-    if (!navigator.geolocation) {
-      activeManualFillTask = null;
-      restoreFillCurrentBtn();
-      setManualStatus('❌ 此瀏覽器不支援定位，請點「✏️ 編輯」手動填寫地址或座標。', 'warn');
-      return;
-    }
-    task.geoHandle = getGeolocationWithFallback(
-      pos => {
-        if (task.cancelled || mySeq !== state.manualParseSeq || activeManualFillTask !== task) return;
-        setCurrentRefCoords(pos.coords.latitude, pos.coords.longitude);
-        applyCoordsAndReverse(state.currentRefCoords, '');
-      },
-      err => {
-        if (task.cancelled || mySeq !== state.manualParseSeq || activeManualFillTask !== task) return;
-        activeManualFillTask = null;
-        restoreFillCurrentBtn();
-        const isPermDenied = !!(err && err.code === 1);
-        const cached = !isPermDenied ? getValidLastKnownCoordsInfo(1800000) : null;
-        if (cached) {
-          const lat = Number(cached.lat).toFixed(6);
-          const lng = Number(cached.lng).toFixed(6);
-          clearAutoManualFields();
-          setAutoManualField($('manualCoords'), 'manualAutoCoords', `${lat}, ${lng}`);
-          setManualStatus(`⚠️ 即時定位逾時，已改帶入 ${cached.ageText} 定位快取（${lat}, ${lng}），可直接儲存或點「🎯 帶入現況」重試。`, 'warn');
-        } else {
-          setManualStatus(
-            isPermDenied
-              ? '❌ 未取得目前位置權限，請開啟權限後再試，或點「✏️ 編輯」手動填寫。'
-              : '❌ 無法取得目前位置（室內訊號較弱或逾時），可重試或點「✏️ 編輯」手動填寫。',
-            'warn'
-          );
-        }
-      },
-      {
-        highAccTimeout: 6500,
-        lowAccTimeout: 6000,
-        highAccMaxAge: 15000,
-        lowAccMaxAge: 30000,
-        onStage: stage => {
-          if (task.cancelled || mySeq !== state.manualParseSeq || activeManualFillTask !== task) return;
-          if (stage === 'slow_gps') {
-            setManualStatus('⏳ 室內定位較慢，可繼續等候或點右方「⏹ 停止」取消...');
-          } else if (stage === 'low_acc') {
-            setManualStatus('📶 室內 GPS 訊號微弱，已改用 Wi-Fi／基地台輔助定位...');
-          }
-        }
-      }
-    );
-  });
+  // v7.69：已移除「🎯 帶入現況」按鈕與專屬定位反查任務
   placeQueryInput.addEventListener('paste', e => {
     if (!state.manualMode) return;
     const pasted = (e.clipboardData && e.clipboardData.getData('text')) || '';
@@ -21527,7 +21373,7 @@
     promptManualPasteFallback(placeQueryInput, res.reason, false);
   });
   $('resetManualFormBtn').addEventListener('click', () => {
-    cancelActiveManualFillTask(true);
+    ++state.manualParseSeq;
     // v7.40：清空補登表單時即時復原剪貼簿亮框提示
     if (placeQueryInput && typeof placeQueryInput._pasteRestoreFn === 'function') {
       placeQueryInput._pasteRestoreFn();
