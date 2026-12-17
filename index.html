@@ -1,12 +1,12 @@
-<!-- 位置紀錄工作台 v7.29｜更新日期：2026-12-16｜由 v7.28 升級：1) IndexedDB onblocked 鎖定提示改為 30 秒冷卻時間制（成功開啟後重置）；2) 簡易版多選模式切換分類標籤時自動取消不在目前分類的勾選，防止誤刪未顯示紀錄，並簡化隱藏勾選提示文案 -->
+<!-- 位置紀錄工作台 v7.35｜更新日期：2026-12-16｜由 v7.34 升級：重整簡易版色彩為和諧柔霧淺綠白（#f2f5f3）搭配沉穩森林綠（#15803d）與純白高對比卡片，消除原先暖褐米黃與青綠螢光撞色不協調問題，同時維持與專業版（冷調藍灰雙欄）明確視覺與版面區隔 -->
 <!DOCTYPE html>
 <html lang="zh-TW">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>位置紀錄工作台 v7.29</title>
+  <title>位置紀錄工作台 v7.35</title>
   <meta name="description" content="純單頁式位置紀錄、門牌地址查詢與行程導航工作台" />
-  <meta property="og:title" content="位置紀錄工作台 v7.29" />
+  <meta property="og:title" content="位置紀錄工作台 v7.35" />
   <meta property="og:description" content="純單頁式位置紀錄、門牌地址查詢與行程導航工作台" />
   <script>
     // v7.2：於畫面繪製前預先判斷版本偏好（首次開啟預設簡易版，否則依上次使用版本），避免閃爍
@@ -23,6 +23,8 @@
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
   <style>
   :root { --primary: #2563eb; --danger: #dc2626; --success: #15803d; --warn: #d97706; --bg: #f1f5f9; --card: #ffffff; --text: #0f172a; --muted: #334155; --border: #cbd5e1; }
+  /* v7.35：簡易版採和諧「柔霧淺綠白」護眼色彩（柔和淺綠灰底＋統一沉穩森林綠主色），消除撞色感並與專業版冷調藍灰清楚區隔 */
+  html.ui-simple { --primary: #15803d; --bg: #f2f5f3; --border: #cdd8d1; --muted: #334155; }
   html { font-size: 16px; }
   html.ui-large { font-size: 18px; }
   * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", sans-serif; -webkit-tap-highlight-color: transparent; }
@@ -30,6 +32,7 @@
   .container { width: 100%; max-width: 760px; min-width: 0; }
   /* v7.3：整列頂部導覽改為 sticky 置頂，右上角固定顯示目前版本文字＋切換按鈕，不遮擋下方捲動內容 */
   .top-bar { position: sticky; top: 0; z-index: 870; display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: -10px -10px 8px; padding: calc(7px + env(safe-area-inset-top, 0px)) 10px 7px; background: rgba(241, 245, 249, 0.95); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); border-bottom: 1px solid rgba(203, 213, 225, 0.72); }
+  html.ui-simple .top-bar { background: rgba(242, 245, 243, 0.96); border-bottom: 1.5px solid #cdd8d1; }
   /* v7.6／v7.22：固定抬頭左側標題、靜音版號與筆數顯示為 px 基準，減少視覺框線雜訊 */
   h1 { font-size: 18.2px; font-weight: 800; margin: 0; white-space: normal; display: inline-flex; align-items: center; gap: 6px; letter-spacing: -0.01em; flex-wrap: wrap; min-width: 0; flex: 1 1 auto; padding-top: 2px; }
   .ver-badge { font-size: 12px; font-weight: 700; color: #64748b; background: transparent; border: none; padding: 0 2px; line-height: 1.2; }
@@ -46,13 +49,16 @@
     .record-list-header.is-stuck { box-shadow: none; border-bottom-color: #e2e8f0; }
   }
   .count-badge { font-size: 13px; color: #1d4ed8; background: #eff6ff; border: 1px solid #dbeafe; padding: 2px 8px; border-radius: 7px; white-space: nowrap; font-weight: 700; }
-  html.ui-simple .count-badge { background: transparent; border-color: transparent; color: #475569; padding: 2px 3px; font-weight: 700; }
+  html.ui-simple .count-badge { background: #ffffff; border-color: #cdd8d1; color: #166534; padding: 2px 8px; font-weight: 800; }
   /* v7.16／v7.17／v7.25：功能切換分頁列四格（記位置／已儲存紀錄／地圖／工具設定），手機窄螢幕改為圖示在上文字在下 2 行排版 */
   .nav-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; background: #cbd5e1; padding: 4px; border-radius: 12px; margin-bottom: 10px; }
+  html.ui-simple .nav-tabs { background: #dfe7e2; border: 1.5px solid #cdd8d1; border-radius: 15px; padding: 5px; gap: 5px; }
   .tab-btn { border: none; background: transparent; color: #1e293b; padding: 9px 6px; border-radius: 9px; font-size: 0.92rem; font-weight: 800; cursor: pointer; white-space: nowrap; position: relative; transition: background 0.15s ease, color 0.15s ease; min-height: 46px; min-width: 0; overflow: hidden; display: inline-flex; align-items: center; justify-content: center; gap: 4px; }
   .tab-ico { line-height: 1; flex-shrink: 0; }
   .tab-txt { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .tab-btn.active { background: var(--card); color: var(--primary); box-shadow: 0 1px 4px rgba(15,23,42,0.12); }
+  html.ui-simple .tab-btn { border-radius: 11px; color: #1e293b; }
+  html.ui-simple .tab-btn.active { background: #15803d; color: #ffffff; box-shadow: 0 2px 8px rgba(21, 128, 61, 0.24); }
   .tab-badge { display: inline-block; background: var(--primary); color: #fff; font-size: 0.74rem; padding: 1px 6px; border-radius: 999px; margin-left: 4px; vertical-align: middle; }
   .nav-tools-compact { display: none; }
   @media (max-width: 519px) {
@@ -205,7 +211,7 @@
     white-space: nowrap;
     line-height: 1.2;
   }
-  .mode-status-text.is-simple { color: #1d4ed8; }
+  .mode-status-text.is-simple { color: #166534; }
   #toggleSimpleModeBtn {
     min-height: 38px;
     height: 38px;
@@ -219,14 +225,15 @@
     white-space: nowrap;
   }
   /* v7.17：#openToolsBtn 已整併為 .nav-tabs 第四主分頁（data-page="page-tools"），沿用 .tab-btn 樣式 */
+  /* v7.34／v7.35：簡易版模式切換群組採柔和森林綠識別色，與專業版暖琥珀和諧區隔 */
   html.ui-simple .version-switch-group {
-    border-color: #93c5fd;
-    background: #eff6ff;
+    border-color: #86efac;
+    background: #ecfdf5;
   }
   html.ui-simple #toggleSimpleModeBtn {
     background: #ffffff;
-    border-color: #60a5fa;
-    color: #1d4ed8;
+    border-color: #4ade80;
+    color: #15803d;
   }
   @media (max-width: 340px) {
     /* v7.8：<340px 極窄螢幕微調抬頭左側標題字級，避免左右擁擠 */
@@ -547,7 +554,6 @@
       html.ui-large .list-quick-reset-btn { min-height: 40px; height: 40px; font-size: 0.86rem; }
       html.ui-large .list-quick-tag-chip { min-height: 34px; height: 34px; font-size: 0.84rem; }
     }
-    .load-more { width: 100%; margin-top: 9px; padding: 11px; min-height: 46px; font-size: 0.94rem; }
     .list-end { text-align: center; font-size: 0.82rem; color: #64748b; margin-top: 9px; font-weight: 600; }
     .select-bar { display: none; position: fixed; left: 0; right: 0; bottom: 0; background: #0f172a; color: #f8fafc; border-top: 1px solid #334155; box-shadow: 0 -4px 14px rgba(0,0,0,0.24); padding: 8px 10px calc(9px + env(safe-area-inset-bottom, 0px)); z-index: 900; flex-direction: column; gap: 7px; }
     .select-bar.show { display: flex; }
@@ -928,10 +934,18 @@
   .slot-sync-unlink-opt { color: #b45309; font-weight: 700; }
   /* v5.87：螢幕閱讀器隱藏播報區域 */
   .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
-  /* v5.87：簡易版精簡大按鍵模式（所有版面與放大字體樣式僅限 html.ui-simple 作用，非簡易版完全維持原貌） */
+  /* v5.87／v7.31：簡易版精簡大按鍵模式（與專業版共用頂部 4 分頁切換列，簡易版主頁顯示大按鍵面板） */
   #simpleModePanel { display: none; }
-  #simpleBackHomeBar { display: none; }
-  html.ui-simple .nav-tabs { display: none !important; }
+  html.ui-simple .nav-tabs { margin-bottom: 11px; }
+  html.ui-simple .tab-btn { min-height: 50px; font-size: 0.96rem; }
+  @media (max-width: 519px) {
+    html.ui-simple .tab-btn { min-height: 54px; }
+    html.ui-simple .tab-ico { font-size: 1.12rem; }
+    html.ui-simple .tab-txt { font-size: 0.82rem; }
+  }
+  @media (max-width: 360px) {
+    html.ui-simple .tab-txt { font-size: 0.74rem; }
+  }
   html.ui-simple #page-record { display: none !important; }
   html.ui-simple #mobileThumbDock { display: none !important; }
   html.ui-simple:not(.ui-simple-subpage) #page-list,
@@ -939,28 +953,25 @@
   html.ui-simple:not(.ui-simple-subpage) #page-tools { display: none !important; }
   html.ui-simple:not(.ui-simple-subpage) #simpleModePanel { display: block; }
   html.ui-simple.ui-simple-subpage #simpleModePanel { display: none !important; }
-  html.ui-simple.ui-simple-subpage #simpleBackHomeBar { display: flex; align-items: stretch; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
-  .simple-back-home-btn { flex: 1 1 180px; min-height: 54px; font-size: 1.08rem; font-weight: 800; border-radius: 12px; background: var(--primary); color: #fff; box-shadow: 0 2px 8px rgba(37, 99, 235, 0.22); }
-  .simple-exit-sub-btn { min-height: 54px; padding: 10px 14px; font-size: 0.96rem; font-weight: 800; border-radius: 12px; }
-  .simple-card { padding: 14px; border-radius: 16px; margin-bottom: 12px; }
-  .simple-card-title { font-size: 1.06rem; font-weight: 800; color: #0f172a; margin: 0 0 10px; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  .simple-card { padding: 15px; border-radius: 18px; margin-bottom: 13px; border: 1.5px solid #cdd8d1; box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05); }
+  .simple-card-title { font-size: 1.12rem; font-weight: 800; color: #0f172a; margin: 0 0 11px; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
   .simple-hero-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   @media (max-width: 390px) { .simple-hero-grid { grid-template-columns: 1fr; } }
-  .simple-big-btn { width: 100%; min-height: 76px; padding: 14px 12px; border-radius: 14px; font-size: 1.12rem; font-weight: 800; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; text-align: center; white-space: normal; line-height: 1.28; transition: transform 0.08s ease; }
+  .simple-big-btn { width: 100%; min-height: 78px; padding: 14px 12px; border-radius: 15px; font-size: 1.14rem; font-weight: 800; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; text-align: center; white-space: normal; line-height: 1.28; transition: transform 0.08s ease; }
   .simple-big-btn:active:not(:disabled) { transform: scale(0.98); }
-  .simple-big-btn-sub { font-size: 0.84rem; font-weight: 700; opacity: 0.92; }
-  .simple-big-btn.is-blue { background: var(--primary); color: #fff; box-shadow: 0 3px 10px rgba(37, 99, 235, 0.24); }
-  .simple-big-btn.is-green { background: #15803d; color: #fff; box-shadow: 0 3px 10px rgba(21, 128, 61, 0.24); }
+  .simple-big-btn-sub { font-size: 0.86rem; font-weight: 700; opacity: 0.94; }
+  .simple-big-btn.is-blue { background: #1d4ed8; color: #fff; box-shadow: 0 3px 10px rgba(29, 78, 216, 0.22); }
+  .simple-big-btn.is-green { background: #15803d; color: #fff; box-shadow: 0 3px 10px rgba(21, 128, 61, 0.22); }
   .simple-big-btn.is-sky { background: #eff6ff; color: #1e40af; border: 2px solid #93c5fd; }
   .simple-big-btn.is-amber { background: #fffbeb; color: #92400e; border: 2px solid #f59e0b; }
   .simple-big-btn.is-slate { background: #f8fafc; color: #0f172a; border: 2px solid #cbd5e1; }
   .simple-big-btn.is-mint { background: #ecfdf5; color: #065f46; border: 2px solid #6ee7b7; }
   .simple-status-msg { margin-top: 10px; font-size: 0.98rem; font-weight: 800; color: #1e293b; text-align: center; line-height: 1.45; }
   .simple-status-msg:empty { display: none; margin-top: 0; }
-  .simple-park-followup { display: none; margin-top: 10px; background: #ecfdf5; border: 2px solid #6ee7b7; border-radius: 12px; padding: 12px; }
+  .simple-park-followup { display: none; margin-top: 10px; background: #ecfdf5; border: 2px solid #86efac; border-radius: 12px; padding: 12px; }
   .simple-park-followup.show { display: block; }
   .simple-park-followup .preset-chip { min-height: 44px; padding: 8px 14px; font-size: 0.96rem; }
-  .simple-addr-box { display: none; margin-top: 10px; background: #f0f9ff; border: 2px solid #7dd3fc; border-radius: 12px; padding: 12px; }
+  .simple-addr-box { display: none; margin-top: 10px; background: #f0f9ff; border: 2px solid #93c5fd; border-radius: 14px; padding: 12px; }
   .simple-addr-box.show { display: block; }
   .simple-addr-box.is-error { background: #fef2f2; border-color: #fca5a5; }
   .simple-addr-text { font-size: 1.06rem; font-weight: 800; color: #0f172a; background: #fff; border: 1.5px solid #cbd5e1; border-radius: 10px; padding: 10px 12px; margin: 6px 0 10px; line-height: 1.45; word-break: break-word; user-select: text; -webkit-user-select: text; }
@@ -968,7 +979,7 @@
   .simple-addr-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
   @media (max-width: 340px) { .simple-addr-actions { grid-template-columns: 1fr; } }
   .simple-addr-actions button, .simple-addr-actions a.nav-link { min-height: 48px; font-size: 0.96rem; font-weight: 800; border-radius: 10px; width: 100%; }
-  .simple-search-wrap { display: none; margin-top: 10px; padding-top: 10px; border-top: 1.5px dashed #cbd5e1; }
+  .simple-search-wrap { display: none; margin-top: 10px; padding-top: 10px; border-top: 1.5px dashed #cdd8d1; }
   .simple-search-wrap.show { display: block; }
   .simple-search-row { display: flex; gap: 8px; align-items: stretch; flex-wrap: wrap; }
   .simple-search-row .search-box { flex: 1 1 190px; }
@@ -976,7 +987,7 @@
   .simple-search-go-btn { min-height: 50px; padding: 10px 18px; font-size: 1.04rem; font-weight: 800; border-radius: 10px; }
   .simple-search-results { display: none; margin-top: 10px; }
   .simple-search-results.show { display: flex; flex-direction: column; gap: 8px; }
-  .simple-cand-card { border: 1.5px solid #cbd5e1; border-radius: 12px; padding: 11px 12px; background: #fff; }
+  .simple-cand-card { border: 1.5px solid #cdd8d1; border-radius: 13px; padding: 11px 12px; background: #fff; }
   .simple-cand-name { font-size: 1.04rem; font-weight: 800; color: #0f172a; line-height: 1.35; margin-bottom: 3px; word-break: break-word; }
   .simple-cand-addr { font-size: 0.88rem; color: #475569; line-height: 1.38; margin-bottom: 8px; word-break: break-word; }
   /* v7.1：簡易版搜尋無座標項目改採柔和文字提示 */
@@ -984,12 +995,15 @@
   .simple-cand-acts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
   .simple-cand-acts a.nav-link, .simple-cand-acts button { min-height: 48px; font-size: 0.96rem; font-weight: 800; border-radius: 10px; width: 100%; }
   .simple-card.is-empty-compact .simple-subhead { margin-bottom: 0; }
-  /* v7.26：一鍵導航「最新紀錄點」與「我的最愛」統一採緊湊雙欄方塊按鈕樣式，並收緊兩區間距 */
-  #simpleQuickNavSection { padding: 11px 12px; }
-  #simpleQuickNavSection .simple-card-title { margin-bottom: 4px; }
-  .simple-subhead { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; margin-bottom: 4px; }
-  .simple-subhead.has-divider { margin-top: 6px; padding-top: 6px; border-top: 1px dashed #cbd5e1; }
-  .simple-subhead-title { font-size: 0.84rem; font-weight: 800; color: #334155; display: inline-flex; align-items: center; gap: 4px; letter-spacing: 0.01em; }
+  /* v7.26／v7.32／v7.35：一鍵導航「最新紀錄點」與「一鍵導航」併成同列；對齊柔和森林綠視覺 */
+  #simpleQuickNavSection { padding: 13px; }
+  #simpleQuickNavSection .simple-card-title { margin-bottom: 6px; }
+  #simpleQuickNavSection.has-smart .simple-card-title { margin-bottom: 8px; }
+  .simple-quicknav-title-row { justify-content: flex-start; gap: 8px; }
+  .simple-smart-inline-label { font-size: 0.88rem; font-weight: 800; color: #166534; background: #ecfdf5; border: 1px solid #86efac; border-radius: 8px; padding: 2px 9px; line-height: 1.25; white-space: nowrap; align-items: center; gap: 3px; }
+  .simple-subhead { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+  .simple-subhead.has-divider { margin-top: 11px; padding-top: 10px; border-top: 1.5px dashed #cdd8d1; }
+  .simple-subhead-title { font-size: 1.1rem; font-weight: 800; color: #0f172a; display: inline-flex; align-items: center; gap: 4px; letter-spacing: 0.01em; line-height: 1.3; }
   .simple-slots-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
   .simple-slots-grid:empty { display: none; }
   @media (max-width: 320px) { .simple-slots-grid { grid-template-columns: 1fr; } }
@@ -1001,9 +1015,6 @@
   .simple-slot-label { font-size: 1rem; font-weight: 800; line-height: 1.25; min-width: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; word-break: break-word; overflow-wrap: anywhere; }
   .simple-slot-label.has-sub { -webkit-line-clamp: 1; font-size: 0.96rem; }
   .simple-slot-sub { font-size: 0.74rem; font-weight: 700; color: #475569; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .simple-nav-grid-3 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-  @media (max-width: 360px) { .simple-nav-grid-3 { grid-template-columns: 1fr; } }
-  .simple-nav-span2 { grid-column: 1 / -1; min-height: 58px !important; }
   /* v6.0／v7.7／v7.8／v7.12：專業版列表紀錄緊湊排版與雙列標頭間距 */
   html:not(.ui-simple) #page-list .record-list-header { margin: -14px -15px 0; padding: 9px 14px 8px; gap: 6px; }
   html:not(.ui-simple) #page-list .record-list-tag-tabs-wrap { margin: 0 -15px 8px; padding: 6px 14px 7px; }
@@ -1073,8 +1084,6 @@
   .simple-only-block { display: none; }
   html.ui-simple .simple-only-block { display: block; }
   html.ui-simple #chainedRouteBanner,
-  html.ui-simple #openToolsBtn,
-  html.ui-simple #simpleExitFromSubBtn,
   html.ui-simple #listFilterCard,
   html.ui-simple #filterMissingAddrQuickBtn,
   html.ui-simple #recordListHeader .record-list-header-acts,
@@ -1094,7 +1103,6 @@
   html.ui-simple #mapToggleScopeBtn,
   html.ui-simple #mapClearSelBtn,
   html.ui-simple #jumpBackToSelectListBtn { display: none !important; }
-  html.ui-simple #totalBadge { pointer-events: none; }
   /* v7.1：簡易版編輯彈窗保留名稱與分類圖示選單，僅隱藏自訂分類與其餘進階欄位 */
   html.ui-simple #editModal .edit-full-only,
   html.ui-simple #editModal #editCustomTagBox { display: none !important; }
@@ -1131,41 +1139,49 @@
   html.ui-simple #importPreviewModal #importPreviewFilterRow,
   html.ui-simple #importPreviewModal #importPreviewSameIdBar,
   html.ui-simple #importPreviewModal #importPreviewMetaBox { display: none !important; }
-  html.ui-simple #page-list .record-list-title { font-size: 1.14rem; }
-  html.ui-simple #page-list .record-list-count-badge { font-size: 0.92rem; padding: 3px 9px; }
-  /* v7.7：簡易版紀錄表分類分頁標籤放大好點選 */
-  html.ui-simple #page-list .record-list-tag-tabs-wrap { padding: 8px 12px 9px; }
+  html.ui-simple .card { border-radius: 18px; border: 1.5px solid #cdd8d1; box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05); }
+  html.ui-simple #page-list .record-list-header { background: rgba(255, 255, 255, 0.97); border-bottom-color: #dce5df; border-radius: 17px 17px 0 0; }
+  html.ui-simple #page-list .record-list-title { font-size: 1.18rem; color: #0f172a; }
+  html.ui-simple #page-list .record-list-count-badge { font-size: 0.92rem; padding: 3px 10px; background: #ecfdf5; border-color: #86efac; color: #166534; }
+  /* v7.7／v7.33／v7.35：簡易版長輩專屬紀錄表樣式（柔霧灰綠純白框、固定齊整卡片高度、高對比森林綠大導航按鈕、點擊展開／收合全文） */
+  html.ui-simple #page-list .record-list-tag-tabs-wrap { padding: 9px 12px 10px; background: #f6f9f7; border-bottom-color: #dce5df; }
   html.ui-simple #page-list .list-quick-tag-strip { gap: 7px; }
-  html.ui-simple #page-list .list-quick-tag-chip { min-height: 40px; height: 40px; padding: 6px 13px; font-size: 0.94rem; border-radius: 10px; border-width: 1.5px; }
-  html.ui-simple #page-list .list-quick-tag-chip .chip-cnt { font-size: 0.82rem; }
-  html.ui-simple #page-list .record-item { padding: 13px 12px; margin-bottom: 10px; gap: 6px; border: 1.5px solid #cbd5e1; border-radius: 14px; background: #ffffff; }
-  html.ui-simple #page-list .record-item.is-pinned { border-color: #fcd34d; border-left: 5px solid #f59e0b; padding-left: 10px; background: linear-gradient(180deg, #fffbeb 0%, #ffffff 55%); }
-  html.ui-simple #page-list .record-item.is-anchor-card .anchor-card-body { gap: 10px; }
-  /* v7.1／v7.2：簡易版左側分類圖示改為可點擊按鈕並加上右下小巧可編輯角標提示 */
-  html.ui-simple #page-list .record-item.is-anchor-card .anchor-cat-btn { position: relative; width: 46px; height: 46px; min-height: 46px; border-radius: 12px; border: 1.5px solid rgba(15, 23, 42, 0.2); font-size: 1.42rem; margin-top: 1px; cursor: pointer; box-shadow: 0 2px 5px rgba(15, 23, 42, 0.14); }
+  html.ui-simple #page-list .list-quick-tag-chip { min-height: 42px; height: 42px; padding: 6px 14px; font-size: 0.96rem; border-radius: 11px; border: 1.5px solid #cdd8d1; background: #ffffff; color: #1e293b; }
+  html.ui-simple #page-list .list-quick-tag-chip.active { background: #15803d; border-color: #15803d; color: #ffffff; box-shadow: 0 2px 6px rgba(21, 128, 61, 0.22); }
+  html.ui-simple #page-list .list-quick-tag-chip.active .chip-cnt { color: #dcfce7; opacity: 1; }
+  html.ui-simple #page-list .list-quick-tag-chip .chip-cnt { font-size: 0.84rem; }
+  html.ui-simple #page-list .record-item { padding: 11px 12px; margin-bottom: 9px; gap: 4px; min-height: 98px; border: 1.5px solid #cdd8d1; border-radius: 15px; background: #ffffff; box-shadow: 0 1px 4px rgba(15, 23, 42, 0.04); }
+  html.ui-simple #page-list .record-item.is-pinned { border-color: #f59e0b; border-left: 5px solid #d97706; padding-left: 10px; background: linear-gradient(180deg, #fffbeb 0%, #ffffff 55%); }
+  html.ui-simple #page-list .record-item.is-anchor-card .anchor-card-body { gap: 10px; align-items: flex-start; }
+  html.ui-simple #page-list .record-item.is-anchor-card .anchor-cat-btn { position: relative; width: 42px; height: 42px; min-height: 42px; border-radius: 11px; border: 1.5px solid rgba(15, 23, 42, 0.16); font-size: 1.28rem; margin-top: 1px; cursor: pointer; box-shadow: 0 2px 5px rgba(15, 23, 42, 0.1); }
   html.ui-simple #page-list .record-item.is-anchor-card .anchor-cat-btn:active { transform: scale(0.94); }
   .anchor-cat-edit-badge { position: absolute; right: -4px; bottom: -4px; width: 17px; height: 17px; border-radius: 50%; background: #ffffff; border: 1px solid #94a3b8; color: #334155; font-size: 0.62rem; font-weight: 800; line-height: 1; display: inline-flex; align-items: center; justify-content: center; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.18); pointer-events: none; }
-  html.ui-simple #page-list .record-item.is-anchor-card .anchor-card-main { gap: 6px; }
-  html.ui-simple #page-list .record-title { font-size: 1.12rem; line-height: 1.36; color: #0f172a; white-space: normal; word-break: break-word; overflow: visible; cursor: default; }
-  html.ui-simple #page-list .anchor-inline-pin { height: 23px; padding: 0 6px; font-size: 0.76rem; }
+  html.ui-simple #page-list .record-item.is-anchor-card .anchor-card-main { gap: 4px; }
+  html.ui-simple #page-list .record-item.is-anchor-card.is-expanded:not(.is-selectable) .anchor-card-main::after { content: '▲ 點此處可收合'; display: inline-block; margin-top: 2px; font-size: 0.8rem; font-weight: 800; color: #15803d; }
+  html.ui-simple #page-list .record-title { font-size: 1.08rem; font-weight: 800; line-height: 1.32; color: #0f172a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+  html.ui-simple #page-list .record-item.is-expanded .record-title { white-space: normal; word-break: break-word; overflow: visible; }
+  html.ui-simple #page-list .anchor-inline-pin { height: 22px; padding: 0 6px; font-size: 0.74rem; }
   html.ui-simple #page-list .record-row-bottom { align-items: flex-end; gap: 8px; }
-  html.ui-simple #page-list .record-item.is-anchor-card .anchor-info-line.is-full-detail { gap: 5px; }
-  html.ui-simple #page-list .record-item.is-anchor-card .anchor-addr-full { font-size: 0.95rem; font-weight: 600; color: #1e293b; line-height: 1.45; }
-  html.ui-simple #page-list .record-item.is-anchor-card .anchor-meta-line { font-size: 0.86rem; color: #475569; gap: 4px 8px; }
-  html.ui-simple #page-list .record-item.is-anchor-card .anchor-inline-dist { font-size: 0.82rem; padding: 1px 7px; border-radius: 6px; background: #eff6ff; border: 1px solid #bfdbfe; }
-  html.ui-simple #page-list .record-item.is-anchor-card .anchor-inline-date { cursor: default; padding: 0; color: #475569; }
+  html.ui-simple #page-list .record-item.is-anchor-card .anchor-info-line.is-full-detail { gap: 3px; min-width: 0; }
+  html.ui-simple #page-list .record-item.is-anchor-card .anchor-addr-full { font-size: 0.92rem; font-weight: 700; color: #1e293b; line-height: 1.35; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; overflow: hidden; word-break: break-word; overflow-wrap: anywhere; }
+  html.ui-simple #page-list .record-item.is-anchor-card.is-expanded .anchor-addr-full { display: block; -webkit-line-clamp: unset; overflow: visible; }
+  html.ui-simple #page-list .record-item.is-anchor-card .anchor-meta-line { font-size: 0.84rem; color: #334155; gap: 3px 6px; flex-wrap: nowrap; overflow: hidden; }
+  html.ui-simple #page-list .record-item.is-anchor-card.is-expanded .anchor-meta-line { flex-wrap: wrap; overflow: visible; }
+  html.ui-simple #page-list .record-item.is-anchor-card .anchor-inline-dist { font-size: 0.82rem; padding: 1px 7px; border-radius: 7px; background: #ecfdf5; border: 1px solid #bbf7d0; color: #166534; }
+  html.ui-simple #page-list .record-item.is-anchor-card .anchor-inline-date { cursor: default; padding: 0; color: #334155; font-weight: 700; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  html.ui-simple #page-list .record-item.is-anchor-card.is-expanded .anchor-inline-date { white-space: normal; overflow: visible; }
   html.ui-simple #page-list .record-item.is-anchor-card .anchor-inline-date:hover,
-  html.ui-simple #page-list .record-item.is-anchor-card .anchor-inline-date:active { background: transparent; color: #475569; }
-  html.ui-simple #page-list .record-item .more-btn { min-height: 40px; height: 40px; min-width: 44px; padding: 6px 10px; font-size: 1.08rem; border-radius: 10px; box-sizing: border-box; }
-  html.ui-simple #page-list .record-item a.nav-link { min-height: 46px; height: 46px; min-width: 96px; justify-content: center; padding: 7px 14px; font-size: 1rem; border-radius: 11px; box-sizing: border-box; }
+  html.ui-simple #page-list .record-item.is-anchor-card .anchor-inline-date:active { background: transparent; color: #334155; }
+  html.ui-simple #page-list .record-item .more-btn { min-height: 40px; height: 40px; min-width: 40px; padding: 4px 8px; font-size: 1.05rem; border-radius: 10px; background: #f8fafc; border-color: #cbd5e1; box-sizing: border-box; }
+  html.ui-simple #page-list .record-item a.nav-link { min-height: 44px; height: 44px; min-width: 92px; justify-content: center; padding: 6px 12px; font-size: 0.98rem; border-radius: 11px; background: #15803d; border: 1px solid #166534; color: #ffffff; box-shadow: 0 2px 6px rgba(21, 128, 61, 0.22); box-sizing: border-box; }
   @media (max-width: 340px) {
-    html.ui-simple #page-list .record-item { padding: 10px; }
+    html.ui-simple #page-list .record-item { padding: 9px 10px; min-height: 90px; }
     html.ui-simple #page-list .record-item.is-pinned { padding-left: 8px; }
     html.ui-simple #page-list .record-item.is-anchor-card .anchor-card-body { gap: 8px; }
-    html.ui-simple #page-list .record-item.is-anchor-card .anchor-cat-btn { width: 38px; height: 38px; min-height: 38px; border-radius: 10px; font-size: 1.18rem; }
-    html.ui-simple #page-list .record-title { font-size: 1.04rem; }
-    html.ui-simple #page-list .record-item .more-btn { min-width: 40px; min-height: 38px; height: 38px; padding: 4px 8px; }
-    html.ui-simple #page-list .record-item a.nav-link { min-width: 84px; min-height: 44px; height: 44px; padding: 6px 10px; font-size: 0.94rem; }
+    html.ui-simple #page-list .record-item.is-anchor-card .anchor-cat-btn { width: 38px; height: 38px; min-height: 38px; border-radius: 10px; font-size: 1.15rem; }
+    html.ui-simple #page-list .record-title { font-size: 1.02rem; }
+    html.ui-simple #page-list .record-item .more-btn { min-width: 38px; min-height: 36px; height: 36px; padding: 3px 7px; }
+    html.ui-simple #page-list .record-item a.nav-link { min-width: 82px; min-height: 40px; height: 40px; padding: 5px 10px; font-size: 0.92rem; }
   }
   /* v7.27：簡易版長按紀錄進入多選模式專用樣式（僅保留全選／已選筆數／完成／刪除所選大按鍵列） */
   html.ui-simple #selectBar #openRouteOrderBtn,
@@ -1176,15 +1192,15 @@
   html.ui-simple #selectBar { padding: 10px 12px calc(11px + env(safe-area-inset-bottom, 0px)); gap: 8px; }
   html.ui-simple #selectBar .select-bar-top { padding-bottom: 8px; }
   html.ui-simple #selectBar .sel-all { font-size: 0.98rem; gap: 7px; min-height: 38px; }
-  html.ui-simple #selectBar #selectAllChk { width: 20px; height: 20px; accent-color: #3b82f6; }
+  html.ui-simple #selectBar #selectAllChk { width: 20px; height: 20px; accent-color: #15803d; }
   html.ui-simple #selectBar .select-count-text { font-size: 0.98rem; }
   html.ui-simple #selectBar #exitSelectBtn { min-height: 40px; padding: 6px 14px; font-size: 0.94rem; font-weight: 800; }
   html.ui-simple #selectBar .select-bar-actions { grid-template-columns: 1fr; }
   html.ui-simple #selectBar #batchDelBtn { min-height: 48px; font-size: 1.04rem; font-weight: 800; border-radius: 11px; }
-  html.ui-simple #selectModeHint { font-size: 0.94rem; padding: 10px 12px; border-radius: 11px; line-height: 1.5; }
+  html.ui-simple #selectModeHint { font-size: 0.96rem; padding: 10px 12px; border-radius: 12px; line-height: 1.5; background: #ecfdf5; border-color: #86efac; color: #166534; }
   html.ui-simple #page-list .multi-box-badge { width: 28px; height: 28px; border-radius: 8px; font-size: 0.92rem; border-width: 2.5px; }
   html.ui-simple #page-list .record-item.is-selected,
-  html.ui-simple #page-list .record-item.is-pinned.is-selected { background: #eff6ff !important; border-color: #2563eb !important; box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.22); }
+  html.ui-simple #page-list .record-item.is-pinned.is-selected { background: #ecfdf5 !important; border-color: #15803d !important; box-shadow: 0 0 0 2px rgba(21, 128, 61, 0.2); }
   html.ui-simple #page-list .record-item.is-selectable .record-title,
   html.ui-simple #page-list .record-item.is-selectable .anchor-inline-date { cursor: pointer; }
   /* v7.28：簡易版多選模式時隱藏卡片右側「⋯」與「導航」，避免勾選時誤觸跳離 */
@@ -1192,6 +1208,48 @@
   html.ui-simple #page-list .record-item.is-selectable a.nav-link { display: none !important; }
   html.ui-simple #page-map .offline-warn { font-size: 0.94rem; padding: 10px 12px; border-radius: 11px; }
   html.ui-simple #page-map .offline-warn-acts .btn-xs { min-height: 40px; padding: 6px 11px; font-size: 0.88rem; }
+  /* v7.31／v7.32／v7.34：頂部＋底部雙向換頁列（專業版數字頁碼＋每頁筆數；簡易版長輩大按鍵三段式＋快速跳頁） */
+  .list-top-pager-wrap { margin: 0 0 9px; padding: 6px 9px; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 10px; display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
+  .list-top-pager-acts { display: inline-flex; align-items: center; gap: 5px; flex: 1 1 auto; justify-content: space-between; min-width: 0; }
+  .list-top-pager-info { font-size: 0.78rem; font-weight: 700; color: #475569; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .list-pager-jump-btn { min-height: 34px; padding: 5px 11px; border-radius: 8px; border: 1px solid #cbd5e1; background: #ffffff; color: #0f172a; font-size: 0.84rem; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; gap: 4px; font-variant-numeric: tabular-nums; cursor: pointer; }
+  .list-pager-jump-btn:hover { border-color: var(--primary); color: var(--primary); background: #eff6ff; }
+  .list-pager-wrap { margin-top: 10px; padding: 9px 10px; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 11px; display: flex; flex-direction: column; align-items: center; gap: 7px; }
+  .list-pager-wrap.is-single { padding: 7px 10px; background: transparent; border-style: dashed; }
+  .list-pager-meta-row { display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap; width: 100%; }
+  .list-pager-meta { font-size: 0.8rem; font-weight: 700; color: #475569; text-align: center; line-height: 1.38; font-variant-numeric: tabular-nums; }
+  .list-pager-size-wrap { display: inline-flex; align-items: center; gap: 4px; font-size: 0.78rem; font-weight: 700; color: #475569; }
+  .list-pager-size-sel { width: auto; min-width: 72px; min-height: 28px; height: 28px; padding: 2px 6px; border-radius: 7px; border: 1px solid #cbd5e1; background: #ffffff; color: #1e293b; font-size: 0.78rem; font-weight: 700; cursor: pointer; }
+  html.ui-simple .list-pager-size-wrap { display: none !important; }
+  .list-pager-tabs { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 5px; width: 100%; }
+  .list-pager-btn { min-width: 34px; min-height: 34px; padding: 5px 9px; border-radius: 8px; border: 1px solid #cbd5e1; background: #ffffff; color: #1e293b; font-size: 0.85rem; font-weight: 800; line-height: 1; display: inline-flex; align-items: center; justify-content: center; font-variant-numeric: tabular-nums; transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease; }
+  .list-pager-btn:hover:not(:disabled):not(.is-active) { border-color: #93c5fd; background: #eff6ff; color: #1e40af; }
+  .list-pager-btn.is-active { background: var(--primary); border-color: var(--primary); color: #ffffff; box-shadow: 0 2px 6px rgba(37, 99, 235, 0.25); }
+  .list-pager-btn.is-nav { padding: 5px 11px; font-size: 0.82rem; }
+  .list-pager-btn:disabled { opacity: 0.42; cursor: not-allowed; background: #f1f5f9; }
+  .list-pager-ellipsis { display: inline-flex; align-items: center; justify-content: center; min-width: 20px; min-height: 34px; font-weight: 800; color: #64748b; user-select: none; }
+  /* 簡易版（長輩專用）：三段式大按鍵換頁列（◀ 上一頁｜第 X / Y 頁 ▾｜下一頁 ▶） */
+  .simple-pager-bar { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 7px; align-items: stretch; width: 100%; }
+  .simple-pager-bar .list-pager-btn.is-nav { min-height: 46px; padding: 8px 10px; border-radius: 11px; border: 1.5px solid #cbd5e1; background: #ffffff; color: #0f172a; font-size: 0.96rem; font-weight: 800; }
+  .simple-pager-bar .list-pager-btn.is-nav:not(:disabled):active { background: #ecfdf5; border-color: #15803d; color: #166534; }
+  .simple-pager-bar .list-pager-jump-btn { min-height: 46px; min-width: 104px; padding: 8px 12px; border-radius: 11px; border: 1.5px solid #86efac; background: #ecfdf5; color: #166534; font-size: 0.96rem; font-weight: 800; }
+  html.ui-simple .list-top-pager-wrap { margin: 0 0 10px; padding: 8px; background: #f6f9f7; border: 1.5px solid #cdd8d1; border-radius: 14px; }
+  html.ui-simple .list-pager-wrap { margin-top: 12px; padding: 10px; background: #f6f9f7; border: 1.5px solid #cdd8d1; border-radius: 14px; gap: 8px; }
+  html.ui-simple .list-pager-wrap.is-single { padding: 8px 10px; background: transparent; }
+  html.ui-simple .list-pager-meta { font-size: 0.92rem; color: #334155; }
+  /* 快速跳頁彈窗格狀大按鈕 */
+  .list-page-jump-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; max-height: 50vh; max-height: 50dvh; overflow-y: auto; padding: 2px; margin-bottom: 12px; }
+  @media (max-width: 380px) { .list-page-jump-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  .list-page-jump-item { min-height: 46px; padding: 8px 6px; border-radius: 11px; border: 1.5px solid var(--border); background: #ffffff; color: #0f172a; font-size: 0.98rem; font-weight: 800; font-variant-numeric: tabular-nums; display: inline-flex; align-items: center; justify-content: center; }
+  .list-page-jump-item.is-current { background: var(--primary); border-color: var(--primary); color: #ffffff; box-shadow: 0 2px 6px rgba(15, 23, 42, 0.18); }
+  html.ui-simple .list-page-jump-item { min-height: 52px; font-size: 1.06rem; border-radius: 12px; }
+  @media (max-width: 360px) {
+    .list-pager-btn { min-width: 32px; min-height: 32px; padding: 4px 8px; font-size: 0.8rem; }
+    .list-pager-btn.is-nav { padding: 4px 9px; font-size: 0.78rem; }
+    .simple-pager-bar { gap: 5px; }
+    .simple-pager-bar .list-pager-btn.is-nav { font-size: 0.88rem; padding: 7px 6px; }
+    .simple-pager-bar .list-pager-jump-btn { min-width: 88px; font-size: 0.88rem; padding: 7px 8px; }
+  }
   html.ui-simple body.selecting { padding-bottom: calc(134px + env(safe-area-inset-bottom, 0px)); }
   html.ui-simple body.selecting #toast { bottom: calc(136px + env(safe-area-inset-bottom, 0px)); }
   html.ui-simple body.selecting .floating-fab-group { bottom: calc(136px + env(safe-area-inset-bottom, 0px)); }
@@ -1212,7 +1270,7 @@
   .quick-note-followup { background: #eff6ff; border-color: #93c5fd; }
   .quick-note-followup .preset-chip.is-picked { background: var(--primary); border-color: var(--primary); color: #fff; }
   .simple-park-followup.simple-note-followup { background: #eff6ff; border-color: #93c5fd; }
-  .simple-park-followup.simple-note-followup .preset-chip.is-picked { background: var(--primary); border-color: var(--primary); color: #fff; }
+  .simple-park-followup.simple-note-followup .preset-chip.is-picked { background: #1d4ed8; border-color: #1d4ed8; color: #fff; }
   .pro-smart-return-card { border: 1.5px solid #f59e0b; background: #fffcf2; }
   .pro-smart-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; flex-wrap: wrap; }
   .pro-smart-badge { display: inline-flex; align-items: center; gap: 4px; font-size: 0.78rem; font-weight: 800; padding: 2px 8px; border-radius: 6px; background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; }
@@ -1223,16 +1281,15 @@
   .pro-smart-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 9px; }
   .pro-smart-actions a.nav-link { min-height: 36px; padding: 6px 12px; font-size: 0.84rem; border-radius: 8px; }
   .pro-smart-actions .btn-xs { min-height: 36px; padding: 5px 10px; font-size: 0.82rem; }
-  .simple-subnav-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; width: 100%; }
-  @media (max-width: 420px) { .simple-subnav-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-  .simple-subnav-btn { min-height: 48px; padding: 8px 6px; border-radius: 11px; border: 1.5px solid #cbd5e1; background: #fff; color: #1e293b; font-size: 0.94rem; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; gap: 4px; cursor: pointer; }
-  .simple-subnav-btn.is-active { background: var(--primary); border-color: var(--primary); color: #fff; box-shadow: 0 2px 6px rgba(37, 99, 235, 0.22); }
   .empty-state-acts { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
   .map-popup-slot { display: inline-block; margin-top: 3px; padding: 1px 6px; border-radius: 5px; background: #dcfce7; color: #166534; border: 1px solid #86efac; font-size: 12px; font-weight: 800; }
   .workspace-col-main, .workspace-col-side, .list-col-side, .list-col-main { min-width: 0; }
   @media (min-width: 1024px) {
     .container { max-width: 1120px; }
+    /* v7.34：簡易版在大螢幕仍維持單欄舒適閱讀視窗，專業版維持雙欄高效率工作台 */
+    html.ui-simple .container { max-width: 680px; }
     .workspace-grid { display: grid; grid-template-columns: minmax(0, 1.06fr) minmax(0, 0.94fr); gap: 14px; align-items: start; }
+    html.ui-simple .workspace-grid { grid-template-columns: 1fr; }
     .list-desktop-layout { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 14px; align-items: start; }
     html.ui-simple .list-desktop-layout { grid-template-columns: 1fr; }
     .list-col-side { position: sticky; top: 64px; }
@@ -1246,22 +1303,13 @@
 <body>
 <div class="container">
   <div class="top-bar">
-    <h1>📍 位置工作台 <span id="appVersionBadge" class="ver-badge">v7.29</span> <span id="totalBadge" class="count-badge" tabindex="0" role="button" aria-label="查看全部已儲存紀錄" style="cursor:pointer;" title="點此查看全部已儲存紀錄">0 筆</span></h1>
+    <h1>📍 位置工作台 <span id="appVersionBadge" class="ver-badge">v7.35</span> <span id="totalBadge" class="count-badge" tabindex="0" role="button" aria-label="查看全部已儲存紀錄" style="cursor:pointer;" title="點此查看全部已儲存紀錄">0 筆</span></h1>
     <div class="top-actions">
       <div id="versionSwitchGroup" class="version-switch-group" role="group" aria-label="介面版本切換">
         <span id="currentModeLabel" class="mode-status-text is-simple">目前：簡易版</span>
         <button id="toggleSimpleModeBtn" class="btn-outline btn-xs" type="button" aria-pressed="true" title="目前為簡易版，點此切換為專業版介面">⇄ 切換</button>
       </div>
     </div>
-  </div>
-  <div id="simpleBackHomeBar" aria-label="簡易版快速分頁導覽">
-    <div class="simple-subnav-grid">
-      <button id="simpleBackHomeBtn" class="simple-subnav-btn" type="button">🏠 主畫面</button>
-      <button id="simpleSubNavListBtn" class="simple-subnav-btn" type="button" data-simple-sub="page-list">📋 已儲存紀錄</button>
-      <button id="simpleSubNavMapBtn" class="simple-subnav-btn" type="button" data-simple-sub="page-map">🗺️ 地圖</button>
-      <button id="simpleSubNavToolsBtn" class="simple-subnav-btn" type="button" data-simple-sub="page-tools">💾 備份</button>
-    </div>
-    <button id="simpleExitFromSubBtn" class="btn-outline simple-exit-sub-btn" type="button">↩️ 專業版</button>
   </div>
   <div id="backupBanner" class="banner banner-warn">
     <span id="bannerText"></span>
@@ -1644,6 +1692,8 @@
       <div id="recordListTagTabsWrap" class="record-list-tag-tabs-wrap">
         <div id="listQuickTagStrip" class="list-quick-tag-strip" role="tablist" aria-label="已儲存紀錄分類分頁"></div>
       </div>
+      <!-- v7.34：頂部精簡換頁條（超過 1 頁時與底部換頁列雙向同步） -->
+      <div id="listTopPagerBox"></div>
       <div id="missingCoordRetryBar" class="missing-retry-bar" aria-live="polite">
         <div class="missing-retry-head">
           <span id="missingCoordRetryText">⚠️ 目前共有 0 筆紀錄尚缺座標</span>
@@ -1826,6 +1876,14 @@
           </select>
         </div>
         <div class="help-text mt-0">開啟「加大舒適」會同步放大全域字級、按鈕點擊區與清單行距，減少誤觸與閱讀吃力。</div>
+        <div class="field-box" style="margin-top:10px; margin-bottom:0;">
+          <label class="field-label" for="proPageSizeSelect">「已儲存紀錄」每頁顯示筆數</label>
+          <select id="proPageSizeSelect">
+            <option value="10">每頁 10 筆（輕巧好瀏覽）</option>
+            <option value="20" selected>每頁 20 筆（預設平衡）</option>
+            <option value="50">每頁 50 筆（一次看更多）</option>
+          </select>
+        </div>
       </div>
       <div class="card">
         <div class="section-head mb-4">
@@ -1961,39 +2019,18 @@
 
     </div>
     <div class="workspace-col-side">
-    <!-- v5.99／v7.26：一鍵導航拆分為「最新紀錄點」與「我的最愛」雙子區，採一致方塊按鈕並維持緊湊間距 -->
-    <div id="simpleQuickNavSection" class="card simple-card">
-      <div class="simple-card-title">
+    <!-- v5.99／v7.26／v7.31／v7.32：一鍵導航與最新紀錄點併成同列，並將我的最愛字級放大至與各組抬頭一致 -->
+    <div id="simpleQuickNavSection" class="card simple-card mb-0">
+      <div class="simple-card-title simple-quicknav-title-row">
         <span>🚀 一鍵導航</span>
-      </div>
-      <div id="simpleSmartSubhead" class="simple-subhead" style="display:none;">
-        <span class="simple-subhead-title">📍 最新紀錄點</span>
+        <span id="simpleSmartSubhead" class="simple-smart-inline-label" style="display:none;">📍 最新紀錄點</span>
       </div>
       <div id="simpleSmartReturnWrap" class="simple-slots-grid"></div>
       <div id="simpleSlotsSubhead" class="simple-subhead">
         <span class="simple-subhead-title">⭐ 我的最愛</span>
-        <button id="simpleAddQuickSlotBtn" class="btn-outline btn-xs" type="button" style="min-height:30px; padding:3px 9px; font-size:0.78rem;">＋ 新增最愛</button>
+        <button id="simpleAddQuickSlotBtn" class="btn-outline btn-xs" type="button" style="min-height:36px; padding:4px 11px; font-size:0.86rem;">＋ 新增最愛</button>
       </div>
       <div id="simpleQuickSlotsGrid" class="simple-slots-grid"></div>
-    </div>
-
-    <div class="card simple-card mb-0">
-      <div class="simple-card-title">
-        <span>📂 查看紀錄與功能</span>
-      </div>
-      <div class="simple-nav-grid-3">
-        <button id="simpleOpenListBtn" class="simple-big-btn is-slate" type="button">
-          <span>📋 已儲存紀錄</span>
-          <span id="simpleListCountSub" class="simple-big-btn-sub">共 0 筆紀錄</span>
-        </button>
-        <button id="simpleOpenMapBtn" class="simple-big-btn is-mint" type="button">
-          <span>🗺️ 地圖</span>
-          <span class="simple-big-btn-sub">在地圖查看全部位置</span>
-        </button>
-        <button id="simpleOpenToolsBtn" class="simple-big-btn is-amber simple-nav-span2" type="button">
-          <span>💾 備份與還原資料</span>
-        </button>
-      </div>
     </div>
     </div>
     </div>
@@ -2003,7 +2040,7 @@
 <div id="selectBar" class="select-bar">
   <div class="select-bar-top">
     <div class="select-bar-top-left">
-      <label class="sel-all"><input type="checkbox" id="selectAllChk"> 全選</label>
+      <label class="sel-all"><input type="checkbox" id="selectAllChk"> <span id="selectAllLabelText">全選</span></label>
       <span id="selectCountText" class="select-count-text">已選 0 筆</span>
     </div>
     <button id="exitSelectBtn" class="btn-outline" type="button">✕ 完成</button>
@@ -2665,11 +2702,22 @@
     </div>
   </div>
 </div>
+<!-- v7.34：長輩／雙模式共用快速跳頁視窗 -->
+<div id="listPageJumpModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="listPageJumpTitle">
+  <div class="modal-card" style="max-width:400px;">
+    <div id="listPageJumpTitle" class="modal-title">📄 選擇要前往的頁數</div>
+    <div id="listPageJumpHint" class="help-text" style="margin:0 0 10px; font-size:0.9rem;">點選下方頁碼即可直接跳轉：</div>
+    <div id="listPageJumpGrid" class="list-page-jump-grid"></div>
+    <div class="input-row row-end mb-0">
+      <button id="cancelListPageJumpBtn" class="btn-outline" type="button">關閉</button>
+    </div>
+  </div>
+</div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 <script>
 (function() {
-  // 版號常數：同步套用於畫面、標題與備份檔名（v7.16／v7.29）
-  const APP_VERSION = 'v7.29';
+  // 版號常數：同步套用於畫面、標題與備份檔名（v7.16／v7.35）
+  const APP_VERSION = 'v7.35';
   const STORAGE_KEY = 'saved_locations_v2';
   const SETTINGS_KEY = 'ntice_settings_v1';
   const SNAPSHOT_KEY = 'ntice_snapshot_v1';
@@ -3054,7 +3102,7 @@
     calYear: nowInit.getFullYear(),
     calMonth: nowInit.getMonth(),
     radiusMetersFilter: 0,
-    pageLimit: 30,
+    listPage: 1,
     selectedIds: new Set(),
     expandedIds: new Set(),
     expandedDateGroups: new Set(),
@@ -3086,6 +3134,7 @@
     actionSheetId: null,
     batchSheetOpen: false,
     currentFilteredIds: [],
+    currentPageIds: [],
     lastSearchCandidates: [],
     lastSearchQuery: '',
     searchHistory: [],
@@ -3119,7 +3168,10 @@
     lastBatchTripSavedMeta: null,
     simpleSubPage: 'home'
   };
-  const PAGE_SIZE = 30;
+  // v7.31／v7.32：「已儲存紀錄」每頁顯示筆數（專業版預設 20 筆且可切換 10/20/50、簡易版 10 筆）
+  const PRO_PAGE_SIZE = 20;
+  const PRO_PAGE_SIZE_CHOICES = [10, 20, 50];
+  const SIMPLE_PAGE_SIZE = 10;
   const BACKUP_DAYS = 7;
   const BACKUP_CHANGES = 20;
   let searchTimer = null;
@@ -3326,6 +3378,7 @@
   const miniCalWrap = $('miniCalWrap');
   const calMonthTitle = $('calMonthTitle');
   const calGrid = $('calGrid');
+  const listTopPagerBox = $('listTopPagerBox');
   const loadMoreBox = $('loadMoreBox');
   const batchAddSlotsBtn = $('batchAddSlotsBtn');
   const viewSelectedOnMapBtn = $('viewSelectedOnMapBtn');
@@ -3574,15 +3627,12 @@
     return $('page-map').classList.contains('active');
   }
   function switchMainPage(pageId, opts) {
-    // v5.87／v7.17：簡易版切入列表、地圖或工具設定時切換為子分頁模式，顯示「回簡易主畫面」大按鈕
+    // v5.87／v7.31：簡易版與專業版皆直接透過頂部 4 分頁列切換；簡易版切入列表、地圖或備份頁時同步切換子分頁顯示狀態
     if (settings && settings.simpleMode) {
       state.simpleSubPage = (pageId === 'page-list' || pageId === 'page-map' || pageId === 'page-tools') ? pageId : 'home';
       if (document.documentElement) {
         document.documentElement.classList.toggle('ui-simple-subpage', state.simpleSubPage !== 'home');
       }
-      document.querySelectorAll('#simpleBackHomeBar button[data-simple-sub]').forEach(b => {
-        b.classList.toggle('is-active', b.getAttribute('data-simple-sub') === state.simpleSubPage);
-      });
     }
     const forceKeepSelect = !!(opts && opts.keepSelectMode);
     if (pageId === 'page-list') {
@@ -5957,7 +6007,7 @@
   }
   function loadSettings() {
     // v7.2：首次開啟預設簡易版（simpleMode: true），若有既有設定則依上次使用版本還原
-    const d = { lastBackupMs: 0, baselineMs: 0, changes: 0, snoozeUntil: 0, navLaunchMode: 'auto', uiTextScale: 'normal', simpleMode: true, autoCollapseSearchAfterSave: true };
+    const d = { lastBackupMs: 0, baselineMs: 0, changes: 0, snoozeUntil: 0, navLaunchMode: 'auto', uiTextScale: 'normal', simpleMode: true, autoCollapseSearchAfterSave: true, proPageSize: PRO_PAGE_SIZE };
     const o = safeJsonStorageGet(SETTINGS_KEY, {});
     if (o && typeof o === 'object') {
       ['lastBackupMs', 'baselineMs', 'changes', 'snoozeUntil'].forEach(k => {
@@ -5967,9 +6017,16 @@
       if (o.uiTextScale === 'normal' || o.uiTextScale === 'large') d.uiTextScale = o.uiTextScale;
       if (typeof o.simpleMode === 'boolean') d.simpleMode = o.simpleMode;
       if (typeof o.autoCollapseSearchAfterSave === 'boolean') d.autoCollapseSearchAfterSave = o.autoCollapseSearchAfterSave;
+      const pSize = Number(o.proPageSize);
+      if (PRO_PAGE_SIZE_CHOICES.includes(pSize)) d.proPageSize = pSize;
     }
     if (!d.baselineMs) d.baselineMs = Date.now();
     return d;
+  }
+  function getActiveListPageSize() {
+    if (settings && settings.simpleMode) return SIMPLE_PAGE_SIZE;
+    const sz = Number(settings && settings.proPageSize);
+    return PRO_PAGE_SIZE_CHOICES.includes(sz) ? sz : PRO_PAGE_SIZE;
   }
   function applyUiTextScale(scale) {
     const normalized = scale === 'large' ? 'large' : 'normal';
@@ -6002,6 +6059,18 @@
       const tip = on ? '目前為簡易版，點此切換為專業版介面' : '目前為專業版，點此切換為簡易版介面';
       btn.title = tip;
       btn.setAttribute('aria-label', tip);
+    }
+    // v7.31：簡易版頂部分頁列第四格同步顯示「備份還原」（專業版維持「工具／設定」）
+    const toolsTabBtn = $('openToolsBtn');
+    if (toolsTabBtn) {
+      const ico = toolsTabBtn.querySelector('.tab-ico');
+      const fullTxt = toolsTabBtn.querySelector('.nav-tools-full');
+      const compactTxt = toolsTabBtn.querySelector('.nav-tools-compact');
+      if (ico) ico.textContent = on ? '💾' : '🛠️';
+      if (fullTxt) fullTxt.textContent = on ? '備份還原' : '工具／設定';
+      if (compactTxt) compactTxt.textContent = on ? '備份' : '工具設定';
+      toolsTabBtn.setAttribute('aria-label', on ? '備份與還原資料' : '工具與設定');
+      toolsTabBtn.title = on ? '切換至備份與還原資料分頁' : '切換至備份、還原與偏好設定分頁';
     }
     syncThumbDockVisibility();
     if (typeof syncAllTagSelects === 'function') syncAllTagSelects();
@@ -6080,9 +6149,6 @@
   }
   function renderSimpleModeDynamicViews() {
     if (!settings || !settings.simpleMode) return;
-    const activeCount = state.locations.filter(x => !x.archived).length;
-    const countSub = $('simpleListCountSub');
-    if (countSub) countSub.textContent = `共 ${activeCount} 筆紀錄`;
     // 1) 最新紀錄點（目前停車位／剛記地點）方塊按鈕，樣式與「我的最愛」完全一致
     const smartWrap = $('simpleSmartReturnWrap');
     let smartCount = 0;
@@ -6117,7 +6183,8 @@
         });
       }
       smartCount = smartItems.length;
-      if ($('simpleSmartSubhead')) $('simpleSmartSubhead').style.display = smartCount > 0 ? 'flex' : 'none';
+      if ($('simpleSmartSubhead')) $('simpleSmartSubhead').style.display = smartCount > 0 ? 'inline-flex' : 'none';
+      if ($('simpleQuickNavSection')) $('simpleQuickNavSection').classList.toggle('has-smart', smartCount > 0);
       smartWrap.style.display = smartCount > 0 ? '' : 'none';
       smartWrap.innerHTML = smartItems.map(it => {
         const { preferredHref, preferredSchemeHref } = getItemNavAndMapLinks(it.rec);
@@ -6174,7 +6241,7 @@
       }
       if (slotsSubhead) {
         slotsSubhead.classList.toggle('has-divider', smartCount > 0);
-        slotsSubhead.style.marginBottom = filled.length > 0 ? '4px' : '0';
+        slotsSubhead.style.marginBottom = filled.length > 0 ? '8px' : '0';
       }
       if (quickSec) {
         quickSec.classList.toggle('is-empty-compact', smartCount === 0 && filled.length === 0);
@@ -6189,6 +6256,7 @@
     const autoCollapseEnabled = settings.autoCollapseSearchAfterSave !== false;
     if ($('autoCollapseAfterSaveChk')) $('autoCollapseAfterSaveChk').checked = autoCollapseEnabled;
     if ($('toolsAutoCollapseAfterSaveChk')) $('toolsAutoCollapseAfterSaveChk').checked = autoCollapseEnabled;
+    if ($('proPageSizeSelect')) $('proPageSizeSelect').value = String(PRO_PAGE_SIZE_CHOICES.includes(Number(settings.proPageSize)) ? Number(settings.proPageSize) : PRO_PAGE_SIZE);
     applyUiTextScale(settings.uiTextScale || 'normal');
     applySimpleMode(!!settings.simpleMode);
   }
@@ -6642,7 +6710,9 @@
   }
   // 共用刷新列表、月曆與選取列按鈕狀態
   function refreshListAndCal(resetPage) {
-    if (resetPage) state.pageLimit = PAGE_SIZE;
+    if (resetPage) {
+      state.listPage = 1;
+    }
     renderMiniCalendar();
     renderMainList();
     updateSelectionButtons();
@@ -6716,17 +6786,24 @@
         : '🗑️ 刪除';
       batchDelBtn.disabled = cnt === 0;
     }
-    const allFilteredSelected = state.currentFilteredIds.length > 0 && state.currentFilteredIds.every(id => state.selectedIds.has(id));
-    selectAllChk.checked = allFilteredSelected;
+    const selectScopeIds = (!state.groupByDate && Array.isArray(state.currentPageIds))
+      ? state.currentPageIds
+      : state.currentFilteredIds;
+    const isMultiPageScope = !state.groupByDate && state.currentFilteredIds.length > selectScopeIds.length;
+    const allScopeSelected = selectScopeIds.length > 0 && selectScopeIds.every(id => state.selectedIds.has(id));
+    selectAllChk.checked = allScopeSelected;
+    if ($('selectAllLabelText')) {
+      $('selectAllLabelText').textContent = isMultiPageScope ? '全選本頁' : '全選';
+    }
     const inlineSelAllBtn = $('listInlineSelectAllBtn');
     if (inlineSelAllBtn) {
       const showInline = state.selectMode && $('page-list').classList.contains('active');
       inlineSelAllBtn.style.display = showInline ? 'inline-flex' : 'none';
-      inlineSelAllBtn.disabled = state.currentFilteredIds.length === 0;
-      inlineSelAllBtn.textContent = allFilteredSelected
-        ? '取消全選'
-        : `全選目前 (${state.currentFilteredIds.length})`;
-      inlineSelAllBtn.classList.toggle('active-toggle', allFilteredSelected);
+      inlineSelAllBtn.disabled = selectScopeIds.length === 0;
+      inlineSelAllBtn.textContent = allScopeSelected
+        ? (isMultiPageScope ? '取消本頁' : '取消全選')
+        : (isMultiPageScope ? `全選本頁 (${selectScopeIds.length})` : `全選目前 (${selectScopeIds.length})`);
+      inlineSelAllBtn.classList.toggle('active-toggle', allScopeSelected);
     }
     syncSelectModeHint();
     scheduleMapUpdate();
@@ -6762,11 +6839,18 @@
       `</div>`;
   }
   function toggleSelectAllFiltered() {
+    // v7.32：分頁模式下「全選」僅勾選／取消目前這一頁的紀錄，避免誤勾或誤刪其他頁項目
+    const selectScopeIds = (!state.groupByDate && Array.isArray(state.currentPageIds))
+      ? state.currentPageIds
+      : state.currentFilteredIds;
+    const isMultiPageScope = !state.groupByDate && state.currentFilteredIds.length > selectScopeIds.length;
     if (selectAllChk.checked) {
-      // 保留已勾選的既有順序，僅將尚未勾選的項目依序附加在後方
-      state.currentFilteredIds.forEach(id => {
+      // 保留已勾選的既有順序，僅將目前頁面尚未勾選的項目依序附加在後方
+      selectScopeIds.forEach(id => {
         if (!state.selectedIds.has(id)) state.selectedIds.add(id);
       });
+    } else if (isMultiPageScope) {
+      selectScopeIds.forEach(id => state.selectedIds.delete(id));
     } else {
       state.selectedIds.clear();
     }
@@ -14484,7 +14568,7 @@
           <div class="record-row-top">
             <div class="record-title-row">
               ${inlinePinHtml}
-              <span class="record-title" ${(isSelecting || isSimple) ? '' : 'data-act="toggle-expand" title="點擊展開或收合完整資訊"'}>${esc(item.note)}</span>
+              <span class="record-title" ${isSelecting ? '' : 'data-act="toggle-expand" title="點擊展開或收合完整資訊"'}>${esc(item.note)}</span>
             </div>
             <div class="record-top-acts">
               <button class="more-btn" type="button" data-act="more" aria-label="更多操作">⋯</button>
@@ -14578,6 +14662,25 @@
   // v5.99：列表分組大量展開漸進渲染序號控制，避免舊任務覆蓋新結果
   let mainListRenderSeq = 0;
   let mainListRafId = 0;
+  // v7.31：產生雙模式共用分頁標籤頁碼陣列（總頁數多時自動以「…」精簡中間頁碼，確保手機版不溢位）
+  function buildListPaginationTokens(curPage, totalPages) {
+    if (totalPages <= 5) {
+      return Array.from({ length: totalPages }, (_, i) => i + 1);
+    }
+    const pages = new Set([1, totalPages, curPage - 1, curPage, curPage + 1]);
+    const sorted = Array.from(pages).filter(p => p >= 1 && p <= totalPages).sort((a, b) => a - b);
+    const tokens = [];
+    for (let i = 0; i < sorted.length; i++) {
+      const p = sorted[i];
+      if (i > 0) {
+        const gap = p - sorted[i - 1];
+        if (gap === 2) tokens.push(sorted[i - 1] + 1);
+        else if (gap > 2) tokens.push('ellipsis');
+      }
+      tokens.push(p);
+    }
+    return tokens;
+  }
   function renderMainList() {
     const renderSeq = ++mainListRenderSeq;
     if (mainListRafId && typeof cancelAnimationFrame === 'function') {
@@ -14587,7 +14690,18 @@
     const listEl = $('recordList');
     const filtered = getFilteredRecords();
     state.currentFilteredIds = filtered.map(x => x.item.id);
-    if ($('recordListCountBadge')) $('recordListCountBadge').textContent = `${filtered.length} 筆`;
+    const isPagedList = !state.groupByDate;
+    const isSimpleMode = !!(settings && settings.simpleMode);
+    const pageSize = getActiveListPageSize();
+    const totalPages = isPagedList ? Math.max(1, Math.ceil(filtered.length / pageSize)) : 1;
+    if (isPagedList) {
+      state.listPage = Math.min(Math.max(1, state.listPage || 1), totalPages);
+    }
+    if ($('recordListCountBadge')) {
+      $('recordListCountBadge').textContent = (isPagedList && totalPages > 1)
+        ? `${filtered.length} 筆 · 第 ${state.listPage}/${totalPages} 頁`
+        : `${filtered.length} 筆`;
+    }
     const todayKey = getTodayDateKey();
     if (filterRadiusSelect) {
       filterRadiusSelect.value = String(state.radiusMetersFilter || 0);
@@ -14627,12 +14741,15 @@
     if (typeof syncMissingAddrBackfillBar === 'function') syncMissingAddrBackfillBar(filtered);
     syncTodayPlanDateMismatchBar();
     if (idbState.hydrating) {
+      state.currentPageIds = [];
       listEl.innerHTML = `<div class="empty-state">⏳ 正在從本機大容量資料庫載入 ${idbState.pendingMarkerCount || ''} 筆紀錄...</div>`;
+      if (listTopPagerBox) listTopPagerBox.innerHTML = '';
       loadMoreBox.innerHTML = '';
       if (typeof syncFloatingListControls === 'function') syncFloatingListControls();
       return;
     }
     if (!filtered.length) {
+      state.currentPageIds = [];
       let emptyHtml = '';
       if (state.locations.length === 0) {
         emptyHtml = '尚未儲存任何位置紀錄<div class="empty-state-acts"><button type="button" class="btn-primary btn-xs" data-empty-act="record-here">📍 記下目前位置</button><button type="button" class="btn-outline btn-xs" data-empty-act="open-search">🔍 搜尋或貼地點</button></div>';
@@ -14648,6 +14765,7 @@
         emptyHtml = `${emptyHint}${showResetAct ? '<div class="empty-state-acts"><button type="button" class="btn-outline btn-xs" data-empty-act="reset-filters">↺ 顯示全部地點</button></div>' : ''}`;
       }
       listEl.innerHTML = `<div class="empty-state">${emptyHtml}</div>`;
+      if (listTopPagerBox) listTopPagerBox.innerHTML = '';
       loadMoreBox.innerHTML = '';
       if (typeof syncFloatingListControls === 'function') syncFloatingListControls();
       return;
@@ -14749,15 +14867,92 @@
         };
         mainListRafId = requestAnimationFrame(appendNextBatch);
       }
+      state.currentPageIds = state.currentFilteredIds.slice();
+      if (listTopPagerBox) listTopPagerBox.innerHTML = '';
       loadMoreBox.innerHTML = `<div class="list-end">已依日期分為 ${sortedDateKeys.length} 組（共 ${filtered.length} 筆）</div>`;
       if (typeof syncFloatingListControls === 'function') syncFloatingListControls();
       return;
     }
-    const visible = filtered.slice(0, state.pageLimit);
+    const startIdx = (state.listPage - 1) * pageSize;
+    const visible = filtered.slice(startIdx, startIdx + pageSize);
+    state.currentPageIds = visible.map(x => x.item.id);
     listEl.innerHTML = visible.map(({ item, dist }) => renderRecordItemHtml(item, dist, { compact: false, selectedOrderMap, recordSlotMap })).join('');
-    loadMoreBox.innerHTML = filtered.length > visible.length
-      ? `<button class="btn-outline load-more" type="button" id="loadMoreBtn">顯示更多（還有 ${filtered.length - visible.length} 筆）</button>`
-      : `<div class="list-end">已顯示全部 ${filtered.length} 筆</div>`;
+    const rangeEnd = startIdx + visible.length;
+    const sizeSelectHtml = !isSimpleMode
+      ? `<label class="list-pager-size-wrap"><span>每頁</span><select class="list-pager-size-sel" data-pro-page-size aria-label="設定專業版每頁顯示筆數">${PRO_PAGE_SIZE_CHOICES.map(n => `<option value="${n}"${n === pageSize ? ' selected' : ''}>${n} 筆</option>`).join('')}</select></label>`
+      : '';
+    // v7.34：頂部與底部雙向換頁列（簡易版採長輩三段式大按鍵＋快速跳頁；專業版保留頁碼標籤＋頂部精簡換頁條）
+    if (listTopPagerBox) {
+      if (totalPages > 1) {
+        if (isSimpleMode) {
+          listTopPagerBox.innerHTML = `
+            <div class="list-top-pager-wrap" role="navigation" aria-label="頂部快速換頁列">
+              <div class="simple-pager-bar">
+                <button type="button" class="list-pager-btn is-nav" data-list-page="${state.listPage - 1}"${state.listPage <= 1 ? ' disabled' : ''}>◀ 上一頁</button>
+                <button type="button" class="list-pager-jump-btn" data-open-page-jump="${totalPages}" title="點擊直接選擇前往第幾頁">第 ${state.listPage}/${totalPages} 頁 ▾</button>
+                <button type="button" class="list-pager-btn is-nav" data-list-page="${state.listPage + 1}"${state.listPage >= totalPages ? ' disabled' : ''}>下一頁 ▶</button>
+              </div>
+            </div>
+          `;
+        } else {
+          listTopPagerBox.innerHTML = `
+            <div class="list-top-pager-wrap" role="navigation" aria-label="頂部精簡換頁列">
+              <div class="list-top-pager-acts">
+                <button type="button" class="list-pager-btn is-nav" data-list-page="${state.listPage - 1}"${state.listPage <= 1 ? ' disabled' : ''}>◀ 上頁</button>
+                <button type="button" class="list-pager-jump-btn" data-open-page-jump="${totalPages}" title="點擊選擇頁碼快速跳頁">第 ${state.listPage} / ${totalPages} 頁 ▾</button>
+                <button type="button" class="list-pager-btn is-nav" data-list-page="${state.listPage + 1}"${state.listPage >= totalPages ? ' disabled' : ''}>下頁 ▶</button>
+              </div>
+              <span class="list-top-pager-info">第 ${startIdx + 1}–${rangeEnd} 筆</span>
+            </div>
+          `;
+        }
+      } else {
+        listTopPagerBox.innerHTML = '';
+      }
+    }
+    if (totalPages > 1) {
+      if (isSimpleMode) {
+        loadMoreBox.innerHTML = `
+          <div class="list-pager-wrap" role="navigation" aria-label="底部大按鍵換頁列">
+            <div class="simple-pager-bar">
+              <button type="button" class="list-pager-btn is-nav" data-list-page="${state.listPage - 1}"${state.listPage <= 1 ? ' disabled' : ''}>◀ 上一頁</button>
+              <button type="button" class="list-pager-jump-btn" data-open-page-jump="${totalPages}" title="點擊直接選擇前往第幾頁">第 ${state.listPage}/${totalPages} 頁 ▾</button>
+              <button type="button" class="list-pager-btn is-nav" data-list-page="${state.listPage + 1}"${state.listPage >= totalPages ? ' disabled' : ''}>下一頁 ▶</button>
+            </div>
+            <div class="list-pager-meta">第 ${startIdx + 1}–${rangeEnd} 筆 · 共 ${filtered.length} 筆</div>
+          </div>
+        `;
+      } else {
+        const tokens = buildListPaginationTokens(state.listPage, totalPages);
+        const tabButtonsHtml = tokens.map(tk => {
+          if (tk === 'ellipsis') return '<span class="list-pager-ellipsis" aria-hidden="true">…</span>';
+          const isCur = tk === state.listPage;
+          return `<button type="button" class="list-pager-btn${isCur ? ' is-active' : ''}" data-list-page="${tk}" aria-label="第 ${tk} 頁"${isCur ? ' aria-current="page"' : ''}>${tk}</button>`;
+        }).join('');
+        loadMoreBox.innerHTML = `
+          <div class="list-pager-wrap" role="navigation" aria-label="已儲存紀錄分頁標籤">
+            <div class="list-pager-meta-row">
+              <div class="list-pager-meta">第 <b>${state.listPage}</b> / <b>${totalPages}</b> 頁（第 ${startIdx + 1}–${rangeEnd} 筆 · 共 ${filtered.length} 筆）</div>
+              ${sizeSelectHtml}
+            </div>
+            <div class="list-pager-tabs">
+              <button type="button" class="list-pager-btn is-nav" data-list-page="${state.listPage - 1}"${state.listPage <= 1 ? ' disabled' : ''}>◀ 上一頁</button>
+              ${tabButtonsHtml}
+              <button type="button" class="list-pager-btn is-nav" data-list-page="${state.listPage + 1}"${state.listPage >= totalPages ? ' disabled' : ''}>下一頁 ▶</button>
+            </div>
+          </div>
+        `;
+      }
+    } else {
+      loadMoreBox.innerHTML = `
+        <div class="list-pager-wrap is-single">
+          <div class="list-pager-meta-row">
+            <div class="list-pager-meta">第 <b>1</b> / <b>1</b> 頁 · 共 <b>${filtered.length}</b> 筆</div>
+            ${sizeSelectHtml}
+          </div>
+        </div>
+      `;
+    }
     if (typeof syncFloatingListControls === 'function') syncFloatingListControls();
   }
   let editHouseBackfillSeq = 0;
@@ -15699,6 +15894,7 @@
         groupByDate: !!state.groupByDate,
         navLaunchMode: settings.navLaunchMode || 'auto',
         uiTextScale: settings.uiTextScale || 'normal',
+        proPageSize: getActiveListPageSize(),
         simpleMode: !!settings.simpleMode
       },
       items: itemsList
@@ -16544,6 +16740,10 @@
       }
       if (p.uiTextScale === 'normal' || p.uiTextScale === 'large') {
         settings.uiTextScale = p.uiTextScale;
+        navPrefChanged = true;
+      }
+      if (PRO_PAGE_SIZE_CHOICES.includes(Number(p.proPageSize))) {
+        settings.proPageSize = Number(p.proPageSize);
         navPrefChanged = true;
       }
       // v7.3：匯入備份檔時保留本機目前使用之版本（simpleMode），避免長輩介面意外切換
@@ -18946,7 +19146,7 @@
     const jumpMissingBtn = e.target.closest('#mapJumpMissingListBtn');
     if (jumpMissingBtn) {
       state.filterMissingCoords = true;
-      state.pageLimit = PAGE_SIZE;
+      state.listPage = 1;
       switchMainPage('page-list');
       showToast('已切換至「已儲存紀錄」並篩選「⚠️ 缺座標」紀錄，可點徽章線上補齊座標');
       return;
@@ -19711,6 +19911,7 @@
     state.sortMode = 'new';
     state.groupByDate = false;
     state.calOpen = false;
+    state.listPage = 1;
     if (sortSelect) sortSelect.value = 'new';
     if (filterRadiusSelect) filterRadiusSelect.value = '0';
     syncFilterTagSelect();
@@ -19822,6 +20023,7 @@
   });
   toggleGroupModeBtn.addEventListener('click', () => {
     state.groupByDate = !state.groupByDate;
+    if (!state.groupByDate) state.listPage = 1;
     renderMainList();
   });
   // v5.84：當清單篩選為「今日」而新增區行程日期非今日時，提供一鍵切回今日新增或改看該日清單
@@ -19882,6 +20084,20 @@
   onEl('uiTextScaleSelect', 'change', e => {
     setUiTextScaleAndPersist(e.target.value);
   });
+  function setProPageSizeAndPersist(nextSize) {
+    const sz = Number(nextSize);
+    const normalized = PRO_PAGE_SIZE_CHOICES.includes(sz) ? sz : PRO_PAGE_SIZE;
+    settings.proPageSize = normalized;
+    if ($('proPageSizeSelect')) $('proPageSizeSelect').value = String(normalized);
+    state.listPage = 1;
+    persistSettings();
+    renderMainList();
+    updateSelectionButtons();
+    showToast(`📄 已設定專業版每頁顯示 ${normalized} 筆`);
+  }
+  onEl('proPageSizeSelect', 'change', e => {
+    setProPageSizeAndPersist(e.target.value);
+  });
   // v5.87：簡易版精簡大按鍵介面切換與互動事件綁定
   function setSimpleModeAndPersist(enabled) {
     const on = !!enabled;
@@ -19913,22 +20129,6 @@
   }
   onEl('toggleSimpleModeBtn', 'click', () => {
     setSimpleModeAndPersist(!settings.simpleMode);
-  });
-  onEl('simpleBackHomeBtn', 'click', () => {
-    state.simpleSubPage = 'home';
-    switchMainPage('page-record');
-  });
-  document.querySelectorAll('#simpleBackHomeBar button[data-simple-sub]').forEach(btn => {
-    btn.addEventListener('click', () => {
-      const targetPage = btn.getAttribute('data-simple-sub');
-      if (targetPage === 'page-list' && typeof resetListFilterStateOnly === 'function') {
-        resetListFilterStateOnly();
-      }
-      if (targetPage) switchMainPage(targetPage);
-    });
-  });
-  onEl('simpleExitFromSubBtn', 'click', () => {
-    setSimpleModeAndPersist(false);
   });
   onEl('simpleRecordHereBtn', 'click', () => {
     executeRecordLocation({ isOneTap: true, tag: '行程', prefixLabel: '' });
@@ -20091,12 +20291,6 @@
     }
     openQuickNavSlotModal(nextIdx);
   });
-  onEl('simpleOpenListBtn', 'click', () => {
-    if (typeof resetListFilterStateOnly === 'function') resetListFilterStateOnly();
-    switchMainPage('page-list');
-  });
-  onEl('simpleOpenMapBtn', 'click', () => switchMainPage('page-map'));
-  onEl('simpleOpenToolsBtn', 'click', () => switchMainPage('page-tools'));
   function switchToolsTab(tabKey) {
     const isPrefs = tabKey === 'prefs';
     if ($('toolsTabBackup')) $('toolsTabBackup').classList.toggle('active', !isPrefs);
@@ -20656,7 +20850,7 @@
   });
   sortSelect.addEventListener('change', () => {
     state.sortMode = sortSelect.value;
-    state.pageLimit = PAGE_SIZE;
+    state.listPage = 1;
     if (state.sortMode === 'dist' && !state.currentRefCoords) {
       ensureCurrentCoords(() => renderMainList());
     } else {
@@ -20776,7 +20970,7 @@
         state.calYear = parseInt(parts[0], 10);
         state.calMonth = parseInt(parts[1], 10) - 1;
       }
-      state.pageLimit = PAGE_SIZE;
+      state.listPage = 1;
       if (onRecordPage) {
         switchMainPage('page-list');
       } else {
@@ -21043,18 +21237,92 @@
       if (nextEl) nextEl.focus();
     }
   });
-  loadMoreBox.addEventListener('click', e => {
-    if (e.target && e.target.id === 'loadMoreBtn') {
-      state.pageLimit += PAGE_SIZE;
-      renderMainList();
-      updateSelectionButtons();
+  function scrollToRecordListHeaderTop() {
+    // v7.33／v7.34：因 #recordListHeader 本身為 position: sticky，捲動時定位至其外層卡片頂部；並於 rAF 重排完成後直接精準跳位，避免跨頁筆數變少時平滑捲動遭瀏覽器中斷
+    const doScroll = () => {
+      const headerEl = $('recordListHeader');
+      const target = (headerEl && headerEl.closest('.card')) || $('page-list');
+      if (target && typeof target.getBoundingClientRect === 'function') {
+        const topBarEl = document.querySelector('.top-bar');
+        const topBarPos = topBarEl ? window.getComputedStyle(topBarEl).position : '';
+        const topOffset = (topBarEl && (topBarPos === 'sticky' || topBarPos === 'fixed'))
+          ? Math.ceil(topBarEl.getBoundingClientRect().height) + 6
+          : 6;
+        const targetY = Math.max(0, Math.round((window.scrollY || document.documentElement.scrollTop || 0) + target.getBoundingClientRect().top - topOffset));
+        try { window.scrollTo({ top: targetY, behavior: 'auto' }); } catch (_) { window.scrollTo(0, targetY); }
+        return;
+      }
+      try { window.scrollTo({ top: 0, behavior: 'auto' }); } catch (_) { window.scrollTo(0, 0); }
+    };
+    if (typeof requestAnimationFrame === 'function') {
+      requestAnimationFrame(doScroll);
+    } else {
+      doScroll();
     }
+  }
+  function goToListPageAndScroll(targetPage) {
+    if (!Number.isFinite(targetPage) || targetPage < 1 || targetPage === state.listPage) return;
+    state.listPage = targetPage;
+    renderMainList();
+    updateSelectionButtons();
+    scrollToRecordListHeaderTop();
+  }
+  function openListPageJumpModal(totalPages) {
+    const modal = $('listPageJumpModal');
+    const grid = $('listPageJumpGrid');
+    const hint = $('listPageJumpHint');
+    if (!modal || !grid) return;
+    const total = Math.max(1, parseInt(totalPages, 10) || 1);
+    if (hint) hint.textContent = `目前在第 ${state.listPage} 頁（共 ${total} 頁），點選下方頁碼即可跳轉：`;
+    const btns = [];
+    for (let p = 1; p <= total; p++) {
+      const isCur = p === state.listPage;
+      btns.push(`<button type="button" class="list-page-jump-item${isCur ? ' is-current' : ''}" data-jump-page="${p}"${isCur ? ' aria-current="page"' : ''}>第 ${p} 頁</button>`);
+    }
+    grid.innerHTML = btns.join('');
+    modal.classList.add('show');
+    const curBtn = grid.querySelector('.is-current');
+    if (curBtn && typeof curBtn.scrollIntoView === 'function') {
+      setTimeout(() => { try { curBtn.scrollIntoView({ block: 'center' }); } catch (_) {} }, 20);
+    }
+  }
+  function bindListPagerEvents(containerEl) {
+    if (!containerEl) return;
+    containerEl.addEventListener('click', e => {
+      const jumpTrigger = e.target && e.target.closest('button[data-open-page-jump]');
+      if (jumpTrigger) {
+        openListPageJumpModal(jumpTrigger.getAttribute('data-open-page-jump'));
+        return;
+      }
+      const pagerBtn = e.target && e.target.closest('button[data-list-page]');
+      if (!pagerBtn || pagerBtn.disabled) return;
+      const targetPage = parseInt(pagerBtn.getAttribute('data-list-page'), 10);
+      goToListPageAndScroll(targetPage);
+    });
+  }
+  bindListPagerEvents(listTopPagerBox);
+  bindListPagerEvents(loadMoreBox);
+  bindModalDismiss('listPageJumpModal', 'cancelListPageJumpBtn');
+  onEl('listPageJumpGrid', 'click', e => {
+    const btn = e.target && e.target.closest('button[data-jump-page]');
+    if (!btn) return;
+    const p = parseInt(btn.getAttribute('data-jump-page'), 10);
+    if ($('listPageJumpModal')) $('listPageJumpModal').classList.remove('show');
+    goToListPageAndScroll(p);
+  });
+  loadMoreBox.addEventListener('change', e => {
+    const sel = e.target && e.target.closest('select[data-pro-page-size]');
+    if (!sel) return;
+    setProPageSizeAndPersist(sel.value);
   });
   // 多選列按鈕
   selectModeBtn.addEventListener('click', () => setSelectMode(!state.selectMode));
   onEl('listInlineSelectAllBtn', 'click', () => {
-    if (!state.selectMode || !state.currentFilteredIds.length) return;
-    const allSelected = state.currentFilteredIds.every(id => state.selectedIds.has(id));
+    const selectScopeIds = (!state.groupByDate && Array.isArray(state.currentPageIds))
+      ? state.currentPageIds
+      : state.currentFilteredIds;
+    if (!state.selectMode || !selectScopeIds.length) return;
+    const allSelected = selectScopeIds.every(id => state.selectedIds.has(id));
     selectAllChk.checked = !allSelected;
     toggleSelectAllFiltered();
   });
