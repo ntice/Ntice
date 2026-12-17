@@ -1,12 +1,12 @@
-<!-- 位置紀錄工作台 v7.54｜更新日期：2026-12-17｜由 v7.53 升級：取消「搜尋地點」下方整個「詳細填寫」折疊設定區（手動補登名稱改納入手動編輯抽屜）、將「快速記下現在位置」更名為「一鍵快速紀錄」、取消簡易版正常搜尋結果之「找到x筆結果」提示詞、解除內嵌「多點貼上」結果區雙層捲動高度限制、並讓「📋 貼連結」於多點貼上模式直接貼入行程文字區 -->
+<!-- 位置紀錄工作台 v7.55｜更新日期：2026-12-17｜由 v7.54 升級：取消多點貼上內「行程日期」與「預設分類」設定、移除頂部「📋 貼連結」按鈕與展開後左側「收合新增或尋找地點」列、將「收合 ▴」直接整合至「搜尋地點／手動補登／多點貼上」切換列旁、清理已失效之今日與新增日期不一致提示列、並調整手動補登「✏️ 編輯」優先聚焦至名稱欄位 -->
 <!DOCTYPE html>
 <html lang="zh-TW">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>位置紀錄工作台 v7.54</title>
+  <title>位置紀錄工作台 v7.55</title>
   <meta name="description" content="純單頁式位置紀錄、門牌地址查詢與行程導航工作台" />
-  <meta property="og:title" content="位置紀錄工作台 v7.54" />
+  <meta property="og:title" content="位置紀錄工作台 v7.55" />
   <meta property="og:description" content="純單頁式位置紀錄、門牌地址查詢與行程導航工作台" />
   <script>
     // v7.2／v7.47：於畫面繪製前預先判斷版本偏好與大字體設定（首次開啟預設簡易版，否則依上次使用版本），避免閃爍跳動
@@ -101,22 +101,27 @@
   .search-card-collapsed-bar { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; padding: 9px 12px; border-radius: 10px; border: 1.5px solid #cbd5e1; background: #f8fafc; color: #334155; font-size: 0.92rem; font-weight: 700; text-align: left; white-space: normal; transition: border-color 0.14s ease, background 0.14s ease; }
   .search-card-collapsed-bar:hover, .search-card-collapsed-bar:active { border-color: var(--primary); background: #eff6ff; color: #1e40af; }
   /* v7.48：展開後比照「詳細填寫」維持頂部切換列並切換為啟用藍底，再點一次即可收合 */
-  .search-card-collapsed-bar.active-toggle { background: #eff6ff; border-color: #93c5fd; color: #1e40af; }
   .search-card-collapsed-bar.has-draft { border-color: #f59e0b; background: #fffbeb; color: #92400e; }
   .search-card-collapsed-bar.has-draft:hover, .search-card-collapsed-bar.has-draft:active { border-color: #d97706; background: #fef3c7; color: #78350f; }
   .search-card-collapsed-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .search-card-collapsed-arrow { flex-shrink: 0; font-size: 0.8rem; font-weight: 800; color: var(--primary); background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 999px; padding: 2px 9px; }
-  .search-card-collapsed-bar.active-toggle .search-card-collapsed-arrow { background: #dbeafe; border-color: #60a5fa; color: #1e40af; }
   .search-card-collapsed-bar.has-draft .search-card-collapsed-arrow { background: #fef3c7; border-color: #f59e0b; color: #92400e; }
   .search-card-draft-clear-btn { flex-shrink: 0; min-height: 44px; padding: 8px 11px; border-radius: 10px; border: 1.5px solid #f59e0b; background: #fef3c7; color: #92400e; font-size: 0.84rem; font-weight: 800; align-items: center; justify-content: center; gap: 3px; }
   .search-card-draft-clear-btn:hover, .search-card-draft-clear-btn:active { background: #fde68a; border-color: #d97706; color: #78350f; }
+  /* v7.55：展開後隱藏上方折疊列（取消「貼連結」與左側「新增或尋找地點」列），改於下方模式切換列旁直接顯示「收合 ▴」 */
+  #searchAndDetailForm.is-expanded .search-card-collapsed-row { display: none; }
   .search-card-expanded-body { display: none; }
   .search-card-collapsible.is-expanded .search-card-expanded-body { display: block; }
-  #searchAndDetailForm.is-expanded .search-card-expanded-body { margin-top: 9px; padding-top: 9px; border-top: 1px dashed var(--border); }
-  /* v7.53：搜尋地點／手動補登／多點貼上三欄同列切換與內嵌面板樣式 */
+  .search-expanded-top-row { display: flex; align-items: stretch; gap: 6px; margin-bottom: 8px; min-width: 0; }
+  .search-expanded-top-row .mode-switch-full { flex: 1 1 0; min-width: 0; width: auto; margin-bottom: 0; }
+  .search-collapse-inline-btn { flex: 0 0 auto; min-height: 44px; padding: 6px 10px; border-radius: 9px; border: 1px solid #93c5fd; background: #eff6ff; color: #1e40af; font-size: 0.82rem; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; white-space: nowrap; cursor: pointer; }
+  .search-collapse-inline-btn:hover, .search-collapse-inline-btn:active { background: #dbeafe; border-color: var(--primary); }
+  /* v7.53／v7.55：搜尋地點／手動補登／多點貼上三欄同列切換與內嵌面板樣式 */
   .mode-switch-full { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); width: 100%; margin-bottom: 8px; }
-  .mode-switch-full .mode-pill-btn { min-width: 0; padding: 6px 6px; font-size: 0.83rem; overflow: hidden; text-overflow: ellipsis; }
-  @media (max-width: 360px) { .mode-switch-full .mode-pill-btn { padding: 6px 3px; font-size: 0.77rem; } }
+  .mode-switch-full .mode-pill-btn { min-width: 0; padding: 6px 5px; font-size: 0.81rem; overflow: hidden; text-overflow: ellipsis; }
+  @media (max-width: 400px) { .mode-switch-full .mode-pill-btn { padding: 6px 3px; font-size: 0.76rem; } .search-collapse-inline-btn { padding: 6px 8px; font-size: 0.78rem; } }
+  @media (max-width: 340px) { .search-expanded-top-row { flex-wrap: wrap; } .search-expanded-top-row .mode-switch-full { flex: 1 1 100%; } .search-collapse-inline-btn { width: 100%; min-height: 38px; } }
+  @media (max-width: 420px) { html.ui-large .search-expanded-top-row { flex-wrap: wrap; } html.ui-large .search-expanded-top-row .mode-switch-full { flex: 1 1 100%; } html.ui-large .search-collapse-inline-btn { width: 100%; min-height: 40px; } }
   .batch-trip-inline-panel { display: none; margin-top: 2px; }
   .batch-trip-inline-panel.show { display: block; }
   .manual-action-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-bottom: 7px; }
@@ -1189,7 +1194,6 @@
   html.ui-simple #floatingSelectToggleBtn,
   html.ui-simple #missingCoordRetryBar,
   html.ui-simple #missingAddrBackfillBar,
-  html.ui-simple #todayPlanDateMismatchBar,
   html.ui-simple #mapSelectionBanner,
   html.ui-simple #mapRenderCapBanner,
   html.ui-simple #mapGeocodeProgressBar,
@@ -1378,9 +1382,7 @@
   html.ui-simple #simpleRecordRescueBar { margin-top: 9px; padding: 10px 12px; font-size: 0.94rem; border-radius: 12px; }
   html.ui-simple #simpleRecordRescueBar button { min-height: 44px; padding: 7px 12px; font-size: 0.92rem; border-radius: 10px; }
   html.ui-simple #simpleStopSearchBtn { min-height: 50px; padding: 10px 14px; font-size: 0.98rem; border-radius: 10px; }
-  /* v7.22：一般人視角日常易用性升級樣式（貼連結快捷、記後改名選分類、專業版即時找車卡、簡易版直達導覽、可操作空狀態與電腦版雙欄工作台） */
-  .search-card-paste-btn { flex-shrink: 0; min-height: 44px; padding: 8px 12px; border-radius: 10px; border: 1.5px solid #93c5fd; background: #eff6ff; color: #1d4ed8; font-size: 0.85rem; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; gap: 4px; cursor: pointer; }
-  .search-card-paste-btn:hover, .search-card-paste-btn:active { background: #dbeafe; border-color: var(--primary); }
+  /* v7.22／v7.55：一般人視角日常易用性升級樣式（已取消頂部貼連結按鈕） */
   .quick-note-followup { background: #eff6ff; border-color: #93c5fd; }
   .quick-note-followup .preset-chip.is-picked { background: var(--primary); border-color: var(--primary); color: #fff; }
   /* v7.52：專業版仿造簡易版「🚀 一鍵導航」整合卡片與子區塊樣式 */
@@ -1429,7 +1431,7 @@
 <body>
 <div class="container">
   <div class="top-bar">
-    <h1>📍 位置工作台 <span id="appVersionBadge" class="ver-badge">v7.54</span> <span id="totalBadge" class="count-badge" tabindex="0" role="button" aria-label="查看全部已儲存紀錄" style="cursor:pointer;" title="點此查看全部已儲存紀錄">0 筆</span></h1>
+    <h1>📍 位置工作台 <span id="appVersionBadge" class="ver-badge">v7.55</span> <span id="totalBadge" class="count-badge" tabindex="0" role="button" aria-label="查看全部已儲存紀錄" style="cursor:pointer;" title="點此查看全部已儲存紀錄">0 筆</span></h1>
     <div class="top-actions">
       <div id="versionSwitchGroup" class="version-switch-group" role="group" aria-label="介面版本切換">
         <span id="currentModeLabel" class="mode-status-text is-simple">目前：簡易版</span>
@@ -1546,18 +1548,20 @@
     <form id="searchAndDetailForm" class="card search-card-collapsible" autocomplete="off">
       <div id="searchCardCollapsedRow" class="search-card-collapsed-row">
         <button type="button" id="searchCardCollapsedBar" class="search-card-collapsed-bar" aria-expanded="false">
-          <span id="searchCardCollapsedText" class="search-card-collapsed-text">🔍 搜尋店名、地址，或手動記地點...</span>
+          <span id="searchCardCollapsedText" class="search-card-collapsed-text">🔍 搜尋地點、手動補登或多點貼上...</span>
           <span id="searchCardCollapsedArrow" class="search-card-collapsed-arrow">展開 ▾</span>
         </button>
-        <button type="button" id="quickPasteLinkBtn" class="search-card-paste-btn" title="一鍵貼上 Google 地圖分享內容、網址或座標並自動解析">📋 貼連結</button>
         <button type="button" id="clearSearchDraftBtn" class="search-card-draft-clear-btn" style="display:none;" title="放棄並清空目前未儲存草稿" aria-label="清空未儲存草稿">🧹 清空</button>
       </div>
       <div id="searchCardExpandedBody" class="search-card-expanded-body">
-        <!-- v7.53：將「📋 多點貼上」整併至「✏️ 手動補登」右側三欄切換列，並直接於下方內嵌面板填寫（不再開啟浮動彈窗） -->
-        <div class="mode-switch-pills mode-switch-full" role="group" aria-label="輸入模式">
-          <button type="button" id="modeSearchBtn" class="mode-pill-btn active">🔍 搜尋地點</button>
-          <button type="button" id="modeManualBtn" class="mode-pill-btn">✏️ 手動補登</button>
-          <button type="button" id="modeBatchTripBtn" class="mode-pill-btn" title="一次貼上多行文字行程，自動搜尋地址與座標並建立紀錄點">📋 多點貼上</button>
+        <!-- v7.53／v7.55：三欄模式切換列旁直接放置「收合 ▴」，並取消頂部貼連結與展開後左側提示列 -->
+        <div class="search-expanded-top-row">
+          <div class="mode-switch-pills mode-switch-full" role="group" aria-label="輸入模式">
+            <button type="button" id="modeSearchBtn" class="mode-pill-btn active">🔍 搜尋地點</button>
+            <button type="button" id="modeManualBtn" class="mode-pill-btn">✏️ 手動補登</button>
+            <button type="button" id="modeBatchTripBtn" class="mode-pill-btn" title="一次貼上多行文字行程，自動搜尋地址與座標並建立紀錄點">📋 多點貼上</button>
+          </div>
+          <button type="button" id="collapseSearchCardBtn" class="search-collapse-inline-btn" aria-expanded="true" title="收合此輸入區塊">收合 ▴</button>
         </div>
         <div id="placeQueryInputRow" class="input-row">
           <div class="search-box">
@@ -1642,17 +1646,8 @@
             <!-- v7.41：多點行程文字區常駐提示列，顯示貼入結果或剪貼簿權限受限指引 -->
             <div id="batchTripPasteStatus" class="help-text" style="display:none; margin-top:5px;" aria-live="polite"></div>
           </div>
+          <!-- v7.55：取消多點貼上內的「行程日期」與「預設分類」設定 -->
           <div class="card sub-card mb-6" style="padding:8px 9px;">
-            <div class="grid-2" style="margin-bottom:6px;">
-              <div>
-                <label class="field-label" for="batchTripDateInput">行程日期</label>
-                <input type="date" id="batchTripDateInput">
-              </div>
-              <div>
-                <label class="field-label" for="batchTripTagSelect">預設分類</label>
-                <select id="batchTripTagSelect" aria-label="預設分類"></select>
-              </div>
-            </div>
             <div class="field-box mb-4">
               <label class="field-label" for="batchTripRegionSelect">自動查址地區偏好</label>
               <select id="batchTripRegionSelect" aria-label="自動查址地區偏好"></select>
@@ -1864,15 +1859,6 @@
         </div>
         <div id="missingAddrBackfillProgWrap" class="async-scan-prog-wrap" style="display:none; background:#dbeafe;">
           <div id="missingAddrBackfillProgFill" class="async-scan-prog-fill" style="background:#2563eb;"></div>
-        </div>
-      </div>
-      <div id="todayPlanDateMismatchBar" class="missing-retry-bar" style="background:#eff6ff; border-color:#93c5fd;" aria-live="polite">
-        <div class="missing-retry-head" style="color:#1e3a8a;">
-          <span id="todayPlanDateMismatchText">💡 目前清單僅顯示「今日」，但新增區預設行程日期非今天</span>
-          <div class="row-acts">
-            <button id="syncPlanDateTodayBtn" class="btn-primary btn-xs" type="button">📅 改回今日新增</button>
-            <button id="switchListToPlanDateBtn" class="btn-outline btn-xs" type="button">🔍 改看該日清單</button>
-          </div>
         </div>
       </div>
       <div id="selectModeHint" class="select-mode-hint">☑️ 多選模式（依點選順序編號）：可加入「我的最愛」、規劃路線、在地圖查看或批次編輯</div>
@@ -2768,8 +2754,8 @@
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 <script>
 (function() {
-  // 版號常數：同步套用於畫面、標題與備份檔名（v7.16／v7.54）
-  const APP_VERSION = 'v7.54';
+  // 版號常數：同步套用於畫面、標題與備份檔名（v7.16／v7.55）
+  const APP_VERSION = 'v7.55';
   const STORAGE_KEY = 'saved_locations_v2';
   const SETTINGS_KEY = 'ntice_settings_v1';
   const SNAPSHOT_KEY = 'ntice_snapshot_v1';
@@ -3554,7 +3540,6 @@
     if (!activeContextBadge) return;
     // v7.54：取消下方詳細填寫行程日期欄位後，預設新增日期固定為今天
     activeContextBadge.textContent = '📅 今天';
-    if (typeof syncTodayPlanDateMismatchBar === 'function') syncTodayPlanDateMismatchBar();
   }
   function loadCustomTags() {
     const raw = safeJsonStorageGet(CUSTOM_TAGS_KEY, []);
@@ -5607,12 +5592,6 @@
       const curPicked = preferredTag || pickedTagSel.value || defaultTag;
       pickedTagSel.innerHTML = buildTagOptionsHtml(allTags, false);
       pickedTagSel.value = allTags.includes(curPicked) ? curPicked : defaultTag;
-    }
-    const batchTripTagSel = $('batchTripTagSelect');
-    if (batchTripTagSel) {
-      const curBtTag = preferredTag || batchTripTagSel.value || defaultTag;
-      batchTripTagSel.innerHTML = buildTagOptionsHtml(allTags, false);
-      batchTripTagSel.value = allTags.includes(curBtTag) ? curBtTag : defaultTag;
     }
     if (placeResultsBox.classList.contains('show')) {
       placeResultsBox.querySelectorAll('select.place-tag-select').forEach(sel => {
@@ -13198,15 +13177,7 @@
     if (!barEl || !txtEl || !arrEl) return;
     const summary = getSearchCardDraftSummary();
     if (clearBtn) clearBtn.style.display = summary ? 'inline-flex' : 'none';
-    // v7.48：展開中比照「詳細填寫」維持單列藍色切換提示，點擊同一列即可收合
-    if (state.searchCardExpanded) {
-      barEl.classList.remove('has-draft');
-      barEl.classList.add('active-toggle');
-      txtEl.textContent = '🔍 收合新增或尋找地點';
-      arrEl.textContent = '收合 ▴';
-      return;
-    }
-    barEl.classList.remove('active-toggle');
+    if (state.searchCardExpanded) return;
     if (summary) {
       barEl.classList.add('has-draft');
       txtEl.textContent = `📝 草稿：${summary}`;
@@ -13249,6 +13220,8 @@
     const barEl = $('searchCardCollapsedBar');
     if (cardEl) cardEl.classList.toggle('is-expanded', state.searchCardExpanded);
     if (barEl) barEl.setAttribute('aria-expanded', state.searchCardExpanded ? 'true' : 'false');
+    const collapseBtn = $('collapseSearchCardBtn');
+    if (collapseBtn) collapseBtn.setAttribute('aria-expanded', state.searchCardExpanded ? 'true' : 'false');
     syncSearchCardCollapsedHint();
     if (state.searchCardExpanded && typeof setCurrentAddrDetailsOpen === 'function') {
       setCurrentAddrDetailsOpen(false);
@@ -13274,10 +13247,14 @@
       btn.classList.toggle('active-toggle', state.manualEditOpen);
     }
     if (state.manualEditOpen && focusPreferred) {
+      // v7.55：優先聚焦「名稱或備註」（若名稱已填且地址／座標待補則依序引導，皆已有值則聚焦名稱方便改名）
       const addrEl = $('manualAddress');
       const coordsEl = $('manualCoords');
-      if (addrEl && (!addrEl.value.trim() || (coordsEl && coordsEl.value.trim()))) addrEl.focus();
-      else if (coordsEl) coordsEl.focus();
+      if (noteInput && !noteInput.value.trim()) noteInput.focus();
+      else if (addrEl && !addrEl.value.trim()) addrEl.focus();
+      else if (coordsEl && !coordsEl.value.trim()) coordsEl.focus();
+      else if (noteInput) noteInput.focus();
+      else if (addrEl) addrEl.focus();
     }
   }
   // v7.53：三模式切換（搜尋地點／手動補登／多點貼上內嵌面板）
@@ -15072,7 +15049,6 @@
     syncListFilterSummaryUI();
     syncMissingCoordRetryBar(filtered);
     if (typeof syncMissingAddrBackfillBar === 'function') syncMissingAddrBackfillBar(filtered);
-    syncTodayPlanDateMismatchBar();
     if (idbState.hydrating) {
       state.currentPageIds = [];
       listEl.innerHTML = `<div class="empty-state">⏳ 正在從本機大容量資料庫載入 ${idbState.pendingMarkerCount || ''} 筆紀錄...</div>`;
@@ -18777,8 +18753,9 @@
     if (item && item.btId) rescanSingleBatchTripStopById(item.btId);
   }
   function commitSaveBatchTextTripItems(chosen) {
-    const planDate = normalizeDateKey($('batchTripDateInput') ? $('batchTripDateInput').value : '') || getTodayDateKey();
-    const chosenTag = normalizeLegacyTag($('batchTripTagSelect') ? $('batchTripTagSelect').value : '') || '行程';
+    // v7.55：多點貼上已取消日期與分類設定，預設以今天日期與「行程」分類存入
+    const planDate = getTodayDateKey();
+    const chosenTag = '行程';
     const baseTime = nowTimeStr();
     const rawToSave = chosen.map((it, idx) => {
       const cleanNote = toTraditionalZhTw((it.note || '').trim()) || toTraditionalZhTw((it.address || '').trim()) || `行程點 ${idx + 1}`;
@@ -18860,15 +18837,9 @@
     }
     commitSaveBatchTextTripItems(chosen);
   }
-  // v7.53：切換至內嵌「多點貼上」面板（保留既有草稿與日期，無浮動彈窗）
+  // v7.53／v7.55：切換至內嵌「多點貼上」面板（保留既有草稿，無浮動彈窗）
   function openBatchTextTripInline() {
     if (guardIdbHydrating('多點行程貼上')) return;
-    syncAllTagSelects();
-    const hasDraftText = !!($('batchTripTextarea') && $('batchTripTextarea').value.trim());
-    const hasDraftItems = !!(state.batchTextTrip && Array.isArray(state.batchTextTrip.items) && state.batchTextTrip.items.length > 0);
-    if ($('batchTripDateInput') && ((!hasDraftText && !hasDraftItems) || !$('batchTripDateInput').value)) {
-      $('batchTripDateInput').value = getTodayDateKey();
-    }
     setSearchEntryMode('batch');
     setTimeout(() => {
       if ($('batchTripTextarea')) $('batchTripTextarea').focus();
@@ -19752,7 +19723,8 @@
   $('closeQuickParkFollowupBtn').addEventListener('click', () => {
     quickParkFollowup.classList.remove('show');
   });
-  onEl('searchCardCollapsedBar', 'click', () => setSearchCardExpanded(!state.searchCardExpanded, !state.searchCardExpanded));
+  onEl('searchCardCollapsedBar', 'click', () => setSearchCardExpanded(true, true));
+  onEl('collapseSearchCardBtn', 'click', () => setSearchCardExpanded(false, false));
   // v7.39：統一剪貼簿讀取與降級引導工具（區分「無權限／iframe 限制」與「剪貼簿為空」，並確保必有視覺聚焦＋Toast 回饋）
   async function tryReadClipboardTextSafe() {
     if (typeof navigator === 'undefined' || !navigator.clipboard || typeof navigator.clipboard.readText !== 'function') {
@@ -19813,43 +19785,6 @@
     else setManualStatus(guideMsg, 'warn');
     showToast(toastMsg);
   }
-  onEl('quickPasteLinkBtn', 'click', async () => {
-    // v7.54：若目前正處於「📋 多點貼上」模式，頂部「📋 貼連結」直接貼入多點行程文字區
-    if (state.batchTripMode) {
-      setSearchCardExpanded(true, false);
-      const ta = $('batchTripTextarea');
-      if (ta) {
-        try { ta.focus(); } catch (e) {}
-      }
-      const res = await tryReadClipboardTextSafe();
-      if (res.ok) {
-        if (ta) {
-          if (typeof ta._pasteRestoreFn === 'function') ta._pasteRestoreFn();
-          ta.value = ta.value.trim() ? `${ta.value.replace(/\s+$/, '')}\n${res.text}` : res.text;
-          ta.focus();
-        }
-        setBatchTripPasteStatus('✅ 已從剪貼簿貼入內容，可點下方「解析並自動查地址」。', 'ok');
-        syncSearchCardCollapsedHint();
-        showToast('📋 已貼入剪貼簿文字');
-        return;
-      }
-      promptManualPasteFallback(ta, res.reason, msg => setBatchTripPasteStatus(msg, 'warn'));
-      return;
-    }
-    setSearchOrManualMode(true);
-    if (placeQueryInput) {
-      try { placeQueryInput.focus(); } catch (e) {}
-    }
-    const res = await tryReadClipboardTextSafe();
-    if (res.ok) {
-      placeQueryInput.value = res.text;
-      clearPlaceQueryBtn.classList.add('show');
-      showToast('📋 已貼入內容，正在解析...');
-      parseCoordsOrUrl(res.text);
-      return;
-    }
-    promptManualPasteFallback(placeQueryInput, res.reason, false);
-  });
   onEl('clearSearchDraftBtn', 'click', clearAllSearchDrafts);
   // v7.22／v7.36：專業版記位置後非阻斷順手改名／選分類操作列綁定（簡易版已取消此列）
   function applyQuickNoteRename(inputEl) {
@@ -20528,11 +20463,6 @@
     if (!state.groupByDate) state.listPage = 1;
     renderMainList();
   });
-  // v5.84：當清單篩選為「今日」而新增區行程日期非今日時，提供一鍵切回今日新增或改看該日清單
-  function syncTodayPlanDateMismatchBar() {
-    const bar = $('todayPlanDateMismatchBar');
-    if (bar) bar.classList.remove('show');
-  }
   onEl('batchRetryMissingBtn', 'click', batchRetryMissingCoords);
   onEl('stopRetryMissingBtn', 'click', stopBatchRetryMissingCoords);
   onEl('filterMissingAddrQuickBtn', 'click', () => {
