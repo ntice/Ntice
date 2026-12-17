@@ -1,12 +1,12 @@
-<!-- 位置紀錄工作台 v7.47｜更新日期：2026-12-17｜由 v7.46 升級：於首屏繪製前腳本預先讀取 uiTextScale 並套用 html.ui-large 以避免重整閃爍；簡易版工具頁標題明確化為「💾 備份還原與字體設定」並於版本切換時即時同步 -->
+<!-- 位置紀錄工作台 v7.51｜更新日期：2026-12-17｜由 v7.50 升級：修正 iPhone／iOS Safari 自動字體放大膨脹、導覽列與一鍵快速記錄於 390px 寬度折疊、以及快捷導航卡片邊框變形與文字擠壓問題，使 iPhone 與 Android 版面及字級一致 -->
 <!DOCTYPE html>
 <html lang="zh-TW">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>位置紀錄工作台 v7.47</title>
+  <title>位置紀錄工作台 v7.51</title>
   <meta name="description" content="純單頁式位置紀錄、門牌地址查詢與行程導航工作台" />
-  <meta property="og:title" content="位置紀錄工作台 v7.47" />
+  <meta property="og:title" content="位置紀錄工作台 v7.51" />
   <meta property="og:description" content="純單頁式位置紀錄、門牌地址查詢與行程導航工作台" />
   <script>
     // v7.2／v7.47：於畫面繪製前預先判斷版本偏好與大字體設定（首次開啟預設簡易版，否則依上次使用版本），避免閃爍跳動
@@ -28,10 +28,11 @@
   :root { --primary: #2563eb; --danger: #dc2626; --success: #15803d; --warn: #d97706; --bg: #f1f5f9; --card: #ffffff; --text: #0f172a; --muted: #334155; --border: #cbd5e1; }
   /* v7.35：簡易版採和諧「柔霧淺綠白」護眼色彩（柔和淺綠灰底＋統一沉穩森林綠主色），消除撞色感並與專業版冷調藍灰清楚區隔 */
   html.ui-simple { --primary: #15803d; --bg: #f2f5f3; --border: #cdd8d1; --muted: #334155; }
-  html { font-size: 16px; }
+  /* v7.51：明確鎖定 100% 文字縮放比例，防止 iPhone Safari 自動進行文字膨脹導致字體大於 Android */
+  html { font-size: 16px; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
   html.ui-large { font-size: 18px; }
   * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", sans-serif; -webkit-tap-highlight-color: transparent; }
-  body { background: var(--bg); color: var(--text); margin: 0; padding: 10px 10px calc(32px + env(safe-area-inset-bottom, 0px)); display: flex; justify-content: center; min-height: 100vh; min-height: 100dvh; line-height: 1.45; }
+  body { background: var(--bg); color: var(--text); margin: 0; padding: 10px 10px calc(32px + env(safe-area-inset-bottom, 0px)); display: flex; justify-content: center; min-height: 100vh; min-height: 100dvh; line-height: 1.45; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
   .container { width: 100%; max-width: 760px; min-width: 0; }
   /* v7.3：整列頂部導覽改為 sticky 置頂，右上角固定顯示目前版本文字＋切換按鈕，不遮擋下方捲動內容 */
   .top-bar { position: sticky; top: 0; z-index: 870; display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: -10px -10px 8px; padding: calc(7px + env(safe-area-inset-top, 0px)) 10px 7px; background: rgba(241, 245, 249, 0.95); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); border-bottom: 1px solid rgba(203, 213, 225, 0.72); }
@@ -73,10 +74,15 @@
     .tab-txt { font-size: 0.78rem; max-width: 100%; line-height: 1.18; }
     .tab-btn .tab-badge { position: absolute; top: 3px; right: 4px; margin-left: 0; font-size: 0.66rem; padding: 0 5px; line-height: 1.35; }
   }
+  /* v7.51：所有手機寬度（含 iPhone 14 390px／放大顯示 320px）皆維持 4 格單列不折疊成 2x2，僅微調字級與內距 */
+  @media (max-width: 430px) {
+    .tab-btn { min-height: 48px; padding: 5px 2px; }
+    .tab-txt { font-size: 0.74rem; }
+  }
   @media (max-width: 360px) {
-    .tab-txt { font-size: 0.72rem; }
-    .tab-btn { padding: 6px 1px; }
-    html.ui-large .nav-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .tab-txt { font-size: 0.69rem; }
+    .tab-btn { padding: 5px 1px; min-height: 46px; }
+    html.ui-large .tab-txt { font-size: 0.67rem; }
   }
   .page { display: none; }
   .page.active { display: block; }
@@ -94,16 +100,21 @@
   .search-card-collapsed-row .search-card-collapsed-bar { flex: 1 1 190px; min-width: 0; }
   .search-card-collapsed-bar { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; padding: 9px 12px; border-radius: 10px; border: 1.5px solid #cbd5e1; background: #f8fafc; color: #334155; font-size: 0.92rem; font-weight: 700; text-align: left; white-space: normal; transition: border-color 0.14s ease, background 0.14s ease; }
   .search-card-collapsed-bar:hover, .search-card-collapsed-bar:active { border-color: var(--primary); background: #eff6ff; color: #1e40af; }
+  /* v7.48：展開後比照「詳細填寫」維持頂部切換列並切換為啟用藍底，再點一次即可收合 */
+  .search-card-collapsed-bar.active-toggle { background: #eff6ff; border-color: #93c5fd; color: #1e40af; }
   .search-card-collapsed-bar.has-draft { border-color: #f59e0b; background: #fffbeb; color: #92400e; }
   .search-card-collapsed-bar.has-draft:hover, .search-card-collapsed-bar.has-draft:active { border-color: #d97706; background: #fef3c7; color: #78350f; }
   .search-card-collapsed-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .search-card-collapsed-arrow { flex-shrink: 0; font-size: 0.8rem; font-weight: 800; color: var(--primary); background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 999px; padding: 2px 9px; }
+  .search-card-collapsed-bar.active-toggle .search-card-collapsed-arrow { background: #dbeafe; border-color: #60a5fa; color: #1e40af; }
   .search-card-collapsed-bar.has-draft .search-card-collapsed-arrow { background: #fef3c7; border-color: #f59e0b; color: #92400e; }
   .search-card-draft-clear-btn { flex-shrink: 0; min-height: 44px; padding: 8px 11px; border-radius: 10px; border: 1.5px solid #f59e0b; background: #fef3c7; color: #92400e; font-size: 0.84rem; font-weight: 800; align-items: center; justify-content: center; gap: 3px; }
   .search-card-draft-clear-btn:hover, .search-card-draft-clear-btn:active { background: #fde68a; border-color: #d97706; color: #78350f; }
-  .search-card-collapsible.is-expanded .search-card-collapsed-row { display: none; }
   .search-card-expanded-body { display: none; }
   .search-card-collapsible.is-expanded .search-card-expanded-body { display: block; }
+  #searchAndDetailForm.is-expanded .search-card-expanded-body { margin-top: 9px; padding-top: 9px; border-top: 1px dashed var(--border); }
+  .search-expanded-subhead { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+  .search-expanded-subhint { font-size: 0.8rem; font-weight: 700; color: #475569; min-width: 0; flex: 1 1 170px; }
   .mode-switch-full { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; margin-bottom: 8px; }
   .manual-action-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-bottom: 7px; }
   .manual-action-grid button { min-width: 0; min-height: 38px; padding: 6px 5px; font-size: 0.82rem; overflow: hidden; text-overflow: ellipsis; }
@@ -187,7 +198,7 @@
     input[type="text"], input[type="number"], input[type="date"], select, textarea { font-size: 0.94rem; padding: 8px 10px; }
     html.ui-large input[type="text"], html.ui-large input[type="number"], html.ui-large input[type="date"], html.ui-large select, html.ui-large textarea { font-size: 1rem; }
   }
-  button { padding: 10px 13px; min-height: 42px; border: none; border-radius: 9px; font-size: 0.92rem; font-weight: 700; cursor: pointer; white-space: nowrap; touch-action: manipulation; }
+  button { -webkit-appearance: none; appearance: none; padding: 10px 13px; min-height: 42px; border: none; border-radius: 9px; font-size: 0.92rem; font-weight: 700; cursor: pointer; white-space: nowrap; touch-action: manipulation; }
   button:disabled { opacity: 0.55; cursor: not-allowed; }
   /* v5.76：全站一致的鍵盤 :focus-visible 無障礙焦點樣式（含 #totalBadge 與 #recentCollapsedSummary） */
   button:focus-visible, a.nav-link:focus-visible, a.map-popup-nav:focus-visible, a.fb-link:focus-visible, .map-popup-btn:focus-visible, .slot-pick-item:focus-visible, .day-group-head-toggle:focus-visible, #totalBadge:focus-visible, #recentCollapsedSummary:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
@@ -248,13 +259,20 @@
     border-color: #4ade80;
     color: #15803d;
   }
+  /* v7.51：將緊湊抬頭斷點調整至 430px，使 iPhone 14 (390px) 標題、版號、筆數與切換群組維持與 Android 一致的單列排版 */
+  @media (max-width: 430px) {
+    h1 { font-size: 16.2px; gap: 4px; padding-top: 0; }
+    .ver-badge { font-size: 11px; padding: 0 1px; }
+    .count-badge, html.ui-simple .count-badge { font-size: 11.5px; padding: 1px 6px; }
+    .version-switch-group { min-height: 40px; height: 40px; padding: 2px 3px 2px 8px; gap: 4px; }
+    .mode-status-text { font-size: 12.8px; }
+    #toggleSimpleModeBtn { min-height: 33px; height: 33px; padding: 3px 8px; font-size: 12.8px; }
+    .top-actions .btn-xs { min-height: 40px; height: 40px; padding: 4px 9px; font-size: 12.8px; }
+  }
   @media (max-width: 340px) {
-    /* v7.8：<340px 極窄螢幕微調抬頭左側標題字級，避免左右擁擠 */
-    h1 { font-size: 16.5px; }
-    .version-switch-group { min-height: 40px; height: 40px; padding: 2px 2px 2px 8px; gap: 4px; }
-    .mode-status-text { font-size: 13px; }
-    #toggleSimpleModeBtn { min-height: 33px; height: 33px; padding: 3px 8px; font-size: 13px; }
-    .top-actions .btn-xs { min-height: 40px; height: 40px; padding: 4px 9px; font-size: 13px; }
+    h1 { font-size: 15px; }
+    .mode-status-text { font-size: 12px; }
+    #toggleSimpleModeBtn { padding: 3px 6px; font-size: 12px; }
   }
   .btn-xs.active-toggle { background: #dbeafe; border-color: #60a5fa; color: #1d4ed8; font-weight: 800; }
   .btn-xs.has-active-filters { background: #fffbeb; border-color: #f59e0b; color: #92400e; font-weight: 800; }
@@ -990,12 +1008,12 @@
   html.ui-simple .nav-tabs { margin-bottom: 11px; }
   html.ui-simple .tab-btn { min-height: 50px; font-size: 0.96rem; }
   @media (max-width: 519px) {
-    html.ui-simple .tab-btn { min-height: 54px; }
-    html.ui-simple .tab-ico { font-size: 1.12rem; }
-    html.ui-simple .tab-txt { font-size: 0.82rem; }
+    html.ui-simple .tab-btn { min-height: 50px; }
+    html.ui-simple .tab-ico { font-size: 1.05rem; }
+    html.ui-simple .tab-txt { font-size: 0.76rem; }
   }
   @media (max-width: 360px) {
-    html.ui-simple .tab-txt { font-size: 0.74rem; }
+    html.ui-simple .tab-txt { font-size: 0.7rem; }
   }
   html.ui-simple #page-record { display: none !important; }
   html.ui-simple #mobileThumbDock { display: none !important; }
@@ -1007,7 +1025,8 @@
   .simple-card { padding: 15px; border-radius: 18px; margin-bottom: 13px; border: 1.5px solid #cdd8d1; box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05); }
   .simple-card-title { font-size: 1.12rem; font-weight: 800; color: #0f172a; margin: 0 0 11px; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
   .simple-hero-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-  @media (max-width: 390px) { .simple-hero-grid { grid-template-columns: 1fr; } }
+  /* v7.51：避免 390px (iPhone 14) 觸發單欄折疊，改為僅極窄 <300px 才直排，讓 iPhone 與 Android 皆維持雙欄大按鈕 */
+  @media (max-width: 299px) { .simple-hero-grid { grid-template-columns: 1fr; } }
   .simple-big-btn { width: 100%; min-height: 78px; padding: 14px 12px; border-radius: 15px; font-size: 1.14rem; font-weight: 800; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; text-align: center; white-space: normal; line-height: 1.28; transition: transform 0.08s ease; }
   .simple-big-btn:active:not(:disabled) { transform: scale(0.98); }
   .simple-big-btn-sub { font-size: 0.86rem; font-weight: 700; opacity: 0.94; }
@@ -1055,7 +1074,7 @@
   .simple-subhead-title { font-size: 1.1rem; font-weight: 800; color: #0f172a; display: inline-flex; align-items: center; gap: 4px; letter-spacing: 0.01em; line-height: 1.3; }
   .simple-slots-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
   .simple-slots-grid:empty { display: none; }
-  @media (max-width: 320px) { .simple-slots-grid { grid-template-columns: 1fr; } }
+  @media (max-width: 299px) { .simple-slots-grid { grid-template-columns: 1fr; } }
   /* v7.36：簡易版「一鍵導航」目前停車位獨立大版面卡片（仿照專業版即時找車卡並放大按鍵） */
   .simple-park-return-card { border: 1.5px solid #f59e0b; background: #fffcf2; border-radius: 14px; padding: 12px 13px; margin-top: 2px; }
   .simple-park-return-card.has-latest-above { margin-top: 10px; }
@@ -1075,9 +1094,10 @@
     .simple-park-actions a.nav-link { min-height: 44px; font-size: 0.98rem; }
     .simple-park-actions button { min-height: 42px; font-size: 0.88rem; padding: 6px 8px; }
   }
-  .simple-slot-btn { width: 100%; height: 76px; min-height: 76px; padding: 10px; border-radius: 12px; border: 1.5px solid var(--slot-border, #cbd5e1); background: var(--slot-soft-bg, #f8fafc); box-shadow: inset 0 4px 0 0 var(--slot-fg, var(--primary)); color: #0f172a; display: flex; align-items: center; gap: 9px; text-align: left; white-space: normal; overflow: hidden; }
-  html.ui-large .simple-slot-btn { height: 84px; min-height: 84px; }
-  .simple-slot-btn.is-empty { border-style: dashed; background: #f8fafc; box-shadow: none; color: #475569; justify-content: center; text-align: center; }
+  /* v7.51：改以 border-top 色條取代 iOS Safari 圓角易變形的 inset box-shadow，並加上 appearance: none 確保雙平台邊框一致 */
+  .simple-slot-btn { -webkit-appearance: none; appearance: none; width: 100%; height: 74px; min-height: 74px; padding: 9px 10px; border-radius: 12px; border: 1.5px solid var(--slot-border, #cbd5e1); border-top: 3.5px solid var(--slot-fg, var(--primary)); background: var(--slot-soft-bg, #f8fafc); box-shadow: none; color: #0f172a; display: flex; align-items: center; gap: 8px; text-align: left; white-space: normal; overflow: hidden; }
+  html.ui-large .simple-slot-btn { height: 82px; min-height: 82px; }
+  .simple-slot-btn.is-empty { border-style: dashed; border-top-width: 1.5px; border-top-color: #cbd5e1; background: #f8fafc; box-shadow: none; color: #475569; justify-content: center; text-align: center; }
   .simple-slot-icon { width: 36px; height: 36px; border-radius: 9px; font-size: 1.25rem; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; border: 1px solid var(--slot-border, #cbd5e1); }
   .simple-slot-text { min-width: 0; flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 2px; }
   .simple-slot-label { font-size: 1rem; font-weight: 800; line-height: 1.25; min-width: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; word-break: break-word; overflow-wrap: anywhere; }
@@ -1146,9 +1166,31 @@
   html:not(.ui-simple) .record-item.is-compact.is-anchor-card .more-btn { min-width: 26px; padding: 2px 6px; }
   /* v5.88／v7.0：簡易版專用 — 專為不熟悉 3C 長輩極度簡化，移除細項調整、分類設定與複雜功能，紀錄表完整展示地址與時間 */
   .simple-slot-wrap { position: relative; display: flex; min-width: 0; }
-  .simple-slot-btn.is-has-edit { padding-right: 40px; }
-  .simple-slot-edit-btn { position: absolute; top: 7px; right: 6px; width: 32px; height: 32px; min-height: 32px; padding: 0; border-radius: 8px; border: 1px solid rgba(15, 23, 42, 0.14); background: rgba(255, 255, 255, 0.92); color: #334155; font-size: 0.92rem; line-height: 1; display: inline-flex; align-items: center; justify-content: center; }
+  .simple-slot-btn.is-has-edit { padding-right: 36px; }
+  .simple-slot-edit-btn { position: absolute; top: 7px; right: 6px; width: 28px; height: 28px; min-height: 28px; padding: 0; border-radius: 7px; border: 1px solid rgba(15, 23, 42, 0.14); background: rgba(255, 255, 255, 0.92); color: #334155; font-size: 0.86rem; line-height: 1; display: inline-flex; align-items: center; justify-content: center; }
   .simple-slot-edit-btn:hover, .simple-slot-edit-btn:active { background: #fff; color: var(--primary); border-color: var(--primary); }
+  /* v7.51：統一 iPhone (<=430px) 與 Android 手機的簡易版字級、卡片留白與雙欄快捷鈕比例，防止文字過大與地名被截斷 */
+  @media (max-width: 430px) {
+    .simple-card { padding: 12px; border-radius: 16px; margin-bottom: 11px; }
+    .simple-card-title { font-size: 1rem; margin-bottom: 9px; }
+    .simple-subhead-title { font-size: 0.98rem; }
+    .simple-smart-inline-label { font-size: 0.78rem; padding: 2px 7px; }
+    .simple-hero-grid { gap: 8px; }
+    .simple-big-btn { min-height: 68px; padding: 10px 8px; border-radius: 13px; font-size: 0.98rem; gap: 3px; }
+    .simple-big-btn-sub { font-size: 0.76rem; }
+    .simple-slots-grid { gap: 6px; }
+    .simple-slot-btn { height: 66px; min-height: 66px; padding: 7px 8px; gap: 6px; border-radius: 11px; }
+    html.ui-large .simple-slot-btn { height: 72px; min-height: 72px; }
+    .simple-slot-btn.is-has-edit { padding-right: 32px; }
+    .simple-slot-edit-btn { top: 6px; right: 5px; width: 24px; height: 24px; min-height: 24px; font-size: 0.78rem; border-radius: 6px; }
+    .simple-slot-icon { width: 28px; height: 28px; font-size: 1rem; border-radius: 7px; }
+    .simple-slot-label { font-size: 0.88rem; line-height: 1.22; }
+    .simple-slot-label.has-sub { font-size: 0.85rem; }
+    .simple-slot-sub { font-size: 0.7rem; }
+    .simple-addr-text { font-size: 0.94rem; padding: 8px 10px; }
+    .simple-cand-name { font-size: 0.96rem; }
+    .simple-cand-addr { font-size: 0.82rem; }
+  }
   .simple-only-block { display: none; }
   html.ui-simple .simple-only-block { display: block; }
   html.ui-simple #chainedRouteBanner,
@@ -1374,7 +1416,7 @@
 <body>
 <div class="container">
   <div class="top-bar">
-    <h1>📍 位置工作台 <span id="appVersionBadge" class="ver-badge">v7.47</span> <span id="totalBadge" class="count-badge" tabindex="0" role="button" aria-label="查看全部已儲存紀錄" style="cursor:pointer;" title="點此查看全部已儲存紀錄">0 筆</span></h1>
+    <h1>📍 位置工作台 <span id="appVersionBadge" class="ver-badge">v7.51</span> <span id="totalBadge" class="count-badge" tabindex="0" role="button" aria-label="查看全部已儲存紀錄" style="cursor:pointer;" title="點此查看全部已儲存紀錄">0 筆</span></h1>
     <div class="top-actions">
       <div id="versionSwitchGroup" class="version-switch-group" role="group" aria-label="介面版本切換">
         <span id="currentModeLabel" class="mode-status-text is-simple">目前：簡易版</span>
@@ -1497,12 +1539,9 @@
         <button type="button" id="clearSearchDraftBtn" class="search-card-draft-clear-btn" style="display:none;" title="放棄並清空目前未儲存草稿" aria-label="清空未儲存草稿">🧹 清空</button>
       </div>
       <div id="searchCardExpandedBody" class="search-card-expanded-body">
-        <div class="section-head" style="margin-bottom:8px;">
-          <div class="section-title">🔍 新增或尋找地點</div>
-          <div class="row-acts">
-            <button type="button" id="openBatchTextTripBtn" class="btn-outline btn-xs" title="一次貼上多行文字行程，自動搜尋地址與座標並建立紀錄點">📋 多點貼上</button>
-            <button type="button" id="collapseSearchCardBtn" class="btn-outline btn-xs" aria-label="收合找地點面板">✕ 收合</button>
-          </div>
+        <div class="search-expanded-subhead">
+          <span class="search-expanded-subhint">🔍 搜尋店名／地址、手動補登，或批次匯入行程</span>
+          <button type="button" id="openBatchTextTripBtn" class="btn-outline btn-xs" title="一次貼上多行文字行程，自動搜尋地址與座標並建立紀錄點">📋 多點貼上</button>
         </div>
         <div class="mode-switch-pills mode-switch-full" role="group" aria-label="輸入模式">
           <button type="button" id="modeSearchBtn" class="mode-pill-btn active">🔍 搜尋地點</button>
@@ -2162,6 +2201,8 @@
       <button type="button" class="edit-modal-tab-btn" data-edit-tab="actions" role="tab" aria-selected="false">⚡ 快捷操作</button>
       <button type="button" id="editTabFormBtn" class="edit-modal-tab-btn active" data-edit-tab="edit" role="tab" aria-selected="true">✏️ 編輯資料</button>
     </div>
+    <!-- v7.50：跨分頁同時編輯同一筆紀錄時顯示同步衝突提醒與載入最新按鈕 -->
+    <div id="editCrossTabWarnBar" class="help-text" style="display:none; margin:0 0 8px; padding:7px 9px; background:#fffbeb; border:1px solid #fcd34d; border-radius:7px; color:#92400e; font-weight:700; line-height:1.45;" aria-live="polite"></div>
     <div id="editTabActions" class="edit-tab-panel" role="tabpanel"></div>
     <div id="editTabForm" class="edit-tab-panel active" role="tabpanel">
       <div id="editQuickRenameHint" class="help-text" style="display:none; margin:0 0 8px; padding:6px 8px; background:#eff6ff; border:1px solid #bfdbfe; border-radius:6px; color:#1e40af; font-weight:600;"></div>
@@ -2765,8 +2806,8 @@
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 <script>
 (function() {
-  // 版號常數：同步套用於畫面、標題與備份檔名（v7.16／v7.47）
-  const APP_VERSION = 'v7.47';
+  // 版號常數：同步套用於畫面、標題與備份檔名（v7.16／v7.51）
+  const APP_VERSION = 'v7.51';
   const STORAGE_KEY = 'saved_locations_v2';
   const SETTINGS_KEY = 'ntice_settings_v1';
   const SNAPSHOT_KEY = 'ntice_snapshot_v1';
@@ -2875,6 +2916,8 @@
           const db = req.result;
           idbBlockedNotifiedAt = 0;
           db.onversionchange = () => { try { db.close(); } catch (e3) {} idbState.dbPromise = null; };
+          // v7.49：行動瀏覽器／iOS 背景回收主動關閉連線時重置 dbPromise，避免後續 transaction 拋出 InvalidStateError
+          db.onclose = () => { idbState.dbPromise = null; };
           resolve(db);
         };
         req.onerror = () => { idbState.dbPromise = null; resolve(null); };
@@ -3007,6 +3050,8 @@
     memoryStore[key] = strVal;
     try {
       window.localStorage.setItem(key, strVal);
+      // v7.49：localStorage 寫入成功後釋放 memoryStore 重複複本，避免快取於記憶體駐留雙份
+      delete memoryStore[key];
       return true;
     } catch (e) {
       if (key === SNAPSHOT_KEY || key === GEO_CACHE_STORAGE_KEY) {
@@ -3015,6 +3060,9 @@
           cachedSnapshotObj = null;
           idbState.lastSnapBytes = 0;
           delete memoryStore[SNAPSHOT_KEY];
+        } else {
+          // v7.49：geoCache 寫入失敗時同步清除 memoryStore 殘留，與 SNAPSHOT_KEY 行為一致
+          delete memoryStore[GEO_CACHE_STORAGE_KEY];
         }
         return false;
       }
@@ -3027,6 +3075,8 @@
         cachedSnapshotObj = null;
         idbState.lastSnapBytes = 0;
         window.localStorage.setItem(key, strVal);
+        // v7.49：重試寫入 localStorage 成功後同步清理 memoryStore 複本
+        delete memoryStore[key];
         return true;
       } catch (e3) {
         warnStorageWriteFailure();
@@ -3359,6 +3409,32 @@
     geoCache.delete(key);
     return { status: 'miss' };
   }
+  // v7.49：改以正規化地址作為 geoCache 共享鍵值，讓同地址紀錄共用地理編碼快取（並向下相容舊版 id|address 鍵值）
+  function normalizeGeoCacheAddr(address) {
+    return toTraditionalZhTw(String(address || '')).trim().replace(/\s+/g, ' ');
+  }
+  function getRecordGeoCacheKey(item) {
+    if (!item || !item.address) return '';
+    const norm = normalizeGeoCacheAddr(item.address);
+    return norm ? `addr|${norm}` : '';
+  }
+  function getGeoCacheEntryForRecord(item) {
+    if (!item || !item.address) return { status: 'miss' };
+    const addrKey = getRecordGeoCacheKey(item);
+    if (addrKey) {
+      const hit = getGeoCacheEntry(addrKey);
+      if (hit.status !== 'miss') return hit;
+    }
+    if (item.id) {
+      const legacyHit = getGeoCacheEntry(`${item.id}|${item.address}`);
+      if (legacyHit.status === 'hit') {
+        if (addrKey) setBoundedCache(geoCache, addrKey, { lat: legacyHit.lat, lng: legacyHit.lng, ts: Date.now() }, true);
+        return legacyHit;
+      }
+      if (legacyHit.status === 'neg') return legacyHit;
+    }
+    return { status: 'miss' };
+  }
   function invalidateGeoCacheById(recordId, immediatePersist) {
     if (!recordId) return;
     const prefix = `${recordId}|`;
@@ -3367,6 +3443,20 @@
       if (key.startsWith(prefix)) {
         geoCache.delete(key);
         removed = true;
+      }
+    }
+    // v7.49：若紀錄目前無座標或對應地址為負快取，同步清除共享地址鍵快取以便立即重查
+    const rec = (typeof state !== 'undefined' && state && Array.isArray(state.locations))
+      ? state.locations.find(x => x && x.id === recordId)
+      : null;
+    if (rec && rec.address) {
+      const addrKey = getRecordGeoCacheKey(rec);
+      if (addrKey && geoCache.has(addrKey)) {
+        const entry = geoCache.get(addrKey);
+        if ((entry && entry.neg) || !hasValidCoords(rec.lat, rec.lng)) {
+          geoCache.delete(addrKey);
+          removed = true;
+        }
       }
     }
     if (removed) {
@@ -6796,7 +6886,8 @@
     renderRecentList();
     if (isFull || isTagChange) syncFilterTagSelect();
     if (isFull) renderMiniCalendar();
-    renderMainList();
+    // v7.50：支援跨分頁同步重繪時保留清單捲動視覺錨點
+    renderMainList({ preserveScroll: !!(opts && opts.preserveScroll) });
     if (isFull) syncBatchTripQuickActionBar();
     updateSelectionButtons();
     renderSimpleModeDynamicViews();
@@ -9400,7 +9491,8 @@
     }
     return primary;
   }
-  function runSourceWithTimeout(fn, queryText, countryCodeTw, parentSignal, refCoords, timeoutMs) {
+  // v7.49：區分圖資商真實逾時／HTTP 失敗與主控中止，避免暫時性失敗被誤寫入地理編碼負快取
+  function runSourceWithTimeout(fn, queryText, countryCodeTw, parentSignal, refCoords, timeoutMs, errState) {
     return new Promise(resolve => {
       if (parentSignal && parentSignal.aborted) { resolve([]); return; }
       const childCtrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
@@ -9418,12 +9510,26 @@
       };
       const t = setTimeout(() => {
         if (childCtrl) childCtrl.abort();
-        if (!done) { done = true; cleanup(); resolve([]); }
+        if (!done) {
+          done = true;
+          cleanup();
+          if (errState && !(parentSignal && parentSignal.aborted)) errState.hadError = true;
+          resolve([]);
+        }
       }, timeoutMs);
       const sig = childCtrl ? childCtrl.signal : parentSignal;
       Promise.resolve().then(() => fn(queryText, countryCodeTw, sig, refCoords)).then(
         val => { if (!done) { done = true; cleanup(); resolve(Array.isArray(val) ? val : []); } },
-        () => { if (!done) { done = true; cleanup(); resolve([]); } }
+        err => {
+          if (!done) {
+            done = true;
+            cleanup();
+            if (errState && !(parentSignal && parentSignal.aborted) && !(err && err.name === 'AbortError')) {
+              errState.hadError = true;
+            }
+            resolve([]);
+          }
+        }
       );
     });
   }
@@ -9436,9 +9542,10 @@
       signal.addEventListener('abort', forwardParentAbort, { once: true });
     }
     const querySignal = localCtrl ? localCtrl.signal : signal;
-    const pArcGis = runSourceWithTimeout((q, cc, s, rc) => fetchArcGisSearch(q, cc, s, rc, hints), queryText, countryCodeTw, querySignal, refCoords, 3800);
-    const pPhoton = runSourceWithTimeout(fetchPhotonSearch, queryText, countryCodeTw, querySignal, refCoords, 3600);
-    const pNom = runSourceWithTimeout(fetchNominatimSearch, queryText, countryCodeTw, querySignal, refCoords, 4200);
+    const sourceErrState = { hadError: false };
+    const pArcGis = runSourceWithTimeout((q, cc, s, rc) => fetchArcGisSearch(q, cc, s, rc, hints), queryText, countryCodeTw, querySignal, refCoords, 3800, sourceErrState);
+    const pPhoton = runSourceWithTimeout(fetchPhotonSearch, queryText, countryCodeTw, querySignal, refCoords, 3600, sourceErrState);
+    const pNom = runSourceWithTimeout(fetchNominatimSearch, queryText, countryCodeTw, querySignal, refCoords, 4200, sourceErrState);
     const sources = [pArcGis, pPhoton, pNom];
     const ctxTargetCity = (optSearchCtx && optSearchCtx.targetCity) || (hints && hints.explicitCity) || '';
     const ctxScoreRef = (optSearchCtx && optSearchCtx.scoreRefCoords !== undefined) ? optSearchCtx.scoreRefCoords : state.currentRefCoords;
@@ -9463,6 +9570,9 @@
           try { localCtrl.abort(); } catch (e) {}
         }
         if (signal && signal.aborted) { resolve([]); return; }
+        if (collected.length === 0 && sourceErrState.hadError && optSearchCtx && typeof optSearchCtx === 'object') {
+          optSearchCtx.hadError = true;
+        }
         resolve(collected);
       };
       const scheduleGrace = ms => {
@@ -9537,22 +9647,22 @@
     const shouldStop = opts && typeof opts.shouldStop === 'function'
       ? opts.shouldStop
       : probe => !probe.topIsAuxFacility && !probe.isLowConfidence && probe.topScore >= 185;
-    const searchCtx = { targetCity, scoreRefCoords, rawQuery };
+    const searchCtx = { targetCity, scoreRefCoords, rawQuery, hadError: false };
     let rawItems = [];
     const limit = Math.min(variants.length, maxVariants);
     for (let i = 0; i < limit; i++) {
-      if (signal && signal.aborted) return { rawItems, aborted: true, lastProbe: null };
+      if (signal && signal.aborted) return { rawItems, aborted: true, lastProbe: null, hadError: false };
       const candQ = variants[i];
       if (onVariant) onVariant(candQ, i);
       const fetched = await fetchAllSourcesForQuery(candQ, true, signal, refCoords, hints, searchCtx);
-      if (signal && signal.aborted) return { rawItems, aborted: true, lastProbe: null };
+      if (signal && signal.aborted) return { rawItems, aborted: true, lastProbe: null, hadError: false };
       if (fetched.length > 0) {
         rawItems = rawItems.concat(fetched);
         const probe = filterAndRankPlaceCandidates(rawItems, targetCity, scoreRefCoords, rawQuery, hints);
-        if (shouldStop(probe)) return { rawItems, aborted: false, lastProbe: probe };
+        if (shouldStop(probe)) return { rawItems, aborted: false, lastProbe: probe, hadError: false };
       }
     }
-    return { rawItems, aborted: false, lastProbe: null };
+    return { rawItems, aborted: false, lastProbe: null, hadError: rawItems.length === 0 && !!searchCtx.hadError };
   }
   function normalizeMatchTokenText(s) {
     return normalizeTwHomographs(toTraditionalZhTw(s))
@@ -12092,12 +12202,20 @@
     const onBaseAddress = opts && typeof opts.onBaseAddress === 'function' ? opts.onBaseAddress : null;
     const weakNet = isWeakNetworkHint();
     const reqTimeoutMs = weakNet ? 3800 : 4800;
+    // v7.50：為整趟反查流程（含主查詢、周邊 POI 與門牌補查）設定總時間預算上限
+    const totalBudgetMs = weakNet ? 6200 : 9000;
     const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
-    const onExtAbort = () => { if (controller) controller.abort(); };
-    if (extSignal && controller) {
+    const budgetCtrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    let budgetTimedOut = false;
+    const onExtAbort = () => {
+      if (controller) controller.abort();
+      if (budgetCtrl) budgetCtrl.abort();
+    };
+    if (extSignal && (controller || budgetCtrl)) {
       extSignal.addEventListener('abort', onExtAbort, { once: true });
     }
     let timer = null;
+    let budgetTimer = null;
     let baseResult = null;
     try {
       // v5.98：反查請求亦納入 Nominatim 共用節流閘道，且取得閘道後才啟動單次請求逾時計時器與二次補查預算
@@ -12105,9 +12223,14 @@
       if (!slotOk || (extSignal && extSignal.aborted)) {
         return { address: '（已中止查詢）', shortRoad: '', placeName: '', poiDisplayName: '', poiChecked: false, aborted: true };
       }
-      // v7.5：取得節流閘道後才起算補查時間預算，避免排隊時間吃掉周邊 POI／門牌補查機會
+      // v7.5／v7.50：取得節流閘道後起算補查時間預算與整趟反查總預算計時器
       const revQueryStartAt = Date.now();
       timer = controller ? setTimeout(() => controller.abort(), reqTimeoutMs) : null;
+      budgetTimer = budgetCtrl ? setTimeout(() => {
+        budgetTimedOut = true;
+        if (controller && !controller.signal.aborted) controller.abort();
+        budgetCtrl.abort();
+      }, totalBudgetMs) : null;
       const url = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}&addressdetails=1&namedetails=1&extratags=1&accept-language=zh-TW`;
       const res = await fetch(url, controller ? { signal: controller.signal } : undefined);
       if (timer) clearTimeout(timer);
@@ -12140,13 +12263,14 @@
       if (onBaseAddress) {
         try { onBaseAddress(baseResult); } catch (e) {}
       }
-      const skipSecondaryEnrich = skipNearbyPoi || weakNet || (Date.now() - revQueryStartAt >= 2600);
+      const secondarySignal = (budgetCtrl && budgetCtrl.signal) || extSignal || undefined;
+      const skipSecondaryEnrich = skipNearbyPoi || weakNet || budgetTimedOut || (Date.now() - revQueryStartAt >= 2600);
       if (!skipSecondaryEnrich && !placeName) {
-        const nearby = await lookupNearbyPoiWithin50m(Number(lat), Number(lng), addr, extSignal || undefined);
-        if (extSignal && extSignal.aborted) {
+        const nearby = await lookupNearbyPoiWithin50m(Number(lat), Number(lng), addr, secondarySignal);
+        if ((extSignal && extSignal.aborted) || budgetTimedOut) {
           return baseResult && baseResult.address && !String(baseResult.address).startsWith('無法')
             ? { ...baseResult, timedOut: true }
-            : { address: '（已中止查詢）', shortRoad: '', placeName: '', poiDisplayName: '', poiChecked: false, aborted: true };
+            : { address: '（已中止查詢）', shortRoad: '', placeName: '', poiDisplayName: '', poiChecked: false, aborted: !(budgetTimedOut && !(extSignal && extSignal.aborted)), timedOut: !!budgetTimedOut };
         }
         if (nearby && nearby.name) {
           placeName = nearby.name;
@@ -12157,7 +12281,7 @@
       }
       let finalAddress = address;
       const hasRevHouse = /\d+(?:[-之]\d+)?\s*號/.test(finalAddress) || !!(mergedAddrObj && mergedAddrObj.house_number);
-      if (!skipSecondaryEnrich && !hasRevHouse && placeName) {
+      if (!skipSecondaryEnrich && !budgetTimedOut && !hasRevHouse && placeName) {
         try {
           const revBackfillCand = {
             lat: String(lat),
@@ -12169,11 +12293,12 @@
               address: mergedAddrObj
             }
           };
-          const houseHit = await lookupHouseNumberForNamedPoi(revBackfillCand, extSignal || undefined);
-          if (extSignal && extSignal.aborted) {
+          const houseHit = await lookupHouseNumberForNamedPoi(revBackfillCand, secondarySignal);
+          if ((extSignal && extSignal.aborted) || budgetTimedOut) {
+            const partialPoiDisplay = placeName ? formatCandidateDisplayName(placeName, { address: mergedAddrObj }, finalAddress) : '';
             return baseResult && baseResult.address && !String(baseResult.address).startsWith('無法')
-              ? { ...baseResult, timedOut: true }
-              : { address: '（已中止查詢）', shortRoad: '', placeName: '', poiDisplayName: '', poiChecked: false, aborted: true };
+              ? { ...baseResult, placeName, poiDisplayName: partialPoiDisplay, rawAddressObj: mergedAddrObj, timedOut: true }
+              : { address: '（已中止查詢）', shortRoad: '', placeName: '', poiDisplayName: '', poiChecked: false, aborted: !(budgetTimedOut && !(extSignal && extSignal.aborted)), timedOut: !!budgetTimedOut };
           }
           if (houseHit && houseHit.house_number) {
             mergedAddrObj = {
@@ -12206,6 +12331,7 @@
       return result;
     } catch (err) {
       if (timer) clearTimeout(timer);
+      if (budgetTimer) clearTimeout(budgetTimer);
       if (baseResult && baseResult.address && !String(baseResult.address).startsWith('無法')) {
         return { ...baseResult, timedOut: true };
       }
@@ -12217,9 +12343,11 @@
         poiDisplayName: '',
         poiChecked: false,
         aborted: isAborted,
+        timedOut: !isAborted && !!budgetTimedOut,
         failed: !isAborted
       };
     } finally {
+      if (budgetTimer) clearTimeout(budgetTimer);
       if (extSignal) extSignal.removeEventListener('abort', onExtAbort);
     }
   }
@@ -13068,16 +13196,24 @@
     const clearBtn = $('clearSearchDraftBtn');
     if (!barEl || !txtEl || !arrEl) return;
     const summary = getSearchCardDraftSummary();
+    if (clearBtn) clearBtn.style.display = summary ? 'inline-flex' : 'none';
+    // v7.48：展開中比照「詳細填寫」維持單列藍色切換提示，點擊同一列即可收合
+    if (state.searchCardExpanded) {
+      barEl.classList.remove('has-draft');
+      barEl.classList.add('active-toggle');
+      txtEl.textContent = '🔍 收合新增或尋找地點';
+      arrEl.textContent = '收合 ▴';
+      return;
+    }
+    barEl.classList.remove('active-toggle');
     if (summary) {
       barEl.classList.add('has-draft');
       txtEl.textContent = `📝 草稿：${summary}`;
       arrEl.textContent = '繼續 ▾';
-      if (clearBtn) clearBtn.style.display = 'inline-flex';
     } else {
       barEl.classList.remove('has-draft');
       txtEl.textContent = '🔍 找地點、手動輸入、多點貼上或詳細填寫...';
       arrEl.textContent = '展開 ▾';
-      if (clearBtn) clearBtn.style.display = 'none';
     }
   }
   function clearAllSearchDrafts() {
@@ -13113,9 +13249,8 @@
     const barEl = $('searchCardCollapsedBar');
     if (cardEl) cardEl.classList.toggle('is-expanded', state.searchCardExpanded);
     if (barEl) barEl.setAttribute('aria-expanded', state.searchCardExpanded ? 'true' : 'false');
-    if (!state.searchCardExpanded) {
-      syncSearchCardCollapsedHint();
-    } else if (typeof setCurrentAddrDetailsOpen === 'function') {
+    syncSearchCardCollapsedHint();
+    if (state.searchCardExpanded && typeof setCurrentAddrDetailsOpen === 'function') {
       setCurrentAddrDetailsOpen(false);
     }
     if (state.searchCardExpanded && focusInput && placeQueryInput) {
@@ -14238,8 +14373,9 @@
     mapTimer = setTimeout(updateMapMarkers, 80);
   }
   async function geocodeAddressCached(item, signal) {
-    const key = `${item.id}|${item.address}`;
-    const cached = getGeoCacheEntry(key);
+    // v7.49：改用共享正規化地址鍵讀取快取（相容舊鍵），僅於非暫時性網路／逾時錯誤時寫入負快取
+    const key = getRecordGeoCacheKey(item) || `${item.id}|${item.address}`;
+    const cached = getGeoCacheEntryForRecord(item);
     if (cached.status === 'hit') return { lat: cached.lat, lng: cached.lng };
     if (cached.status === 'neg') return null;
     if (signal && signal.aborted) return null;
@@ -14268,6 +14404,8 @@
         if (rankedGeo.items.length > 0 && !rankedGeo.isLowConfidence) {
           res = { lat: parseFloat(rankedGeo.items[0].lat), lng: parseFloat(rankedGeo.items[0].lng) };
         }
+      } else if (geoRes.hadError) {
+        hadError = true;
       }
     } catch (e) {
       hadError = true;
@@ -14459,8 +14597,8 @@
       let valid = hasValidCoords(item.lat, item.lng);
       let cachedGeocodeFailed = false;
       if (!valid && item.address && !item.address.startsWith('（')) {
-        const cacheKey = `${item.id}|${item.address}`;
-        const cachedEntry = getGeoCacheEntry(cacheKey);
+        // v7.49：改用共享正規化地址快取（相容舊鍵）
+        const cachedEntry = getGeoCacheEntryForRecord(item);
         if (cachedEntry.status === 'hit') {
           lat = cachedEntry.lat;
           lng = cachedEntry.lng;
@@ -14913,13 +15051,51 @@
     }
     return tokens;
   }
-  function renderMainList() {
+  // v7.50：記錄／還原紀錄列表目前視口頂部可見卡片或日期分組錨點，防止跨分頁同步或大量分批掛載造成捲動跳動
+  function captureRecordListScrollAnchor() {
+    const listEl = $('recordList');
+    if (!listEl || typeof window === 'undefined' || window.scrollY <= 30) return null;
+    const listRect = listEl.getBoundingClientRect();
+    if (listRect.bottom <= 0 || listRect.top >= window.innerHeight) return null;
+    const candidates = listEl.querySelectorAll('.record-item[data-id], [data-toggle-day-group]');
+    for (let i = 0; i < candidates.length; i++) {
+      const el = candidates[i];
+      const r = el.getBoundingClientRect();
+      if (r.height > 0 && r.bottom > 12 && r.top < window.innerHeight) {
+        const recId = el.getAttribute('data-id');
+        if (recId) return { attr: 'data-id', val: recId, top: r.top };
+        const dayKey = el.getAttribute('data-toggle-day-group');
+        if (dayKey) return { attr: 'data-toggle-day-group', val: dayKey, top: r.top };
+      }
+    }
+    return null;
+  }
+  function restoreRecordListScrollAnchor(anchor) {
+    if (!anchor || typeof window === 'undefined') return false;
+    const listEl = $('recordList');
+    if (!listEl) return false;
+    const nodes = listEl.querySelectorAll(`[${anchor.attr}]`);
+    for (let i = 0; i < nodes.length; i++) {
+      if (nodes[i].getAttribute(anchor.attr) === anchor.val) {
+        const nextTop = nodes[i].getBoundingClientRect().top;
+        const delta = nextTop - anchor.top;
+        if (Math.abs(delta) > 2) {
+          try { window.scrollBy(0, delta); } catch (e) {}
+        }
+        return true;
+      }
+    }
+    return false;
+  }
+  function renderMainList(opts) {
     const renderSeq = ++mainListRenderSeq;
     if (mainListRafId && typeof cancelAnimationFrame === 'function') {
       cancelAnimationFrame(mainListRafId);
       mainListRafId = 0;
     }
     const listEl = $('recordList');
+    const preserveScroll = !!(opts && opts.preserveScroll);
+    let pendingScrollAnchor = preserveScroll ? captureRecordListScrollAnchor() : null;
     const filtered = getFilteredRecords();
     state.currentFilteredIds = filtered.map(x => x.item.id);
     const isPagedList = !state.groupByDate;
@@ -15069,10 +15245,17 @@
       const useChunkedGroupRender = sortedDateKeys.length > 6 && totalExpandedCards > 80 && typeof requestAnimationFrame === 'function';
       if (!useChunkedGroupRender) {
         listEl.innerHTML = toolbarHtml + sortedDateKeys.map((dk, idx) => buildDayGroupBlockHtml(dk, idx)).join('');
+        if (pendingScrollAnchor) {
+          restoreRecordListScrollAnchor(pendingScrollAnchor);
+          pendingScrollAnchor = null;
+        }
       } else {
         // v5.99：大量展開日期分組時，先即時渲染前 6 組並以 rAF 分批掛載剩餘分組，避免單幀卡頓
         const initSlice = sortedDateKeys.slice(0, 6);
         listEl.innerHTML = toolbarHtml + initSlice.map((dk, idx) => buildDayGroupBlockHtml(dk, idx)).join('');
+        if (pendingScrollAnchor && restoreRecordListScrollAnchor(pendingScrollAnchor)) {
+          pendingScrollAnchor = null;
+        }
         let cursor = 6;
         const appendNextBatch = () => {
           if (renderSeq !== mainListRenderSeq || !state.groupByDate) return;
@@ -15090,11 +15273,16 @@
             const frag = document.createDocumentFragment();
             while (tmp.firstChild) frag.appendChild(tmp.firstChild);
             listEl.appendChild(frag);
+            // v7.50：若目標視覺錨點位於後續漸進批次中，待該批次掛載完成後立即對齊捲動位置
+            if (pendingScrollAnchor && restoreRecordListScrollAnchor(pendingScrollAnchor)) {
+              pendingScrollAnchor = null;
+            }
           }
           if (cursor < sortedDateKeys.length) {
             mainListRafId = requestAnimationFrame(appendNextBatch);
           } else {
             mainListRafId = 0;
+            pendingScrollAnchor = null;
           }
         };
         mainListRafId = requestAnimationFrame(appendNextBatch);
@@ -15109,6 +15297,10 @@
     const visible = filtered.slice(startIdx, startIdx + pageSize);
     state.currentPageIds = visible.map(x => x.item.id);
     listEl.innerHTML = visible.map(({ item, dist }) => renderRecordItemHtml(item, dist, { compact: false, selectedOrderMap, recordSlotMap })).join('');
+    if (pendingScrollAnchor) {
+      restoreRecordListScrollAnchor(pendingScrollAnchor);
+      pendingScrollAnchor = null;
+    }
     const rangeEnd = startIdx + visible.length;
     const sizeSelectHtml = !isSimpleMode
       ? `<label class="list-pager-size-wrap"><span>每頁</span><select class="list-pager-size-sel" data-pro-page-size aria-label="設定專業版每頁顯示筆數">${PRO_PAGE_SIZE_CHOICES.map(n => `<option value="${n}"${n === pageSize ? ' selected' : ''}>${n} 筆</option>`).join('')}</select></label>`
@@ -15492,12 +15684,49 @@
     if (actPane) actPane.classList.toggle('active', nextTab === 'actions');
     if (formPane) formPane.classList.toggle('active', nextTab === 'edit');
   }
+  // v7.50：跨分頁編輯衝突比對輔助函式（產生可編輯欄位指紋與切換警告列）
+  function buildEditRecordFingerprint(rec) {
+    if (!rec) return '';
+    return JSON.stringify([
+      rec.note || '',
+      rec.tag || '行程',
+      getRecordDateKey(rec),
+      rec.timestamp || '',
+      rec.address || '',
+      rec.parkSlot || '',
+      rec.lat || '',
+      rec.lng || '',
+      !!rec.pinned,
+      !!rec.archived
+    ]);
+  }
+  function syncEditCrossTabWarnBar(mode, customMsg) {
+    const bar = $('editCrossTabWarnBar');
+    if (!bar) return;
+    if (!mode) {
+      bar.style.display = 'none';
+      bar.innerHTML = '';
+      return;
+    }
+    const msg = customMsg || (mode === 'deleted'
+      ? '⚠️ 此紀錄已在其他分頁刪除，若點「儲存」將無法回寫（建議點取消）。'
+      : '⚠️ 此紀錄已在其他分頁更新，直接儲存將覆蓋對方修改；亦可載入最新內容後再編修。');
+    const reloadBtnHtml = mode === 'modified'
+      ? ' <button type="button" class="btn-outline btn-xs" data-edit-reload-remote="1" style="margin-left:4px; vertical-align:middle;">↻ 載入最新內容</button>'
+      : '';
+    bar.innerHTML = `<span>${esc(msg)}</span>${reloadBtnHtml}`;
+    bar.style.display = 'block';
+  }
   function closeEditModalClean() {
     resetEditGeoSearchUI();
     if (editModal) editModal.classList.remove('show');
     state.editingId = null;
     state.editOpenedFromMap = false;
     state.editModalActiveTab = 'edit';
+    state.editingOpenFingerprint = '';
+    state.editingConflictRemote = false;
+    state.editingOverwriteConfirmed = false;
+    syncEditCrossTabWarnBar(null);
   }
   function openEditModal(id, opts) {
     const item = state.locations.find(x => x.id === id);
@@ -15505,6 +15734,10 @@
     resetEditGeoSearchUI();
     state.editingId = id;
     state.editOpenedFromMap = !!(opts && opts.fromMap);
+    state.editingOpenFingerprint = buildEditRecordFingerprint(item);
+    state.editingConflictRemote = false;
+    state.editingOverwriteConfirmed = false;
+    syncEditCrossTabWarnBar(null);
     const isSimple = !!(settings && settings.simpleMode);
     const { valid } = getItemNavAndMapLinks(item);
     const cleanAddr = (item.address && !String(item.address).startsWith('（')) ? String(item.address).trim() : '';
@@ -15579,7 +15812,16 @@
     if (guardIdbHydrating('儲存編輯')) return;
     resetEditGeoSearchUI();
     const item = state.locations.find(x => x.id === state.editingId);
-    if (!item) { editModal.classList.remove('show'); return; }
+    if (!item) { closeEditModalClean(); return; }
+    // v7.50：儲存前比對開啟時指紋，若於其他分頁已變更且尚未二次確認，先提示保護避免無意覆蓋
+    const remoteChangedNow = !!(state.editingConflictRemote || (state.editingOpenFingerprint && buildEditRecordFingerprint(item) !== state.editingOpenFingerprint));
+    if (remoteChangedNow && !state.editingOverwriteConfirmed) {
+      state.editingConflictRemote = true;
+      state.editingOverwriteConfirmed = true;
+      syncEditCrossTabWarnBar('modified', '⚠️ 偵測到此紀錄已在其他分頁修改！若確定要以目前視窗內容覆蓋，請再按一次「儲存」。');
+      showToast('⚠️ 紀錄已在其他分頁變更，再按一次「儲存」將覆蓋，或點「載入最新內容」', null, null, 4500);
+      return;
+    }
     const rawNote = $('editNote').value.trim();
     const nextNote = rawNote ? (normalizeLegacyNoteText(rawNote) || toTraditionalZhTw(rawNote) || rawNote) : item.note;
     // v7.1／v7.36：簡易版修改名稱、分類圖示與停車車格／樓層，略過隱藏進階欄位的時間／座標格式驗證
@@ -15609,6 +15851,10 @@
       state.editingId = null;
       state.editOpenedFromMap = false;
       state.editModalActiveTab = 'edit';
+      state.editingOpenFingerprint = '';
+      state.editingConflictRemote = false;
+      state.editingOverwriteConfirmed = false;
+      syncEditCrossTabWarnBar(null);
       syncRouteStopsWithState();
       saveData({ trackChange: true });
       refreshViews();
@@ -15691,6 +15937,10 @@
     state.editingId = null;
     state.editOpenedFromMap = false;
     state.editModalActiveTab = 'edit';
+    state.editingOpenFingerprint = '';
+    state.editingConflictRemote = false;
+    state.editingOverwriteConfirmed = false;
+    syncEditCrossTabWarnBar(null);
     syncRouteStopsWithState();
     saveData({ trackChange: true });
     refreshViews();
@@ -15995,6 +16245,7 @@
     const locationsOnly = !!(opts && opts.locationsOnly);
     const snapshotOnly = !!(opts && opts.snapshotOnly);
     const forceSync = !!(opts && opts.forceSync);
+    const preserveScroll = !!(opts && opts.preserveScroll);
     const seq = ++idbState.hydrateSeq;
     // v7.8：記錄開始讀取時的 saveSeq，避免非同步讀取期間若本頁已產生新存檔卻被舊資料覆蓋
     const startSaveSeq = idbState.saveSeq;
@@ -16060,7 +16311,7 @@
         }
         updateSnapshotUI();
       }
-      if (shouldRefresh) refreshViews();
+      if (shouldRefresh) refreshViews({ preserveScroll });
       else updateStorageCapacityUI();
     }).catch(() => {
       if (seq !== idbState.hydrateSeq) return;
@@ -19603,7 +19854,7 @@
   $('closeQuickParkFollowupBtn').addEventListener('click', () => {
     quickParkFollowup.classList.remove('show');
   });
-  onEl('searchCardCollapsedBar', 'click', () => setSearchCardExpanded(true, true));
+  onEl('searchCardCollapsedBar', 'click', () => setSearchCardExpanded(!state.searchCardExpanded, !state.searchCardExpanded));
   // v7.39：統一剪貼簿讀取與降級引導工具（區分「無權限／iframe 限制」與「剪貼簿為空」，並確保必有視覺聚焦＋Toast 回饋）
   async function tryReadClipboardTextSafe() {
     if (typeof navigator === 'undefined' || !navigator.clipboard || typeof navigator.clipboard.readText !== 'function') {
@@ -19680,7 +19931,6 @@
     promptManualPasteFallback(placeQueryInput, res.reason, false);
   });
   onEl('clearSearchDraftBtn', 'click', clearAllSearchDrafts);
-  onEl('collapseSearchCardBtn', 'click', () => setSearchCardExpanded(false, false));
   // v7.22／v7.36：專業版記位置後非阻斷順手改名／選分類操作列綁定（簡易版已取消此列）
   function applyQuickNoteRename(inputEl) {
     if (guardIdbHydrating('修改名稱')) return;
@@ -22679,6 +22929,16 @@
     if (!tabBtn) return;
     switchEditModalTab(tabBtn.getAttribute('data-edit-tab'));
   });
+  // v7.50：編輯視窗跨分頁衝突警示列點擊「載入最新內容」立即重新帶入對方最新修改
+  onEl('editCrossTabWarnBar', 'click', e => {
+    const reloadBtn = e.target.closest('[data-edit-reload-remote]');
+    if (!reloadBtn || !state.editingId) return;
+    openEditModal(state.editingId, {
+      fromMap: state.editOpenedFromMap,
+      initialTab: state.editModalActiveTab
+    });
+    showToast('🔄 已載入其他分頁最新修改內容');
+  });
   onEl('editTabActions', 'click', e => {
     if (e.target.closest('a.sheet-tile, a.sheet-tile-row')) {
       setTimeout(closeEditModalClean, 0);
@@ -23414,7 +23674,14 @@
     idbState.hydrating = false;
     idbState.snapHydrating = false;
     idbState.pendingMarkerCount = 0;
-    idbClearAll();
+    // v7.49：檢查來源分頁是否已寫入新資料，避免背景分頁延遲收到 clear_all 時誤清空新建之 IndexedDB 紀錄
+    let hasNewLsData = false;
+    try {
+      hasNewLsData = !!(window.localStorage.getItem(STORAGE_KEY) || window.localStorage.getItem(SNAPSHOT_KEY));
+    } catch (e) {}
+    if (!hasNewLsData) {
+      idbClearAll();
+    }
     cachedSnapshotObj = null;
     idbState.lastLocBytes = 0;
     idbState.lastSnapBytes = 0;
@@ -23448,6 +23715,10 @@
     renderSearchHistoryBar();
     updateBackupUI();
     resetListFilterStateOnly();
+    if (hasNewLsData) {
+      applyCrossTabSyncKind('locations', false);
+      return;
+    }
     refreshViews();
   }
   function applyCrossTabSyncKind(kind, fromBroadcast) {
@@ -23456,11 +23727,18 @@
       return;
     }
     if (kind === 'locations') {
-      // v5.70：紀錄同步時不再無故清空 geoCache（geoCache 由專用同步類型處理）
+      // v5.70／v7.50：紀錄同步時檢查正在編輯中之紀錄是否遭他分頁刪除或修改，並保留列表捲動位置
       const checkEditingExistsAfterSync = () => {
         if (editModal && editModal.classList.contains('show') && state.editingId) {
-          if (!state.locations.some(x => x.id === state.editingId)) {
-            showToast('⚠️ 目前正在編輯的紀錄已在其他分頁刪除，按儲存將保留為新內容或可點取消');
+          const remoteRec = state.locations.find(x => x.id === state.editingId);
+          if (!remoteRec) {
+            syncEditCrossTabWarnBar('deleted');
+            showToast('⚠️ 目前正在編輯的紀錄已在其他分頁刪除，請點取消關閉視窗');
+          } else if (state.editingOpenFingerprint && buildEditRecordFingerprint(remoteRec) !== state.editingOpenFingerprint) {
+            state.editingConflictRemote = true;
+            state.editingOverwriteConfirmed = false;
+            syncEditCrossTabWarnBar('modified');
+            showToast('⚠️ 目前正在編輯的紀錄已於其他分頁更新，請留意覆蓋或載入最新內容', null, null, 4200);
           }
         }
       };
@@ -23475,13 +23753,13 @@
         idbState.pendingMarkerCount = Number(lsPtr.count) || 0;
         idbState.lastLocBytes = Number(lsPtr.bytes) || 0;
         idbState.lastMode = 'idb-only';
-        hydrateFromIdb({ locationsOnly: true, forceSync: true }).then(checkEditingExistsAfterSync);
+        hydrateFromIdb({ locationsOnly: true, forceSync: true, preserveScroll: true }).then(checkEditingExistsAfterSync);
       } else {
         loadData();
         if (idbState.supported && (idbState.hydrating || fromBroadcast || idbState.lastMode === 'idb-only')) {
-          hydrateFromIdb({ locationsOnly: true, forceSync: true }).then(checkEditingExistsAfterSync);
+          hydrateFromIdb({ locationsOnly: true, forceSync: true, preserveScroll: true }).then(checkEditingExistsAfterSync);
         } else {
-          refreshViews();
+          refreshViews({ preserveScroll: true });
           checkEditingExistsAfterSync();
         }
       }
