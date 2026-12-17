@@ -1,12 +1,12 @@
-<!-- 位置紀錄工作台 v7.35｜更新日期：2026-12-16｜由 v7.34 升級：重整簡易版色彩為和諧柔霧淺綠白（#f2f5f3）搭配沉穩森林綠（#15803d）與純白高對比卡片，消除原先暖褐米黃與青綠螢光撞色不協調問題，同時維持與專業版（冷調藍灰雙欄）明確視覺與版面區隔 -->
+<!-- 位置紀錄工作台 v7.36｜更新日期：2026-12-16｜由 v7.35 升級：簡易版「一鍵導航」停車紀錄仿照專業版改採獨立大版面卡片（導航找車／編輯車格／隱藏紀錄），並確保「最新紀錄點」維持於頂列不被停車紀錄覆蓋；同步取消簡易版紀錄後「順手改名或選分類」提示列，支援簡易版編輯車格欄位 -->
 <!DOCTYPE html>
 <html lang="zh-TW">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>位置紀錄工作台 v7.35</title>
+  <title>位置紀錄工作台 v7.36</title>
   <meta name="description" content="純單頁式位置紀錄、門牌地址查詢與行程導航工作台" />
-  <meta property="og:title" content="位置紀錄工作台 v7.35" />
+  <meta property="og:title" content="位置紀錄工作台 v7.36" />
   <meta property="og:description" content="純單頁式位置紀錄、門牌地址查詢與行程導航工作台" />
   <script>
     // v7.2：於畫面繪製前預先判斷版本偏好（首次開啟預設簡易版，否則依上次使用版本），避免閃爍
@@ -1005,8 +1005,28 @@
   .simple-subhead.has-divider { margin-top: 11px; padding-top: 10px; border-top: 1.5px dashed #cdd8d1; }
   .simple-subhead-title { font-size: 1.1rem; font-weight: 800; color: #0f172a; display: inline-flex; align-items: center; gap: 4px; letter-spacing: 0.01em; line-height: 1.3; }
   .simple-slots-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+  .simple-slots-grid.is-single-col { grid-template-columns: 1fr; }
   .simple-slots-grid:empty { display: none; }
   @media (max-width: 320px) { .simple-slots-grid { grid-template-columns: 1fr; } }
+  /* v7.36：簡易版「一鍵導航」目前停車位獨立大版面卡片（仿照專業版即時找車卡並放大按鍵） */
+  .simple-park-return-card { border: 1.5px solid #f59e0b; background: #fffcf2; border-radius: 14px; padding: 12px 13px; margin-top: 2px; }
+  .simple-park-return-card.has-latest-above { margin-top: 10px; }
+  .simple-park-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; flex-wrap: wrap; }
+  .simple-park-badge { display: inline-flex; align-items: center; gap: 4px; font-size: 0.9rem; font-weight: 800; padding: 3px 10px; border-radius: 7px; background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; }
+  .simple-park-time { font-size: 0.88rem; font-weight: 700; color: #475569; }
+  .simple-park-title { font-size: 1.15rem; font-weight: 800; color: #0f172a; line-height: 1.35; word-break: break-word; }
+  .simple-park-slot-row { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; margin-top: 5px; font-size: 0.94rem; font-weight: 700; color: #334155; line-height: 1.4; word-break: break-word; }
+  .simple-park-slot-pill { display: inline-flex; align-items: center; background: #b45309; color: #fff; font-weight: 800; font-size: 0.9rem; padding: 2px 9px; border-radius: 7px; }
+  .simple-park-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 11px; }
+  .simple-park-actions a.nav-link { grid-column: 1 / -1; width: 100%; min-height: 48px; padding: 8px 14px; font-size: 1.04rem; border-radius: 11px; }
+  .simple-park-actions button { width: 100%; min-height: 46px; padding: 7px 10px; font-size: 0.96rem; font-weight: 800; border-radius: 11px; }
+  .simple-park-actions .simple-park-done-btn { background: #ecfdf5; border: 1.5px solid #86efac; color: #166534; }
+  @media (max-width: 340px) {
+    .simple-park-return-card { padding: 10px 11px; }
+    .simple-park-title { font-size: 1.06rem; }
+    .simple-park-actions a.nav-link { min-height: 44px; font-size: 0.98rem; }
+    .simple-park-actions button { min-height: 42px; font-size: 0.88rem; padding: 6px 8px; }
+  }
   .simple-slot-btn { width: 100%; height: 76px; min-height: 76px; padding: 10px; border-radius: 12px; border: 1.5px solid var(--slot-border, #cbd5e1); background: var(--slot-soft-bg, #f8fafc); box-shadow: inset 0 4px 0 0 var(--slot-fg, var(--primary)); color: #0f172a; display: flex; align-items: center; gap: 9px; text-align: left; white-space: normal; overflow: hidden; }
   html.ui-large .simple-slot-btn { height: 84px; min-height: 84px; }
   .simple-slot-btn.is-empty { border-style: dashed; background: #f8fafc; box-shadow: none; color: #475569; justify-content: center; text-align: center; }
@@ -1109,7 +1129,9 @@
   html.ui-simple #editModal .grid-2, html.ui-simple #editModal .edit-top-grid { grid-template-columns: 1fr; gap: 10px; }
   html.ui-simple #editModal .edit-modal-tab-btn { min-height: 44px; font-size: 0.94rem; }
   html.ui-simple #editModal #editNote,
-  html.ui-simple #editModal #editTag { min-height: 48px; font-size: 1.05rem; }
+  html.ui-simple #editModal #editTag,
+  html.ui-simple #editModal #editSlot { min-height: 48px; font-size: 1.05rem; }
+  html.ui-simple #editSlotField { margin-top: 10px; }
   /* v7.1／v7.2：簡易版分類圖示快選彈窗放大按鍵，加上可視高度安全上限 */
   html.ui-simple .quick-tag-popover { width: min(312px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); padding: 12px; border-radius: 15px; }
   html.ui-simple .quick-tag-popover-head { font-size: 0.96rem; margin-bottom: 10px; }
@@ -1269,8 +1291,6 @@
   .search-card-paste-btn:hover, .search-card-paste-btn:active { background: #dbeafe; border-color: var(--primary); }
   .quick-note-followup { background: #eff6ff; border-color: #93c5fd; }
   .quick-note-followup .preset-chip.is-picked { background: var(--primary); border-color: var(--primary); color: #fff; }
-  .simple-park-followup.simple-note-followup { background: #eff6ff; border-color: #93c5fd; }
-  .simple-park-followup.simple-note-followup .preset-chip.is-picked { background: #1d4ed8; border-color: #1d4ed8; color: #fff; }
   .pro-smart-return-card { border: 1.5px solid #f59e0b; background: #fffcf2; }
   .pro-smart-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; flex-wrap: wrap; }
   .pro-smart-badge { display: inline-flex; align-items: center; gap: 4px; font-size: 0.78rem; font-weight: 800; padding: 2px 8px; border-radius: 6px; background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; }
@@ -1303,7 +1323,7 @@
 <body>
 <div class="container">
   <div class="top-bar">
-    <h1>📍 位置工作台 <span id="appVersionBadge" class="ver-badge">v7.35</span> <span id="totalBadge" class="count-badge" tabindex="0" role="button" aria-label="查看全部已儲存紀錄" style="cursor:pointer;" title="點此查看全部已儲存紀錄">0 筆</span></h1>
+    <h1>📍 位置工作台 <span id="appVersionBadge" class="ver-badge">v7.36</span> <span id="totalBadge" class="count-badge" tabindex="0" role="button" aria-label="查看全部已儲存紀錄" style="cursor:pointer;" title="點此查看全部已儲存紀錄">0 筆</span></h1>
     <div class="top-actions">
       <div id="versionSwitchGroup" class="version-switch-group" role="group" aria-label="介面版本切換">
         <span id="currentModeLabel" class="mode-status-text is-simple">目前：簡易版</span>
@@ -1955,22 +1975,6 @@
           <button type="button" id="saveSimpleParkDetailBtn" class="btn-success" style="min-height:48px; font-size:1rem;">✅ 存車格</button>
         </div>
       </div>
-      <div id="simpleNoteFollowup" class="simple-park-followup simple-note-followup">
-        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px; flex-wrap:wrap;">
-          <span id="simpleNoteFollowupTitle" style="font-size:0.98rem; font-weight:800; color:#1e40af;">📍 已記下｜順手改名或選分類</span>
-          <button type="button" id="closeSimpleNoteFollowupBtn" class="btn-outline btn-xs" style="min-height:40px;">完成</button>
-        </div>
-        <div class="scroll-bar" id="simpleNoteTagChips" style="margin-bottom:8px;">
-          <button type="button" class="preset-chip" data-stag="行程">🗓️ 行程</button>
-          <button type="button" class="preset-chip" data-stag="餐飲">🍜 餐飲</button>
-          <button type="button" class="preset-chip" data-stag="住宿">🏨 住宿</button>
-          <button type="button" class="preset-chip" data-stag="購物">🛍️ 購物</button>
-        </div>
-        <div style="display:flex; gap:8px; align-items:stretch; flex-wrap:wrap;">
-          <input type="text" id="simpleNoteNameInput" placeholder="改個好記的名稱（例：老張牛肉麵）" style="flex:1 1 160px; min-height:48px; font-size:1.02rem;">
-          <button type="button" id="saveSimpleNoteDetailBtn" class="btn-primary" style="min-height:48px; font-size:1rem;">✓ 改名</button>
-        </div>
-      </div>
       <div id="simpleStatusMsg" class="simple-status-msg" aria-live="polite"></div>
       <div id="simpleRecordRescueBar" class="geo-rescue-bar" aria-live="polite"></div>
     </div>
@@ -2019,13 +2023,14 @@
 
     </div>
     <div class="workspace-col-side">
-    <!-- v5.99／v7.26／v7.31／v7.32：一鍵導航與最新紀錄點併成同列，並將我的最愛字級放大至與各組抬頭一致 -->
+    <!-- v5.99／v7.26／v7.31／v7.32／v7.36：一鍵導航「最新紀錄點」保留於頂列不被停車紀錄覆蓋；停車紀錄仿照專業版獨立採大版面呈現 -->
     <div id="simpleQuickNavSection" class="card simple-card mb-0">
       <div class="simple-card-title simple-quicknav-title-row">
         <span>🚀 一鍵導航</span>
         <span id="simpleSmartSubhead" class="simple-smart-inline-label" style="display:none;">📍 最新紀錄點</span>
       </div>
-      <div id="simpleSmartReturnWrap" class="simple-slots-grid"></div>
+      <div id="simpleSmartReturnWrap" class="simple-slots-grid is-single-col"></div>
+      <div id="simpleParkReturnBox" class="simple-park-return-card" style="display:none;" aria-live="polite"></div>
       <div id="simpleSlotsSubhead" class="simple-subhead">
         <span class="simple-subhead-title">⭐ 我的最愛</span>
         <button id="simpleAddQuickSlotBtn" class="btn-outline btn-xs" type="button" style="min-height:36px; padding:4px 11px; font-size:0.86rem;">＋ 新增最愛</button>
@@ -2158,10 +2163,12 @@
             <button id="editBackfillHouseBtn" class="btn-outline btn-xs" type="button" title="依現有座標與名稱反查補齊門牌號碼（保留原座標）">🏠 補門牌</button>
           </div>
         </div>
-        <div id="editSlotField" class="field-box" style="display:none;">
-          <label class="field-label" for="editSlot">車格／樓層（僅停車）</label>
-          <input type="text" id="editSlot" placeholder="例如：B2 黃區 148">
-        </div>
+      </div>
+      <div id="editSlotField" class="field-box" style="display:none;">
+        <label class="field-label" for="editSlot">車格／樓層（僅停車）</label>
+        <input type="text" id="editSlot" placeholder="例如：B2 黃區 148">
+      </div>
+      <div class="edit-full-only">
         <div class="field-box">
           <label class="field-label" for="editCoords">經緯度座標（選填，可貼 Google 地圖座標）</label>
           <div class="input-row mb-0">
@@ -2716,8 +2723,8 @@
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 <script>
 (function() {
-  // 版號常數：同步套用於畫面、標題與備份檔名（v7.16／v7.35）
-  const APP_VERSION = 'v7.35';
+  // 版號常數：同步套用於畫面、標題與備份檔名（v7.16／v7.36）
+  const APP_VERSION = 'v7.36';
   const STORAGE_KEY = 'saved_locations_v2';
   const SETTINGS_KEY = 'ntice_settings_v1';
   const SNAPSHOT_KEY = 'ntice_snapshot_v1';
@@ -5458,11 +5465,10 @@
   function syncEditTagUI() {
     const isCustom = editTagSelect.value === '__CUSTOM__';
     editCustomTagBox.style.display = isCustom ? 'flex' : 'none';
-    // v7.21：車格／樓層欄僅於專業版且分類為「停車」時顯示
+    // v7.21／v7.36：車格／樓層欄於分類為「停車」時顯示（含簡易版編輯停車位車格）
     const slotField = $('editSlotField');
     if (slotField) {
-      const isSimple = !!(settings && settings.simpleMode);
-      slotField.style.display = (!isSimple && editTagSelect.value === '停車') ? 'block' : 'none';
+      slotField.style.display = (editTagSelect.value === '停車') ? 'block' : 'none';
     }
     if (isCustom) editCustomTagInput.focus();
   }
@@ -5792,32 +5798,28 @@
     if (!target) {
       state.lastQuickNoteId = null;
       if ($('quickNoteFollowup')) $('quickNoteFollowup').classList.remove('show');
-      if ($('simpleNoteFollowup')) $('simpleNoteFollowup').classList.remove('show');
       return;
     }
     if ($('quickNoteFollowupTitle')) {
       $('quickNoteFollowupTitle').textContent = `📍 已記「${target.note}」｜順手改名或改分類（選填）`;
     }
-    if ($('simpleNoteFollowupTitle')) {
-      $('simpleNoteFollowupTitle').textContent = `📍 已記「${target.note}」｜順手改名或選分類`;
-    }
     document.querySelectorAll('#quickNoteTagChips button[data-qtag]').forEach(b => {
       b.classList.toggle('is-picked', b.getAttribute('data-qtag') === target.tag);
-    });
-    document.querySelectorAll('#simpleNoteTagChips button[data-stag]').forEach(b => {
-      b.classList.toggle('is-picked', b.getAttribute('data-stag') === target.tag);
     });
   }
   function openQuickNoteFollowupForRecord(record) {
     if (!record || !record.id) return;
-    state.lastQuickNoteId = record.id;
     state.lastQuickParkingId = null;
     if (quickParkFollowup) quickParkFollowup.classList.remove('show');
     if ($('simpleParkFollowup')) $('simpleParkFollowup').classList.remove('show');
+    // v7.36：簡易版取消記位置後的「順手改名或選分類」提示列，維持單純一鍵記下體驗（專業版保留）
+    if (settings && settings.simpleMode) {
+      state.lastQuickNoteId = null;
+      return;
+    }
+    state.lastQuickNoteId = record.id;
     if ($('quickNoteNameInput')) $('quickNoteNameInput').value = '';
-    if ($('simpleNoteNameInput')) $('simpleNoteNameInput').value = '';
     if ($('quickNoteFollowup')) $('quickNoteFollowup').classList.add('show');
-    if ($('simpleNoteFollowup')) $('simpleNoteFollowup').classList.add('show');
     syncQuickNoteFollowupState();
   }
   function togglePinState(id) {
@@ -6149,62 +6151,82 @@
   }
   function renderSimpleModeDynamicViews() {
     if (!settings || !settings.simpleMode) return;
-    // 1) 最新紀錄點（目前停車位／剛記地點）方塊按鈕，樣式與「我的最愛」完全一致
+    // 1) 最新紀錄點（非停車之最新有效座標紀錄），保持在頂列不被停車紀錄覆蓋
     const smartWrap = $('simpleSmartReturnWrap');
+    const parkBox = $('simpleParkReturnBox');
+    const activePark = state.locations.find(x => !x.archived && x.tag === '停車');
     let smartCount = 0;
     if (smartWrap) {
-      const smartItems = [];
-      const activePark = state.locations.find(x => !x.archived && x.tag === '停車' && hasValidCoords(x.lat, x.lng));
-      if (activePark) {
-        const timeHint = activePark.timestamp ? extractClockTime(activePark.timestamp).slice(0, 5) : '';
-        const relHint = formatSimpleRelativeTime(activePark.timestamp);
-        const subText = [
-          activePark.parkSlot ? `🅿️ ${activePark.parkSlot}` : '',
-          relHint || (timeHint ? `停於 ${timeHint}` : '停車位')
-        ].filter(Boolean).join(' · ');
-        smartItems.push({
-          rec: activePark,
-          styleObj: { icon: '🚗', bg: '#fef3c7', fg: '#b45309' },
-          title: activePark.note,
-          sub: subText
-        });
-      }
-      const latestNav = state.locations.find(x => !x.archived && hasValidCoords(x.lat, x.lng) && (!activePark || x.id !== activePark.id));
+      const latestNav = state.locations.find(x => !x.archived && x.tag !== '停車' && hasValidCoords(x.lat, x.lng));
       if (latestNav) {
+        smartCount = 1;
         const st = getTagStyle(latestNav.tag || '行程');
         const relLatest = formatSimpleRelativeTime(latestNav.timestamp);
         const timeLatest = latestNav.timestamp ? extractClockTime(latestNav.timestamp).slice(0, 5) : '';
-        const addrOrCoord = latestNav.address || `${latestNav.lat}, ${latestNav.lng}`;
-        smartItems.push({
-          rec: latestNav,
-          styleObj: st,
-          title: latestNav.note,
-          sub: relLatest || timeLatest || addrOrCoord
-        });
-      }
-      smartCount = smartItems.length;
-      if ($('simpleSmartSubhead')) $('simpleSmartSubhead').style.display = smartCount > 0 ? 'inline-flex' : 'none';
-      if ($('simpleQuickNavSection')) $('simpleQuickNavSection').classList.toggle('has-smart', smartCount > 0);
-      smartWrap.style.display = smartCount > 0 ? '' : 'none';
-      smartWrap.innerHTML = smartItems.map(it => {
-        const { preferredHref, preferredSchemeHref } = getItemNavAndMapLinks(it.rec);
-        const st = it.styleObj;
+        const cleanLatestAddr = latestNav.address && !String(latestNav.address).startsWith('（')
+          ? latestNav.address
+          : `${latestNav.lat}, ${latestNav.lng}`;
+        const subText = [relLatest || timeLatest, cleanLatestAddr].filter(Boolean).join(' · ');
+        const { preferredHref, preferredSchemeHref } = getItemNavAndMapLinks(latestNav);
         const cssVars = buildSlotThemeVars(st);
-        return `
+        smartWrap.style.display = '';
+        smartWrap.innerHTML = `
           <div class="simple-slot-wrap">
-            <button type="button" class="simple-slot-btn is-has-edit" style="${cssVars}" data-simple-go-url="${esc(preferredHref)}" data-simple-go-scheme="${esc(preferredSchemeHref)}" data-simple-go-name="${esc(it.rec.note)}">
+            <button type="button" class="simple-slot-btn is-has-edit" style="${cssVars}" data-simple-go-url="${esc(preferredHref)}" data-simple-go-scheme="${esc(preferredSchemeHref)}" data-simple-go-name="${esc(latestNav.note)}">
               <span class="simple-slot-icon" style="background:${st.bg}; color:${st.fg};">${esc(st.icon)}</span>
               <span class="simple-slot-text">
-                <span class="simple-slot-label${it.sub ? ' has-sub' : ''}">${esc(it.title)}</span>
-                ${it.sub ? `<span class="simple-slot-sub">${esc(it.sub)}</span>` : ''}
+                <span class="simple-slot-label${subText ? ' has-sub' : ''}">${esc(latestNav.note)}</span>
+                ${subText ? `<span class="simple-slot-sub">${esc(subText)}</span>` : ''}
               </span>
             </button>
-            <button type="button" class="simple-slot-edit-btn" data-simple-smart-edit="${esc(it.rec.id)}" aria-label="編輯「${esc(it.title)}」" title="編輯或隱藏此紀錄">✎</button>
+            <button type="button" class="simple-slot-edit-btn" data-simple-smart-edit="${esc(latestNav.id)}" aria-label="編輯「${esc(latestNav.note)}」" title="編輯或隱藏此紀錄">✎</button>
           </div>
         `;
-      }).join('');
+      } else {
+        smartWrap.style.display = 'none';
+        smartWrap.innerHTML = '';
+      }
+      if ($('simpleSmartSubhead')) $('simpleSmartSubhead').style.display = smartCount > 0 ? 'inline-flex' : 'none';
     }
-    // 2) 我的最愛大按鍵網格（緊接在最新紀錄點下方）
+    // 2) v7.36：簡易版目前停車位大版面卡片（仿照專業版，獨立區塊不遮蓋最新紀錄點）
+    if (parkBox) {
+      if (!activePark) {
+        parkBox.style.display = 'none';
+        parkBox.innerHTML = '';
+        parkBox.classList.remove('has-latest-above');
+      } else {
+        const timeHint = activePark.timestamp ? extractClockTime(activePark.timestamp).slice(0, 5) : '';
+        const relHint = formatSimpleRelativeTime(activePark.timestamp);
+        const timeMeta = [timeHint ? `停於 ${timeHint}` : '', relHint].filter(Boolean).join(' · ');
+        const canNav = hasValidCoords(activePark.lat, activePark.lng) || (activePark.address && !activePark.address.startsWith('（'));
+        const { preferredHref, preferredSchemeHref } = getItemNavAndMapLinks(activePark);
+        const addrLine = activePark.address && !activePark.address.startsWith('（')
+          ? activePark.address
+          : (hasValidCoords(activePark.lat, activePark.lng) ? `${activePark.lat}, ${activePark.lng}` : '');
+        parkBox.style.display = 'block';
+        parkBox.classList.toggle('has-latest-above', smartCount > 0);
+        parkBox.innerHTML = `
+          <div class="simple-park-head">
+            <span class="simple-park-badge">🚗 目前停車位</span>
+            ${timeMeta ? `<span class="simple-park-time">${esc(timeMeta)}</span>` : ''}
+          </div>
+          <div class="simple-park-title">${esc(activePark.note)}</div>
+          <div class="simple-park-slot-row">
+            ${activePark.parkSlot ? `<span class="simple-park-slot-pill">🅿️ ${esc(activePark.parkSlot)}</span>` : ''}
+            ${addrLine ? `<span>${esc(addrLine)}</span>` : ''}
+          </div>
+          <div class="simple-park-actions">
+            ${canNav ? `<a class="nav-link" href="${preferredHref}" data-scheme="${esc(preferredSchemeHref)}" target="_blank" rel="noopener noreferrer">🧭 導航找車</a>` : ''}
+            <button type="button" class="btn-outline" data-simple-park-edit="${esc(activePark.id)}">✏️ 編輯車格</button>
+            <button type="button" class="simple-park-done-btn" data-simple-park-done="${esc(activePark.id)}">🙈 隱藏紀錄</button>
+          </div>
+        `;
+      }
+    }
+    if ($('simpleQuickNavSection')) {
+      $('simpleQuickNavSection').classList.toggle('has-smart', smartCount > 0 || !!activePark);
+    }
+    // 3) 我的最愛大按鍵網格（緊接在最新紀錄點與目前停車位下方）
     const quickSec = $('simpleQuickNavSection');
     const slotsSubhead = $('simpleSlotsSubhead');
     const slotsGrid = $('simpleQuickSlotsGrid');
@@ -6240,11 +6262,11 @@
         slotsGrid.style.display = 'none';
       }
       if (slotsSubhead) {
-        slotsSubhead.classList.toggle('has-divider', smartCount > 0);
+        slotsSubhead.classList.toggle('has-divider', smartCount > 0 || !!activePark);
         slotsSubhead.style.marginBottom = filled.length > 0 ? '8px' : '0';
       }
       if (quickSec) {
-        quickSec.classList.toggle('is-empty-compact', smartCount === 0 && filled.length === 0);
+        quickSec.classList.toggle('is-empty-compact', smartCount === 0 && !activePark && filled.length === 0);
       }
       if (addSlotBtn) {
         addSlotBtn.style.display = filled.length < QUICK_NAV_SLOT_COUNT ? 'inline-flex' : 'none';
@@ -12490,6 +12512,8 @@
     }, { trackChange: true, keepOldParking: ctx.keepOld });
     if (ctx.isOneTap && ctx.chosenTag === '停車') {
       state.lastQuickParkingId = record.id;
+      state.lastQuickNoteId = null;
+      if ($('quickNoteFollowup')) $('quickNoteFollowup').classList.remove('show');
       quickParkSlotInput.value = '';
       $('quickParkFollowupTitle').textContent = `🅿️ 已記「${record.note}」｜可補填車格`;
       quickParkFollowup.classList.add('show');
@@ -12502,7 +12526,6 @@
       quickParkFollowup.classList.remove('show');
       if ($('simpleParkFollowup')) $('simpleParkFollowup').classList.remove('show');
       if ($('quickNoteFollowup')) $('quickNoteFollowup').classList.remove('show');
-      if ($('simpleNoteFollowup')) $('simpleNoteFollowup').classList.remove('show');
       state.lastQuickParkingId = null;
       state.lastQuickNoteId = null;
     }
@@ -15313,6 +15336,14 @@
     const initTab = (opts && opts.initialTab === 'actions') ? 'actions' : 'edit';
     switchEditModalTab(initTab);
     editModal.classList.add('show');
+    if (initTab === 'edit' && opts && opts.focusSlot && $('editSlot')) {
+      setTimeout(() => {
+        try {
+          $('editSlot').focus();
+          $('editSlot').select();
+        } catch (e) {}
+      }, 40);
+    }
     if (initTab === 'edit' && opts && opts.promptRenameHint && $('editNote')) {
       setTimeout(() => {
         try {
@@ -15342,7 +15373,7 @@
     if (!item) { editModal.classList.remove('show'); return; }
     const rawNote = $('editNote').value.trim();
     const nextNote = rawNote ? (normalizeLegacyNoteText(rawNote) || toTraditionalZhTw(rawNote) || rawNote) : item.note;
-    // v7.1：簡易版僅修改名稱與分類圖示，略過隱藏進階欄位的時間／座標格式驗證，避免舊格式紀錄被阻塞
+    // v7.1／v7.36：簡易版修改名稱、分類圖示與停車車格／樓層，略過隱藏進階欄位的時間／座標格式驗證
     if (settings && settings.simpleMode) {
       const snap = snapshotForUndo();
       const prevNote = item.note;
@@ -15350,8 +15381,12 @@
         ? toTraditionalZhTw(String(editTagSelect.value).trim()).trim()
         : (item.tag || '行程');
       const nextSimpleTag = pickedTag || '行程';
+      const nextSimpleParkSlot = (nextSimpleTag === '停車' && $('editSlot'))
+        ? toTraditionalZhTw($('editSlot').value.trim()).trim()
+        : (item.parkSlot || '');
       item.note = nextNote;
       item.tag = nextSimpleTag;
+      item.parkSlot = nextSimpleParkSlot;
       state.quickNavSlots.forEach(s => {
         if (s && s.id === item.id && !s.detached) {
           if (!s.label || s.label === String(prevNote || '').slice(0, 14)) {
@@ -15368,7 +15403,7 @@
       syncRouteStopsWithState();
       saveData({ trackChange: true });
       refreshViews();
-      offerUndo('✏️ 已更新名稱與分類圖示', snap);
+      offerUndo('✏️ 已更新紀錄資料', snap);
       return;
     }
     let nextTag = editTagSelect.value;
@@ -19353,28 +19388,24 @@
   });
   onEl('clearSearchDraftBtn', 'click', clearAllSearchDrafts);
   onEl('collapseSearchCardBtn', 'click', () => setSearchCardExpanded(false, false));
-  // v7.22：記位置後非阻斷順手改名／選分類操作列綁定（專業版＋簡易版）
+  // v7.22／v7.36：專業版記位置後非阻斷順手改名／選分類操作列綁定（簡易版已取消此列）
   function applyQuickNoteRename(inputEl) {
     if (guardIdbHydrating('修改名稱')) return;
     const target = state.locations.find(x => x.id === state.lastQuickNoteId && !x.archived);
     if (!target) {
       if ($('quickNoteFollowup')) $('quickNoteFollowup').classList.remove('show');
-      if ($('simpleNoteFollowup')) $('simpleNoteFollowup').classList.remove('show');
       return;
     }
     const nextName = toTraditionalZhTw((inputEl ? inputEl.value : '').trim()).trim();
     if (!nextName) {
       if ($('quickNoteFollowup')) $('quickNoteFollowup').classList.remove('show');
-      if ($('simpleNoteFollowup')) $('simpleNoteFollowup').classList.remove('show');
       return;
     }
     target.note = nextName;
     if ($('quickNoteNameInput')) $('quickNoteNameInput').value = '';
-    if ($('simpleNoteNameInput')) $('simpleNoteNameInput').value = '';
     saveData({ trackChange: true });
     refreshViews();
     if ($('quickNoteFollowup')) $('quickNoteFollowup').classList.remove('show');
-    if ($('simpleNoteFollowup')) $('simpleNoteFollowup').classList.remove('show');
     showToast(`✅ 已更新名稱為「${nextName}」`);
   }
   function applyQuickNoteTag(nextTag) {
@@ -19392,25 +19423,11 @@
     if (!btn) return;
     applyQuickNoteTag(btn.getAttribute('data-qtag'));
   });
-  onEl('simpleNoteTagChips', 'click', e => {
-    const btn = e.target.closest('button[data-stag]');
-    if (!btn) return;
-    applyQuickNoteTag(btn.getAttribute('data-stag'));
-  });
   onEl('saveQuickNoteDetailBtn', 'click', () => applyQuickNoteRename($('quickNoteNameInput')));
-  onEl('saveSimpleNoteDetailBtn', 'click', () => applyQuickNoteRename($('simpleNoteNameInput')));
   onEl('quickNoteNameInput', 'keydown', e => {
     if (e.key === 'Enter') { e.preventDefault(); applyQuickNoteRename($('quickNoteNameInput')); }
   });
-  onEl('simpleNoteNameInput', 'keydown', e => {
-    if (e.key === 'Enter') { e.preventDefault(); applyQuickNoteRename($('simpleNoteNameInput')); }
-  });
   onEl('closeQuickNoteFollowupBtn', 'click', () => {
-    if ($('quickNoteFollowup')) $('quickNoteFollowup').classList.remove('show');
-    if ($('simpleNoteFollowup')) $('simpleNoteFollowup').classList.remove('show');
-  });
-  onEl('closeSimpleNoteFollowupBtn', 'click', () => {
-    if ($('simpleNoteFollowup')) $('simpleNoteFollowup').classList.remove('show');
     if ($('quickNoteFollowup')) $('quickNoteFollowup').classList.remove('show');
   });
   onEl('proSmartReturnCard', 'click', e => {
@@ -20243,13 +20260,20 @@
       showToast(`✅ 已記下「${savedRec.note}」`);
     }
   });
-  onEl('simpleSmartReturnWrap', 'click', e => {
+  onEl('simpleParkReturnBox', 'click', e => {
     const doneBtn = e.target.closest('button[data-simple-park-done]');
     if (doneBtn) {
       e.stopPropagation();
       markParkingCompleted(doneBtn.getAttribute('data-simple-park-done'));
       return;
     }
+    const editBtn = e.target.closest('button[data-simple-park-edit]');
+    if (editBtn) {
+      e.stopPropagation();
+      openEditModal(editBtn.getAttribute('data-simple-park-edit'), { focusSlot: true });
+    }
+  });
+  onEl('simpleSmartReturnWrap', 'click', e => {
     const editBtn = e.target.closest('button[data-simple-smart-edit]');
     if (editBtn) {
       e.stopPropagation();
