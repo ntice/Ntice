@@ -1,12 +1,12 @@
-<!-- 位置紀錄工作台 v7.72｜更新日期：2026-12-17｜由 v7.71 升級：地圖總覽新增內政部國土測繪圖資服務雲 WMTS 底圖切換（臺灣通用電子地圖 EMAP／正射影像航照圖 PHOTO2），並保留 OpenStreetMap 預設與圖磚異常一鍵切回備援 -->
+<!-- 位置紀錄工作台 v7.76｜更新日期：2026-12-17｜由 v7.75 升級：修復「☁️ 共編資料」分頁啟動初始化順序（將 cloudSyncState 宣告移至初始化 renderCloudTabView() 之前，解決 TDZ 例外導致清單、標籤與自動讀取未執行之問題） -->
 <!DOCTYPE html>
 <html lang="zh-TW">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>位置紀錄工作台 v7.72</title>
+  <title>位置紀錄工作台 v7.76</title>
   <meta name="description" content="純單頁式位置紀錄、門牌地址查詢與行程導航工作台" />
-  <meta property="og:title" content="位置紀錄工作台 v7.72" />
+  <meta property="og:title" content="位置紀錄工作台 v7.76" />
   <meta property="og:description" content="純單頁式位置紀錄、門牌地址查詢與行程導航工作台" />
   <script>
     // v7.2／v7.47：於畫面繪製前預先判斷版本偏好與大字體設定（首次開啟預設簡易版，否則依上次使用版本），避免閃爍跳動
@@ -55,35 +55,36 @@
   }
   .count-badge { font-size: 13px; color: #1d4ed8; background: #eff6ff; border: 1px solid #dbeafe; padding: 2px 8px; border-radius: 7px; white-space: nowrap; font-weight: 700; }
   html.ui-simple .count-badge { background: #ffffff; border-color: #cdd8d1; color: #166534; padding: 2px 8px; font-weight: 800; }
-  /* v7.16／v7.17／v7.25：功能切換分頁列四格（記位置／已儲存紀錄／地圖／工具設定），手機窄螢幕改為圖示在上文字在下 2 行排版 */
-  .nav-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; background: #cbd5e1; padding: 4px; border-radius: 12px; margin-bottom: 10px; }
-  html.ui-simple .nav-tabs { background: #dfe7e2; border: 1.5px solid #cdd8d1; border-radius: 15px; padding: 5px; gap: 5px; }
-  .tab-btn { border: none; background: transparent; color: #1e293b; padding: 9px 6px; border-radius: 9px; font-size: 0.92rem; font-weight: 800; cursor: pointer; white-space: nowrap; position: relative; transition: background 0.15s ease, color 0.15s ease; min-height: 46px; min-width: 0; overflow: hidden; display: inline-flex; align-items: center; justify-content: center; gap: 4px; }
+  /* v7.16／v7.17／v7.25／v7.75：功能切換分頁列五格（記位置／已儲存紀錄／共編資料／地圖／工具設定），手機窄螢幕改為圖示在上文字在下 2 行排版 */
+  .nav-tabs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; background: #cbd5e1; padding: 4px; border-radius: 12px; margin-bottom: 10px; }
+  html.ui-simple .nav-tabs { background: #dfe7e2; border: 1.5px solid #cdd8d1; border-radius: 15px; padding: 5px; gap: 4px; }
+  .tab-btn { border: none; background: transparent; color: #1e293b; padding: 9px 5px; border-radius: 9px; font-size: 0.9rem; font-weight: 800; cursor: pointer; white-space: nowrap; position: relative; transition: background 0.15s ease, color 0.15s ease; min-height: 46px; min-width: 0; overflow: hidden; display: inline-flex; align-items: center; justify-content: center; gap: 4px; }
   .tab-ico { line-height: 1; flex-shrink: 0; }
   .tab-txt { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .tab-btn.active { background: var(--card); color: var(--primary); box-shadow: 0 1px 4px rgba(15,23,42,0.12); }
   html.ui-simple .tab-btn { border-radius: 11px; color: #1e293b; }
   html.ui-simple .tab-btn.active { background: #15803d; color: #ffffff; box-shadow: 0 2px 8px rgba(21, 128, 61, 0.24); }
-  .tab-badge { display: inline-block; background: var(--primary); color: #fff; font-size: 0.74rem; padding: 1px 6px; border-radius: 999px; margin-left: 4px; vertical-align: middle; }
+  .tab-badge { display: inline-block; background: var(--primary); color: #fff; font-size: 0.72rem; padding: 1px 6px; border-radius: 999px; margin-left: 3px; vertical-align: middle; font-variant-numeric: tabular-nums; }
+  html.ui-simple .tab-btn.active .tab-badge { background: #ffffff; color: #15803d; }
   .nav-tools-compact { display: none; }
-  @media (max-width: 519px) {
+  @media (max-width: 559px) {
     .nav-tools-full { display: none; }
     .nav-tools-compact { display: inline; }
-    .nav-tabs { gap: 4px; }
+    .nav-tabs { gap: 3px; }
     .tab-btn { flex-direction: column; gap: 2px; min-height: 52px; padding: 6px 2px; line-height: 1.15; }
-    .tab-ico { font-size: 1.05rem; line-height: 1.1; }
-    .tab-txt { font-size: 0.78rem; max-width: 100%; line-height: 1.18; }
-    .tab-btn .tab-badge { position: absolute; top: 3px; right: 4px; margin-left: 0; font-size: 0.66rem; padding: 0 5px; line-height: 1.35; }
+    .tab-ico { font-size: 1.02rem; line-height: 1.1; }
+    .tab-txt { font-size: 0.72rem; max-width: 100%; line-height: 1.18; }
+    .tab-btn .tab-badge { position: absolute; top: 2px; right: 3px; margin-left: 0; font-size: 0.62rem; padding: 0 4px; line-height: 1.32; }
   }
-  /* v7.51：所有手機寬度（含 iPhone 14 390px／放大顯示 320px）皆維持 4 格單列不折疊成 2x2，僅微調字級與內距 */
+  /* v7.51／v7.75：所有手機寬度（含 390px／320px）維持 5 格單列不折疊成多行，僅微調字級與內距 */
   @media (max-width: 430px) {
-    .tab-btn { min-height: 48px; padding: 5px 2px; }
-    .tab-txt { font-size: 0.74rem; }
+    .tab-btn { min-height: 48px; padding: 5px 1px; }
+    .tab-txt { font-size: 0.69rem; }
   }
   @media (max-width: 360px) {
-    .tab-txt { font-size: 0.69rem; }
+    .tab-txt { font-size: 0.64rem; }
     .tab-btn { padding: 5px 1px; min-height: 46px; }
-    html.ui-large .tab-txt { font-size: 0.67rem; }
+    html.ui-large .tab-txt { font-size: 0.62rem; }
   }
   .page { display: none; }
   .page.active { display: block; }
@@ -162,17 +163,20 @@
     .current-addr-box.is-error .current-addr-text { color: #b91c1c; border-color: #fecaca; background: #fffafa; }
     .current-addr-box .current-addr-more-btn,
     .current-addr-box .current-addr-retry-btn,
+    .current-addr-box .current-addr-cloud-btn,
     .current-addr-box .current-addr-close-btn { display: none; flex-shrink: 0; min-height: 38px; font-weight: 800; }
     .current-addr-box .current-addr-more-btn { padding: 6px 8px; font-size: 0.8rem; }
+    .current-addr-box .current-addr-cloud-btn { padding: 6px 9px; font-size: 0.8rem; }
     .current-addr-box .current-addr-retry-btn { padding: 6px 9px; font-size: 0.8rem; background: #ffffff; border-color: #93c5fd; color: #1d4ed8; }
     .current-addr-box.is-error .current-addr-retry-btn { border-color: #fca5a5; color: #b91c1c; }
     .current-addr-box .current-addr-close-btn { min-width: 34px; padding: 6px 8px; font-size: 0.82rem; line-height: 1; }
-    /* v7.43／v7.44：未查詢或查詢中不顯示「更多」，成功取得後出現「更多 ▾」；若失敗（.is-error）或停止（.is-stopped）直接顯示「🔄 重試」鈕 */
+    /* v7.43／v7.44／v7.73：未查詢或查詢中不顯示「更多／一鍵存入」，成功取得後顯示「☁️ 一鍵存入」與「更多 ▾」 */
     .current-addr-box.has-result:not(.is-fetching):not(.is-error):not(.is-stopped) .current-addr-more-btn,
+    .current-addr-box.has-result:not(.is-fetching):not(.is-error):not(.is-stopped) .current-addr-cloud-btn,
     .current-addr-box.has-result.is-error:not(.is-fetching) .current-addr-retry-btn,
     .current-addr-box.has-result.is-stopped:not(.is-fetching) .current-addr-retry-btn,
     .current-addr-box.has-result .current-addr-close-btn { display: inline-flex; }
-    @media (max-width: 360px) { .current-addr-box.has-result .current-addr-compact-row { flex-wrap: wrap; } }
+    @media (max-width: 480px) { .current-addr-box.has-result .current-addr-compact-row { flex-wrap: wrap; } }
     html.ui-large .current-addr-box.has-result .current-addr-compact-row { flex-wrap: wrap; }
     .current-addr-extra-details { display: none; position: absolute; top: calc(100% + 4px); right: 0; z-index: 120; width: min(236px, 100%); background: #ffffff; border: 1.5px solid #93c5fd; border-radius: 12px; padding: 6px; box-shadow: 0 12px 28px rgba(15, 23, 42, 0.18); }
     .current-addr-box.is-error .current-addr-extra-details { border-color: #fca5a5; }
@@ -388,13 +392,16 @@
     .place-tag-select { -webkit-appearance: none; appearance: none; background-color: #fff; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 4.5L6 8l3.5-3.5' fill='none' stroke='%23475569' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 5px center; background-size: 10px 10px; padding: 4px 18px 4px 6px !important; font-size: 16px !important; min-height: 36px !important; height: 36px; line-height: 1.2; border-radius: 7px !important; width: auto !important; max-width: 78px; flex-shrink: 0; text-overflow: ellipsis; }
     @media (min-width: 600px) { .place-tag-select { padding: 4px 20px 4px 7px !important; font-size: 0.82rem !important; max-width: 86px; min-height: 36px !important; } }
     .place-btns a.nav-link { padding: 5px 8px; font-size: 0.8rem; min-height: 36px; white-space: nowrap; }
-    .place-btns button[data-cand-idx] { padding: 5px 9px; font-size: 0.8rem; min-height: 36px; white-space: nowrap; }
-    @media (max-width: 440px) {
+    .place-btns button[data-cand-idx],
+    .place-btns button[data-cand-cloud-idx] { padding: 5px 9px; font-size: 0.8rem; min-height: 36px; white-space: nowrap; }
+    .place-btns button.cloud-save-btn { border-color: #93c5fd; background: #eff6ff; color: #1d4ed8; }
+    .place-btns button.cloud-save-btn:hover:not(:disabled) { background: #dbeafe; }
+    @media (max-width: 540px) {
       .place-candidate { flex-wrap: wrap; align-items: flex-start; gap: 5px; }
       .place-info { flex: 1 1 100%; }
       .place-sub { white-space: normal; word-break: break-word; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
       .place-candidate.is-picked .place-sub { display: block; -webkit-line-clamp: unset; overflow: visible; }
-      .place-btns { width: 100%; justify-content: flex-end; }
+      .place-btns { width: 100%; flex-wrap: wrap; justify-content: flex-end; }
     }
     @media (max-width: 520px) {
       html.ui-large .place-candidate { flex-wrap: wrap; }
@@ -790,6 +797,51 @@
   .record-list-title { font-size: 0.97rem; font-weight: 800; color: #0f172a; }
   /* v7.45：於計數膠囊右側撐開單列空間，使提示小字於單列時靠右對齊、換行至第二小行時自動靠左貼齊標題 */
   .record-list-count-badge { margin-right: auto; font-size: 0.76rem; font-weight: 700; color: #1e40af; background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 999px; padding: 1px 8px; font-variant-numeric: tabular-nums; }
+  /* v7.73：表頭右側群組容納簡易版隱藏切換鈕與外部試算表「🔄 重新整理」按鈕，雙版本皆不溢出 */
+  .record-list-header-right-tools { display: inline-flex; align-items: center; gap: 5px; flex-shrink: 0; max-width: 100%; }
+  .cloud-refresh-btn { min-height: 32px; height: 32px; padding: 4px 10px; border-radius: 8px; border: 1px solid #93c5fd; background: #eff6ff; color: #1d4ed8; font-size: 0.8rem; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; gap: 3px; white-space: nowrap; }
+  .cloud-refresh-btn:hover:not(:disabled) { background: #dbeafe; }
+  /* v7.73／v7.74：外部資料表連線狀態列與網頁直接貼上網址設定面板 */
+  .cloud-sync-bar { display: none; flex-direction: column; gap: 7px; margin: 7px 0 8px; padding: 7px 10px; border-radius: 9px; font-size: 0.78rem; font-weight: 700; line-height: 1.4; border: 1px solid #cbd5e1; background: #f8fafc; color: #334155; }
+  .cloud-sync-bar.show { display: flex; }
+  .cloud-sync-bar.is-ok { background: #eff6ff; border-color: #bfdbfe; color: #1e40af; }
+  .cloud-sync-bar.is-warn { background: #fffbeb; border-color: #fcd34d; color: #92400e; }
+  .cloud-sync-bar.is-err { background: #fef2f2; border-color: #fca5a5; color: #991b1b; }
+  .cloud-sync-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; width: 100%; }
+  .cloud-sync-status-text { flex: 1 1 180px; min-width: 0; word-break: break-word; }
+  .cloud-setup-toggle-btn { min-height: 30px; height: 30px; padding: 3px 9px; border-radius: 7px; border: 1px solid #94a3b8; background: #ffffff; color: #0f172a; font-size: 0.76rem; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; gap: 3px; white-space: nowrap; flex-shrink: 0; }
+  .cloud-setup-toggle-btn:hover { background: #f1f5f9; }
+  .cloud-api-setup-panel { display: none; flex-direction: column; gap: 6px; padding-top: 7px; border-top: 1px dashed rgba(100, 116, 139, 0.35); width: 100%; }
+  .cloud-api-setup-panel.show { display: flex; }
+  .cloud-api-setup-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; width: 100%; }
+  .cloud-api-setup-row input { flex: 1 1 200px; min-width: 0; min-height: 38px; padding: 6px 9px; font-size: 16px; }
+  @media (min-width: 600px) { .cloud-api-setup-row input { font-size: 0.86rem; } }
+  .cloud-api-setup-hint { font-size: 0.73rem; font-weight: 600; color: #475569; line-height: 1.4; }
+  /* v7.75：獨立「共編資料」分頁（#page-cloud）卡片與篩選工具樣式 */
+  .cloud-page-toolbar { display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; }
+  .cloud-page-tag-bar { display: flex; align-items: center; gap: 6px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: thin; }
+  .cloud-page-tag-btn { min-height: 32px; height: 32px; padding: 4px 10px; border-radius: 8px; border: 1px solid #cbd5e1; background: #ffffff; color: #334155; font-size: 0.78rem; font-weight: 700; white-space: nowrap; flex-shrink: 0; }
+  .cloud-page-tag-btn.active { background: #1d4ed8; border-color: #1d4ed8; color: #ffffff; }
+  html.ui-simple .cloud-page-tag-btn.active { background: #15803d; border-color: #15803d; }
+  .cloud-page-list { display: flex; flex-direction: column; gap: 9px; }
+  .cloud-record-card { border: 1.5px solid #dbeafe; background: #ffffff; border-radius: 12px; padding: 11px 12px; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04); }
+  .cloud-record-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; margin-bottom: 5px; }
+  .cloud-record-title-wrap { display: flex; align-items: center; gap: 6px; min-width: 0; flex: 1; flex-wrap: wrap; }
+  .cloud-record-idx { font-size: 0.74rem; font-weight: 800; color: #1e40af; background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 6px; padding: 1px 6px; font-variant-numeric: tabular-nums; flex-shrink: 0; }
+  .cloud-record-tag { font-size: 0.74rem; font-weight: 800; border-radius: 6px; padding: 2px 7px; white-space: nowrap; flex-shrink: 0; }
+  .cloud-record-title { font-size: 1rem; font-weight: 800; color: #0f172a; line-height: 1.35; word-break: break-word; }
+  .cloud-record-badge { font-size: 0.72rem; font-weight: 800; color: #0369a1; background: #e0f2fe; border: 1px solid #bae6fd; border-radius: 6px; padding: 2px 6px; white-space: nowrap; flex-shrink: 0; }
+  .cloud-record-addr { font-size: 0.86rem; color: #334155; font-weight: 600; line-height: 1.45; word-break: break-word; margin-bottom: 5px; }
+  .cloud-record-meta { font-size: 0.75rem; color: #64748b; display: flex; flex-wrap: wrap; gap: 4px 10px; line-height: 1.35; margin-bottom: 8px; }
+  .cloud-record-acts { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .cloud-record-acts a.nav-link,
+  .cloud-record-acts button { min-height: 38px; padding: 5px 10px; font-size: 0.82rem; font-weight: 800; border-radius: 8px; flex: 1 1 105px; text-align: center; justify-content: center; }
+  html.ui-simple #page-cloud .cloud-record-card { padding: 13px; border-radius: 14px; border-color: #bbf7d0; }
+  html.ui-simple #page-cloud .cloud-record-title { font-size: 1.08rem; }
+  html.ui-simple #page-cloud .cloud-record-addr { font-size: 0.94rem; }
+  html.ui-simple #page-cloud .cloud-record-acts a.nav-link,
+  html.ui-simple #page-cloud .cloud-record-acts button { min-height: 44px; font-size: 0.92rem; }
+  .cloud-page-empty { text-align: center; padding: 22px 14px; border: 1.5px dashed #cbd5e1; border-radius: 12px; background: #f8fafc; color: #475569; font-size: 0.9rem; font-weight: 600; line-height: 1.6; }
   /* v7.44／v7.66：專業版已儲存紀錄表頭列操作提示小字（精簡為「左滑可置頂」，已清理冗餘子樣式） */
   .pro-list-gesture-hint { font-size: 0.72rem; font-weight: 600; color: #64748b; white-space: nowrap; line-height: 1.3; max-width: 100%; }
   html.ui-simple .pro-list-gesture-hint { display: none !important; }
@@ -1019,17 +1071,21 @@
   #simpleModePanel { display: none; }
   html.ui-simple .nav-tabs { margin-bottom: 11px; }
   html.ui-simple .tab-btn { min-height: 50px; font-size: 0.96rem; }
-  @media (max-width: 519px) {
+  @media (max-width: 559px) {
     html.ui-simple .tab-btn { min-height: 50px; }
-    html.ui-simple .tab-ico { font-size: 1.05rem; }
-    html.ui-simple .tab-txt { font-size: 0.76rem; }
+    html.ui-simple .tab-ico { font-size: 1.02rem; }
+    html.ui-simple .tab-txt { font-size: 0.72rem; }
+  }
+  @media (max-width: 430px) {
+    html.ui-simple .tab-txt { font-size: 0.69rem; }
   }
   @media (max-width: 360px) {
-    html.ui-simple .tab-txt { font-size: 0.7rem; }
+    html.ui-simple .tab-txt { font-size: 0.64rem; }
   }
   html.ui-simple #page-record { display: none !important; }
   html.ui-simple #mobileThumbDock { display: none !important; }
   html.ui-simple:not(.ui-simple-subpage) #page-list,
+  html.ui-simple:not(.ui-simple-subpage) #page-cloud,
   html.ui-simple:not(.ui-simple-subpage) #page-map,
   html.ui-simple:not(.ui-simple-subpage) #page-tools { display: none !important; }
   html.ui-simple:not(.ui-simple-subpage) #simpleModePanel { display: block; }
@@ -1058,6 +1114,7 @@
   .simple-addr-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
   @media (max-width: 340px) { .simple-addr-actions { grid-template-columns: 1fr; } }
   .simple-addr-actions button, .simple-addr-actions a.nav-link { min-height: 48px; font-size: 0.96rem; font-weight: 800; border-radius: 10px; width: 100%; }
+  .simple-addr-actions .simple-cloud-full-btn { grid-column: 1 / -1; background: #eff6ff; border: 1.5px solid #93c5fd; color: #1d4ed8; }
   .simple-search-wrap { display: none; margin-top: 10px; padding-top: 10px; border-top: 1.5px dashed #cdd8d1; }
   .simple-search-wrap.show { display: block; }
   .simple-search-row { display: flex; gap: 8px; align-items: stretch; flex-wrap: wrap; }
@@ -1075,6 +1132,7 @@
   .simple-cand-coord-hint { display: inline-block; margin-left: 4px; font-size: 0.82rem; font-weight: 700; color: #64748b; }
   .simple-cand-acts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
   .simple-cand-acts a.nav-link, .simple-cand-acts button { min-height: 48px; font-size: 0.96rem; font-weight: 800; border-radius: 10px; width: 100%; }
+  .simple-cand-acts button.cloud-save-btn { grid-column: 1 / -1; background: #eff6ff; border: 1.5px solid #93c5fd; color: #1d4ed8; }
   .simple-card.is-empty-compact .simple-subhead { margin-bottom: 0; }
   /* v7.26／v7.32／v7.35：一鍵導航「最新紀錄點」與「一鍵導航」併成同列；對齊柔和森林綠視覺 */
   #simpleQuickNavSection { padding: 13px; }
@@ -1264,14 +1322,17 @@
   html.ui-simple #page-list .record-list-header { background: rgba(255, 255, 255, 0.97); border-bottom-color: #dce5df; border-radius: 17px 17px 0 0; margin-bottom: 10px; }
   html.ui-simple #page-list .record-list-title { font-size: 1.18rem; color: #0f172a; }
   html.ui-simple #page-list .record-list-count-badge { margin-right: 0; font-size: 0.92rem; padding: 3px 10px; background: #ecfdf5; border-color: #86efac; color: #166534; }
-  html.ui-simple .simple-archived-header-btn { display: inline-flex !important; align-items: center; justify-content: center; gap: 4px; margin-left: auto; flex-shrink: 0; min-height: 36px; padding: 5px 10px; border-radius: 10px; border: 1.5px solid #cdd8d1; background: #f8fafc; color: #334155; font-size: 0.85rem; font-weight: 800; white-space: nowrap; line-height: 1.2; transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease; }
+  html.ui-simple #page-list .record-list-header-right-tools { margin-left: auto; gap: 6px; }
+  html.ui-simple #page-list .cloud-refresh-btn { min-height: 36px; height: 36px; padding: 5px 10px; border-radius: 10px; font-size: 0.85rem; background: #ecfdf5; border-color: #86efac; color: #166534; }
+  html.ui-simple .simple-archived-header-btn { display: inline-flex !important; align-items: center; justify-content: center; gap: 4px; flex-shrink: 0; min-height: 36px; padding: 5px 10px; border-radius: 10px; border: 1.5px solid #cdd8d1; background: #f8fafc; color: #334155; font-size: 0.85rem; font-weight: 800; white-space: nowrap; line-height: 1.2; transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease; }
   html.ui-simple .simple-archived-header-btn:active { transform: scale(0.97); }
   html.ui-simple .simple-archived-header-btn.is-active { background: #15803d; border-color: #15803d; color: #ffffff; box-shadow: 0 2px 6px rgba(21, 128, 61, 0.22); }
   /* v7.63：隱藏紀錄筆數為 0 且目前未在隱藏列表時暫時隱藏按鈕，維持表頭簡潔 */
   html.ui-simple .simple-archived-header-btn.is-empty-hidden { display: none !important; }
   @media (max-width: 360px) {
     html.ui-simple #page-list .record-list-title { font-size: 1.06rem; }
-    html.ui-simple .simple-archived-header-btn { padding: 4px 8px; font-size: 0.8rem; min-height: 34px; }
+    html.ui-simple .simple-archived-header-btn,
+    html.ui-simple #page-list .cloud-refresh-btn { padding: 4px 8px; font-size: 0.8rem; min-height: 34px; height: 34px; }
   }
   /* v7.7／v7.33／v7.35／v7.61：簡易版長輩專屬紀錄表樣式（柔霧灰綠純白框、固定齊整卡片高度、高對比森林綠大導航按鈕、點擊展開／收合全文；已取消分類篩選列） */
   html.ui-simple #page-list .record-item { padding: 11px 12px; margin-bottom: 9px; gap: 4px; min-height: 98px; border: 1.5px solid #cdd8d1; border-radius: 15px; background: #ffffff; box-shadow: 0 1px 4px rgba(15, 23, 42, 0.04); }
@@ -1455,7 +1516,7 @@
 <body>
 <div class="container">
   <div class="top-bar">
-    <h1>📍 位置工作台 <span id="appVersionBadge" class="ver-badge">v7.72</span> <span id="totalBadge" class="count-badge" tabindex="0" role="button" aria-label="查看全部已儲存紀錄" style="cursor:pointer;" title="點此查看全部已儲存紀錄">0 筆</span></h1>
+    <h1>📍 位置工作台 <span id="appVersionBadge" class="ver-badge">v7.76</span> <span id="totalBadge" class="count-badge" tabindex="0" role="button" aria-label="查看全部已儲存紀錄" style="cursor:pointer;" title="點此查看全部已儲存紀錄">0 筆</span></h1>
     <div class="top-actions">
       <div id="versionSwitchGroup" class="version-switch-group" role="group" aria-label="介面版本切換">
         <span id="currentModeLabel" class="mode-status-text is-simple">目前：簡易版</span>
@@ -1488,8 +1549,10 @@
   <div class="nav-tabs" role="tablist">
     <button class="tab-btn active" type="button" data-page="page-record"><span class="tab-ico" aria-hidden="true">📍</span><span class="tab-txt">記位置</span></button>
     <button class="tab-btn" type="button" data-page="page-list"><span class="tab-ico" aria-hidden="true">📋</span><span class="tab-txt">已儲存紀錄</span></button>
+    <!-- v7.75：新增獨立「☁️ 共編資料」主分頁，專門查看外部 Google 試算表共編資料 -->
+    <button id="cloudTabBtn" class="tab-btn" type="button" data-page="page-cloud" aria-label="共編資料" title="獨立查看外部 Google 試算表共編資料"><span class="tab-ico" aria-hidden="true">☁️</span><span class="tab-txt">共編資料</span><span id="cloudTabCountBadge" class="tab-badge" style="display:none;">0</span></button>
     <button class="tab-btn" type="button" data-page="page-map" id="mapTabBtn"><span class="tab-ico" aria-hidden="true">🗺️</span><span class="tab-txt">地圖</span></button>
-    <!-- v7.17／v7.24：將工具／設定綁定為第四主分頁（page-tools），手機窄螢幕採圖示在上、文字在下不截斷排版 -->
+    <!-- v7.17／v7.24：將工具／設定綁定為第五主分頁（page-tools），手機窄螢幕採圖示在上、文字在下不截斷排版 -->
     <button id="openToolsBtn" class="tab-btn" type="button" data-page="page-tools" aria-label="工具與設定" title="切換至備份、還原與偏好設定分頁"><span class="tab-ico" aria-hidden="true">🛠️</span><span class="tab-txt"><span class="nav-tools-full">工具／設定</span><span class="nav-tools-compact">工具設定</span></span></button>
   </div>
   <section id="page-record" class="page active">
@@ -1512,6 +1575,8 @@
           <button id="showCurrentAddrBtn" class="btn-outline btn-xs current-addr-trigger-btn" type="button" title="定位並查詢目前所在位址">🧭 目前位址</button>
           <button id="stopCurrentAddrBtn" class="btn-xs btn-stop-inline" type="button" title="停止目前位置查詢">⏹ 停止</button>
           <div id="currentAddrText" class="current-addr-text is-placeholder">點「目前位址」查詢位置</div>
+          <!-- v7.73：定位結果旁直接提供「一鍵存入」按鈕寫入外部 Google 試算表 -->
+          <button type="button" id="saveCurrentAddrInlineCloudBtn" class="btn-primary btn-xs current-addr-cloud-btn" title="將目前定位與地址寫入外部 Google 試算表">☁️ 一鍵存入</button>
           <button type="button" id="retryCurrentAddrInlineBtn" class="btn-outline btn-xs current-addr-retry-btn" title="重新取得目前位置">🔄 重試</button>
           <button type="button" id="toggleCurrentAddrDetailsBtn" class="btn-outline btn-xs current-addr-more-btn" aria-haspopup="true" aria-expanded="false">更多 ▾</button>
           <button type="button" id="closeCurrentAddrBtn" class="btn-outline btn-xs current-addr-close-btn" title="清除目前地址" aria-label="清除目前地址">✕</button>
@@ -1521,6 +1586,7 @@
         <div id="currentAddrExtraDetails" class="current-addr-extra-details" role="menu" aria-label="目前位置操作選單">
           <div class="current-addr-actions">
             <button type="button" id="saveCurrentAddrBtn" class="btn-success btn-xs" role="menuitem" disabled title="直接以目前查到的地址與座標記為一筆位置紀錄，無需再等定位">📍 記這地址</button>
+            <button type="button" id="saveCurrentAddrCloudBtn" class="btn-primary btn-xs" role="menuitem" disabled title="將目前查到的地址與座標寫入外部 Google 試算表">☁️ 一鍵存入外部表</button>
             <button type="button" id="copyCurrentAddrBtn" class="btn-primary btn-xs" role="menuitem" disabled>📋 複製地址</button>
             <button type="button" id="copyCurrentCoordsBtn" class="btn-outline btn-xs" role="menuitem" disabled>🧭 複製座標</button>
             <button type="button" id="shareCurrentAddrBtn" class="btn-outline btn-xs" role="menuitem" disabled>📤 分享位置</button>
@@ -1620,8 +1686,9 @@
             <input type="text" id="pickedCandAddrInput" placeholder="顯示地址（可手動微調為正式門牌，不改變導航座標）">
           </div>
           <div id="pickedCoordLockText" class="picked-coord-lock"></div>
-          <div class="input-row mb-0">
-            <button type="button" id="savePickedCandBtn" class="btn-success" style="width:100%; font-weight:700;">✅ 確認存入（保留正確導航座標）</button>
+          <div class="input-row mb-0" style="gap:6px;">
+            <button type="button" id="savePickedCandBtn" class="btn-success" style="flex:1 1 170px; font-weight:700;">✅ 確認存入（本機）</button>
+            <button type="button" id="savePickedCandCloudBtn" class="btn-primary" style="flex:1 1 160px; font-weight:700;">☁️ 一鍵存入外部表</button>
           </div>
         </div>
         <div id="manualExtraPanel" class="manual-extra-panel">
@@ -1816,7 +1883,11 @@
           <span id="recordListTitle" class="record-list-title">📋 已儲存紀錄</span>
           <span id="recordListCountBadge" class="record-list-count-badge">0 筆</span>
           <span id="proListGestureHint" class="pro-list-gesture-hint">左滑可置頂</span>
-          <button type="button" id="simpleArchivedToggleBtn" class="simple-archived-header-btn" aria-pressed="false" title="切換查看已隱藏紀錄">🙈 隱藏紀錄</button>
+          <!-- v7.73：右側工具群組（隱藏紀錄切換＋外部試算表「🔄 重新整理」） -->
+          <span class="record-list-header-right-tools">
+            <button type="button" id="simpleArchivedToggleBtn" class="simple-archived-header-btn" aria-pressed="false" title="切換查看已隱藏紀錄">🙈 隱藏紀錄</button>
+            <button type="button" id="refreshCloudDataBtn" class="cloud-refresh-btn" title="從外部 Google 試算表重新讀取最新資料">🔄 重新整理</button>
+          </span>
         </div>
         <!-- v7.12：將日期篩選（今日／月曆）與多選操作按鈕獨立下移至第二列並分組對齊，維持固定寬度不跳動 -->
         <div class="record-list-header-acts">
@@ -1827,6 +1898,22 @@
           <div class="record-list-header-acts-group is-select">
             <button id="listInlineSelectAllBtn" class="btn-outline btn-xs" type="button" style="display:none;">全選目前</button>
           </div>
+        </div>
+      </div>
+      <!-- v7.73／v7.74：外部資料表同步狀態列與網頁內嵌網址設定面板（未設定或失敗時可直接在畫面貼上網址） -->
+      <div id="cloudSyncStatusBar" class="cloud-sync-bar" aria-live="polite">
+        <div class="cloud-sync-head">
+          <span id="cloudSyncStatusText" class="cloud-sync-status-text"></span>
+          <button type="button" id="toggleCloudApiSetupBtn" class="cloud-setup-toggle-btn" aria-expanded="false">⚙️ 設定網址</button>
+        </div>
+        <div id="cloudApiSetupPanel" class="cloud-api-setup-panel">
+          <label class="field-label" for="cloudApiUrlInput" style="margin-bottom:2px;">外部 Google Apps Script 部署網址（結尾通常為 /exec）</label>
+          <div class="cloud-api-setup-row">
+            <input type="text" id="cloudApiUrlInput" placeholder="貼上 https://script.google.com/macros/s/.../exec" autocomplete="off" spellcheck="false">
+            <button type="button" id="saveCloudApiUrlBtn" class="btn-primary btn-xs">💾 儲存連線</button>
+            <button type="button" id="clearCloudApiUrlBtn" class="btn-outline btn-xs">清除</button>
+          </div>
+          <div class="cloud-api-setup-hint">貼上後將儲存在此瀏覽器設定中，免改程式碼即可連線讀取與「一鍵存入」；清除後可回復程式碼預設。</div>
         </div>
       </div>
       <!-- v7.10：月曆選日就近掛載於紀錄表標頭下方，由標頭「📅 月曆」展開／收合 -->
@@ -1883,7 +1970,44 @@
     </div>
     </div>
   </section>
-  <!-- 分頁 3：地圖 -->
+  <!-- v7.75：獨立分頁「☁️ 共編資料」（專門瀏覽、搜尋、導航外部 Google 試算表共編資料） -->
+  <section id="page-cloud" class="page">
+    <div class="card">
+      <div class="section-head" style="margin-bottom:8px;">
+        <div style="display:flex; align-items:center; gap:7px; flex-wrap:wrap; min-width:0;">
+          <div class="section-title">☁️ 共編資料</div>
+          <span id="cloudPageCountBadge" class="record-list-count-badge" style="margin-right:0;">0 筆</span>
+        </div>
+        <div class="row-acts">
+          <button type="button" id="cloudPageRefreshBtn" class="cloud-refresh-btn" title="從外部 Google 試算表重新讀取最新共編資料">🔄 重新整理</button>
+        </div>
+      </div>
+      <div id="cloudPageStatusBar" class="cloud-sync-bar show" aria-live="polite" style="margin-top:0;">
+        <div class="cloud-sync-head">
+          <span id="cloudPageStatusText" class="cloud-sync-status-text">尚未檢查外部資料表連線狀態</span>
+          <button type="button" id="cloudPageSetupToggleBtn" class="cloud-setup-toggle-btn" aria-expanded="false">⚙️ 設定網址</button>
+        </div>
+        <div id="cloudPageSetupPanel" class="cloud-api-setup-panel">
+          <label class="field-label" for="cloudPageUrlInput" style="margin-bottom:2px;">外部 Google Apps Script 部署網址（結尾通常為 /exec）</label>
+          <div class="cloud-api-setup-row">
+            <input type="text" id="cloudPageUrlInput" placeholder="貼上 https://script.google.com/macros/s/.../exec" autocomplete="off" spellcheck="false">
+            <button type="button" id="cloudPageSaveUrlBtn" class="btn-primary btn-xs">💾 儲存連線</button>
+            <button type="button" id="cloudPageClearUrlBtn" class="btn-outline btn-xs">清除</button>
+          </div>
+          <div class="cloud-api-setup-hint">貼上後將自動連線並列出共編資料；與「偏好設定」中的外部網址同步共用。</div>
+        </div>
+      </div>
+      <div class="cloud-page-toolbar">
+        <div class="search-box" style="flex:1 1 auto;">
+          <input type="text" id="cloudPageSearchInput" placeholder="🔍 搜尋共編標題、地址、分類或座標..." autocomplete="off">
+          <button type="button" id="cloudPageClearSearchBtn" class="clear-search-btn" aria-label="清除共編搜尋">清除</button>
+        </div>
+        <div id="cloudPageTagFilterBar" class="cloud-page-tag-bar" role="tablist" aria-label="共編資料分類篩選"></div>
+      </div>
+      <div id="cloudPageList" class="cloud-page-list"></div>
+    </div>
+  </section>
+  <!-- 分頁 4：地圖 -->
   <section id="page-map" class="page">
     <div class="card">
       <div class="section-head">
@@ -2073,6 +2197,21 @@
           <button id="openTagStyleBtn" class="btn-outline btn-xs" type="button" style="flex-shrink:0;">🎨 管理樣式</button>
         </div>
       </div>
+      <!-- v7.74：於偏好設定提供網頁直接貼上並儲存外部 Google Apps Script 網址卡片（簡易版／專業版皆可使用） -->
+      <div class="card">
+        <div class="section-head mb-4">
+          <div class="section-title">☁️ 外部 Google 試算表網址設定</div>
+        </div>
+        <div class="field-box mb-4">
+          <label class="field-label" for="toolsCloudApiUrlInput">Apps Script 網頁應用程式網址（結尾通常為 /exec）</label>
+          <input type="text" id="toolsCloudApiUrlInput" placeholder="貼上 https://script.google.com/macros/s/.../exec" autocomplete="off" spellcheck="false">
+        </div>
+        <div class="input-row" style="margin-bottom:6px;">
+          <button type="button" id="toolsSaveCloudApiUrlBtn" class="btn-primary btn-xs" style="flex:1 1 140px;">💾 儲存並立即同步</button>
+          <button type="button" id="toolsClearCloudApiUrlBtn" class="btn-outline btn-xs">🗑️ 清除網址</button>
+        </div>
+        <div id="toolsCloudApiStatusHint" class="help-text mt-0">尚未設定外部網址；貼上並儲存後即可使用「一鍵存入」與「🔄 重新整理」。</div>
+      </div>
       <!-- v7.68：於工具／設定頁補上長按地點卡片進入批次選取（與專業版左滑置頂）之精簡操作小提示 -->
       <div class="card">
         <div class="section-head mb-4">
@@ -2128,6 +2267,8 @@
           <button type="button" id="simpleShareAddrBtn" class="btn-outline">📤 分享位置</button>
           <button type="button" id="simpleSaveAddrBtn" class="btn-success">📍 記下這地址</button>
           <a id="simpleOpenAddrMapLink" class="nav-link" href="#" target="_blank" rel="noopener noreferrer">🌐 Google 地圖</a>
+          <!-- v7.73：簡易版目前位置一鍵存入外部 Google 試算表 -->
+          <button type="button" id="simpleSaveCloudAddrBtn" class="simple-cloud-full-btn" disabled>☁️ 一鍵存入</button>
         </div>
         <div style="margin-top:8px; text-align:right;">
           <button type="button" id="simpleCloseAddrBtn" class="btn-outline btn-xs" style="min-height:40px;">收起地址</button>
@@ -2784,8 +2925,14 @@
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous"></script>
 <script>
 (function() {
-  // 版號常數：同步套用於畫面、標題與備份檔名（v7.16／v7.72）
-  const APP_VERSION = 'v7.72';
+  // =========================================================================
+  // v7.73／v7.74：外部資料表（Google 試算表 + Google Apps Script Web App）預設網址
+  // 若已透過網頁畫面的「⚙️ 設定網址」或「偏好設定 → 外部 Google 試算表網址設定」儲存網址，
+  // 系統會優先使用畫面儲存的網址；未從畫面設定時則沿用下方預設常數
+  // =========================================================================
+  const DATA_API_URL = "請替換成你的_APPS_SCRIPT_網址";
+  // 版號常數：同步套用於畫面、標題與備份檔名（v7.16／v7.76）
+  const APP_VERSION = 'v7.76';
   const IDB_DIRTY_SYNC_KEY = 'ntice_idb_dirty_v1';
   const STORAGE_KEY = 'saved_locations_v2';
   const SETTINGS_KEY = 'ntice_settings_v1';
@@ -3766,9 +3913,9 @@
     return $('page-map').classList.contains('active');
   }
   function switchMainPage(pageId, opts) {
-    // v5.87／v7.31：簡易版與專業版皆直接透過頂部 4 分頁列切換；簡易版切入列表、地圖或備份頁時同步切換子分頁顯示狀態
+    // v5.87／v7.31／v7.75：簡易版與專業版皆直接透過頂部 5 分頁列切換；簡易版切入列表、共編資料、地圖或備份頁時同步切換子分頁顯示狀態
     if (settings && settings.simpleMode) {
-      state.simpleSubPage = (pageId === 'page-list' || pageId === 'page-map' || pageId === 'page-tools') ? pageId : 'home';
+      state.simpleSubPage = (pageId === 'page-list' || pageId === 'page-cloud' || pageId === 'page-map' || pageId === 'page-tools') ? pageId : 'home';
       if (document.documentElement) {
         document.documentElement.classList.toggle('ui-simple-subpage', state.simpleSubPage !== 'home');
       }
@@ -3824,6 +3971,12 @@
       if (typeof syncImportTradNormPrompt === 'function') syncImportTradNormPrompt();
       if (typeof switchToolsTab === 'function') switchToolsTab((opts && opts.toolsTab) || 'backup');
       if (typeof setToolsMaintExpanded === 'function') setToolsMaintExpanded(false);
+    }
+    if (pageId === 'page-cloud' && typeof renderCloudTabView === 'function') {
+      renderCloudTabView();
+      if (typeof isDataApiConfigured === 'function' && isDataApiConfigured() && !cloudSyncState.lastLoadedAt && !cloudSyncState.loading) {
+        fetchExternalSheetData({ silentSuccess: true, silentError: false, reason: 'tab-open' });
+      }
     }
     selectBar.classList.toggle('show', onListWithSelect);
     if (typeof syncSelectModeHint === 'function') syncSelectModeHint();
@@ -6150,8 +6303,8 @@
     setTimeout(() => { el.textContent = String(msg || ''); }, 20);
   }
   function loadSettings() {
-    // v7.2／v7.72：首次開啟預設簡易版（simpleMode: true）與 OSM 底圖（mapTileMode: 'osm'），若有既有設定則依上次偏好還原
-    const d = { lastBackupMs: 0, baselineMs: 0, changes: 0, snoozeUntil: 0, navLaunchMode: 'auto', uiTextScale: 'normal', simpleMode: true, autoCollapseSearchAfterSave: true, proPageSize: PRO_PAGE_SIZE, mapTileMode: 'osm' };
+    // v7.2／v7.72／v7.74：首次開啟預設簡易版（simpleMode: true）與 OSM 底圖（mapTileMode: 'osm'），並支援還原畫面設定的外部資料表網址
+    const d = { lastBackupMs: 0, baselineMs: 0, changes: 0, snoozeUntil: 0, navLaunchMode: 'auto', uiTextScale: 'normal', simpleMode: true, autoCollapseSearchAfterSave: true, proPageSize: PRO_PAGE_SIZE, mapTileMode: 'osm', externalApiUrl: '' };
     const o = safeJsonStorageGet(SETTINGS_KEY, {});
     if (o && typeof o === 'object') {
       ['lastBackupMs', 'baselineMs', 'changes', 'snoozeUntil'].forEach(k => {
@@ -6164,6 +6317,7 @@
       const pSize = Number(o.proPageSize);
       if (PRO_PAGE_SIZE_CHOICES.includes(pSize)) d.proPageSize = pSize;
       if (o.mapTileMode === 'osm' || o.mapTileMode === 'nlsc_emap' || o.mapTileMode === 'nlsc_photo') d.mapTileMode = o.mapTileMode;
+      if (typeof o.externalApiUrl === 'string') d.externalApiUrl = o.externalApiUrl.trim();
     }
     if (!d.baselineMs) d.baselineMs = Date.now();
     return d;
@@ -6514,6 +6668,7 @@
     }
     applyUiTextScale(settings.uiTextScale || 'normal');
     applySimpleMode(!!settings.simpleMode);
+    if (typeof syncCloudApiUrlInputs === 'function') syncCloudApiUrlInputs();
   }
   function persistSettings() {
     safeSetStorage(SETTINGS_KEY, JSON.stringify(settings));
@@ -6958,6 +7113,7 @@
     if (isFull) renderMiniCalendar();
     // v7.50：支援跨分頁同步重繪時保留清單捲動視覺錨點
     renderMainList({ preserveScroll: !!(opts && opts.preserveScroll) });
+    if (typeof renderCloudTabView === 'function') renderCloudTabView();
     if (isFull) syncBatchTripQuickActionBar();
     updateSelectionButtons();
     renderSimpleModeDynamicViews();
@@ -12308,6 +12464,7 @@
             <select class="place-tag-select" aria-label="選擇存入分類">${tagOptsHtml}</select>
             <a class="nav-link" href="${preferredHref}" data-scheme="${esc(preferredSchemeHref)}" target="_blank" rel="noopener noreferrer">導航</a>
             <button class="btn-primary btn-xs" type="button" data-cand-idx="${idx}">+存入</button>
+            <button class="btn-outline btn-xs cloud-save-btn" type="button" data-cand-cloud-idx="${idx}" title="將此筆查詢結果寫入外部 Google 試算表">☁️ 一鍵存入</button>
           </div>
         </div>
       `;
@@ -12332,7 +12489,7 @@
       sel.value = preferredTag;
     });
     placeResultsBox.classList.add('show');
-    // v5.88／v7.1／v7.38／v7.43：簡易版搜尋結果卡片於低相似度時預設收合抽屜，正常結果補齊獨立標題列與白藍框容器
+    // v5.88／v7.1／v7.38／v7.43／v7.73：簡易版搜尋結果卡片補齊「☁️ 一鍵存入」外部資料表按鈕
     const simpleResEl = $('simpleSearchResults');
     if (simpleResEl) {
       if (state.lastSearchCandidates.length > 0) {
@@ -12350,6 +12507,7 @@
               <div class="simple-cand-acts">
                 <a class="nav-link" href="${preferredHref}" data-scheme="${esc(preferredSchemeHref)}" target="_blank" rel="noopener noreferrer">🧭 直接導航</a>
                 <button class="btn-primary" type="button" data-simple-cand-save="${idx}">📍 記下來</button>
+                <button class="btn-outline cloud-save-btn" type="button" data-simple-cand-cloud="${idx}">☁️ 一鍵存入</button>
               </div>
             </div>
           `;
@@ -12592,6 +12750,8 @@
     }
     if (metaEl) metaEl.textContent = '';
     if (saveBtn) saveBtn.disabled = true;
+    if ($('saveCurrentAddrCloudBtn')) $('saveCurrentAddrCloudBtn').disabled = true;
+    if ($('saveCurrentAddrInlineCloudBtn')) $('saveCurrentAddrInlineCloudBtn').disabled = true;
     if (copyBtn) { copyBtn.style.display = 'inline-flex'; copyBtn.disabled = true; }
     if (copyCoordsBtn) copyCoordsBtn.disabled = true;
     if (shareBtn) shareBtn.disabled = true;
@@ -12601,6 +12761,7 @@
       sBox.classList.remove('show', 'is-error');
       if ($('simpleAddrText')) $('simpleAddrText').textContent = '';
       if ($('simpleAddrMeta')) $('simpleAddrMeta').textContent = '';
+      if ($('simpleSaveCloudAddrBtn')) $('simpleSaveCloudAddrBtn').disabled = true;
     }
   }
   // v5.92／v7.43／v7.44：停止進行中的「目前位址」任務並還原按鈕狀態
@@ -12679,6 +12840,8 @@
     if (stopBtn) stopBtn.classList.add('show');
     if (refreshBtn) refreshBtn.disabled = true;
     if (saveBtn) saveBtn.disabled = true;
+    if ($('saveCurrentAddrCloudBtn')) $('saveCurrentAddrCloudBtn').disabled = true;
+    if ($('saveCurrentAddrInlineCloudBtn')) $('saveCurrentAddrInlineCloudBtn').disabled = true;
     if (copyBtn) { copyBtn.style.display = 'inline-flex'; copyBtn.disabled = true; }
     if (copyCoordsBtn) copyCoordsBtn.disabled = true;
     if (shareBtn) shareBtn.disabled = true;
@@ -12705,6 +12868,7 @@
       if ($('simpleCopyAddrBtn')) $('simpleCopyAddrBtn').disabled = true;
       if ($('simpleShareAddrBtn')) $('simpleShareAddrBtn').disabled = true;
       if ($('simpleSaveAddrBtn')) $('simpleSaveAddrBtn').disabled = true;
+      if ($('simpleSaveCloudAddrBtn')) $('simpleSaveCloudAddrBtn').disabled = true;
       if ($('simpleOpenAddrMapLink')) $('simpleOpenAddrMapLink').style.display = 'none';
     }
     const finish = () => {
@@ -12799,6 +12963,8 @@
                 : `離線或網路較慢無法反查街道，改顯示經緯度座標${acc ? `（±${acc}m）` : ''}`);
           }
           if (saveBtn) saveBtn.disabled = false;
+          if ($('saveCurrentAddrCloudBtn')) $('saveCurrentAddrCloudBtn').disabled = false;
+          if ($('saveCurrentAddrInlineCloudBtn')) $('saveCurrentAddrInlineCloudBtn').disabled = false;
           if (copyBtn) {
             copyBtn.style.display = hasCleanAddr ? 'inline-flex' : 'none';
             copyBtn.disabled = !hasCleanAddr;
@@ -12820,6 +12986,7 @@
             }
             if ($('simpleShareAddrBtn')) $('simpleShareAddrBtn').disabled = false;
             if ($('simpleSaveAddrBtn')) $('simpleSaveAddrBtn').disabled = false;
+            if ($('simpleSaveCloudAddrBtn')) $('simpleSaveCloudAddrBtn').disabled = false;
             if ($('simpleOpenAddrMapLink')) {
               $('simpleOpenAddrMapLink').href = mapHref;
               $('simpleOpenAddrMapLink').setAttribute('data-scheme', googleSchemeHref);
@@ -12871,6 +13038,8 @@
           textEl.textContent = compactReason;
         }
         if (saveBtn) saveBtn.disabled = true;
+        if ($('saveCurrentAddrCloudBtn')) $('saveCurrentAddrCloudBtn').disabled = true;
+        if ($('saveCurrentAddrInlineCloudBtn')) $('saveCurrentAddrInlineCloudBtn').disabled = true;
         if (copyBtn) { copyBtn.style.display = 'inline-flex'; copyBtn.disabled = true; }
         if (copyCoordsBtn) copyCoordsBtn.disabled = true;
         if (shareBtn) shareBtn.disabled = true;
@@ -12883,6 +13052,7 @@
           if ($('simpleCopyAddrBtn')) $('simpleCopyAddrBtn').disabled = true;
           if ($('simpleShareAddrBtn')) $('simpleShareAddrBtn').disabled = true;
           if ($('simpleSaveAddrBtn')) $('simpleSaveAddrBtn').disabled = true;
+          if ($('simpleSaveCloudAddrBtn')) $('simpleSaveCloudAddrBtn').disabled = true;
           if ($('simpleOpenAddrMapLink')) $('simpleOpenAddrMapLink').style.display = 'none';
         }
         finish();
@@ -16743,8 +16913,9 @@
         uiTextScale: settings.uiTextScale || 'normal',
         proPageSize: getActiveListPageSize(),
         simpleMode: !!settings.simpleMode,
-        // v7.72：同步備份地圖底圖圖層偏好
-        mapTileMode: normalizeMapTileMode(settings.mapTileMode)
+        // v7.72／v7.74：同步備份地圖底圖與外部 Google 試算表網址偏好
+        mapTileMode: normalizeMapTileMode(settings.mapTileMode),
+        externalApiUrl: typeof settings.externalApiUrl === 'string' ? settings.externalApiUrl.trim() : ''
       },
       items: itemsList
     };
@@ -17595,9 +17766,13 @@
         settings.proPageSize = Number(p.proPageSize);
         navPrefChanged = true;
       }
-      // v7.72：匯入備份檔時同步還原地圖底圖圖層偏好
+      // v7.72／v7.74：匯入備份檔時同步還原地圖底圖與外部試算表網址偏好
       if (p.mapTileMode === 'osm' || p.mapTileMode === 'nlsc_emap' || p.mapTileMode === 'nlsc_photo') {
         settings.mapTileMode = p.mapTileMode;
+        navPrefChanged = true;
+      }
+      if (typeof p.externalApiUrl === 'string' && p.externalApiUrl.trim() && /^https?:\/\//i.test(p.externalApiUrl.trim())) {
+        settings.externalApiUrl = p.externalApiUrl.trim();
         navPrefChanged = true;
       }
       // v7.3：匯入備份檔時保留本機目前使用之版本（simpleMode），避免長輩介面意外切換
@@ -20128,6 +20303,8 @@
     }
   });
   onEl('saveCurrentAddrBtn', 'click', saveCurrentAddrAsRecord);
+  onEl('saveCurrentAddrCloudBtn', 'click', e => saveCurrentAddrToExternalSheet(e.currentTarget));
+  onEl('saveCurrentAddrInlineCloudBtn', 'click', e => saveCurrentAddrToExternalSheet(e.currentTarget));
   onEl('refreshCurrentAddrBtn', 'click', () => fetchAndShowCurrentAddress({ keepDetailsOpen: false }));
   onEl('copyCurrentAddrBtn', 'click', () => {
     const addr = state.lastCurrentAddressText || (($('currentAddrText') && $('currentAddrText').textContent) || '').trim();
@@ -21050,6 +21227,7 @@
     copyTextSafe(text, '已複製目前位置分享內容（含 Google 地圖連結）');
   });
   onEl('simpleSaveAddrBtn', 'click', saveCurrentAddrAsRecord);
+  onEl('simpleSaveCloudAddrBtn', 'click', e => saveCurrentAddrToExternalSheet(e.currentTarget));
   onEl('simpleCloseAddrBtn', 'click', () => {
     if (isFetchingCurrentAddr) stopActiveCurrentAddrTask({ resetToIdle: false });
     else resetCurrentAddrBarToIdle();
@@ -21137,6 +21315,20 @@
     const lowConfBtn = e.target.closest('button[data-low-conf-toggle]');
     if (lowConfBtn) {
       toggleLowConfDrawer(lowConfBtn);
+      return;
+    }
+    const cloudBtn = e.target.closest('button[data-simple-cand-cloud]');
+    if (cloudBtn) {
+      const idx = parseInt(cloudBtn.getAttribute('data-simple-cand-cloud'), 10);
+      const cand = state.lastSearchCandidates[idx];
+      if (!cand) return;
+      saveRecordToExternalSheet({
+        note: cand.displayName || cand.name,
+        address: cand.address,
+        lat: cand.lat,
+        lng: cand.lng,
+        tag: '行程'
+      }, cloudBtn);
       return;
     }
     const saveBtn = e.target.closest('button[data-simple-cand-save]');
@@ -21452,6 +21644,23 @@
       pickSearchCandidateForEdit(idx);
       return;
     }
+    const cloudCandBtn = e.target.closest('button[data-cand-cloud-idx]');
+    if (cloudCandBtn) {
+      const idx = parseInt(cloudCandBtn.getAttribute('data-cand-cloud-idx'), 10);
+      const cand = state.lastSearchCandidates[idx];
+      if (!cand) return;
+      const rowEl = cloudCandBtn.closest('.place-candidate');
+      const rowTagSel = rowEl ? rowEl.querySelector('select.place-tag-select') : null;
+      const chosenTag = (rowTagSel && rowTagSel.value) ? rowTagSel.value : '行程';
+      saveRecordToExternalSheet({
+        note: cand.displayName || cand.name,
+        address: cand.address,
+        lat: cand.lat,
+        lng: cand.lng,
+        tag: chosenTag
+      }, cloudCandBtn);
+      return;
+    }
     const btn = e.target.closest('button[data-cand-idx]');
     if (!btn) return;
     const cand = state.lastSearchCandidates[parseInt(btn.getAttribute('data-cand-idx'), 10)];
@@ -21489,6 +21698,23 @@
     const chosenTag = ($('pickedCandTagSelect') && $('pickedCandTagSelect').value) || '行程';
     const savedRec = saveSearchResultRecord(editedName, editedAddr, picked.lat, picked.lng, chosenTag);
     if (savedRec) collapseSearchCardAfterSaveIfEnabled();
+  });
+  onEl('savePickedCandCloudBtn', 'click', e => {
+    const picked = state.pickedSearchCandidate;
+    if (!picked || !hasValidCoords(picked.lat, picked.lng)) {
+      showToast('請先點選一筆搜尋結果');
+      return;
+    }
+    const editedName = ($('pickedCandNameInput') ? $('pickedCandNameInput').value : '').trim() || picked.rawName || '未命名地點';
+    const editedAddr = ($('pickedCandAddrInput') ? $('pickedCandAddrInput').value : '').trim() || '';
+    const chosenTag = ($('pickedCandTagSelect') && $('pickedCandTagSelect').value) || '行程';
+    saveRecordToExternalSheet({
+      note: editedName,
+      address: editedAddr,
+      lat: picked.lat,
+      lng: picked.lng,
+      tag: chosenTag
+    }, e.currentTarget);
   });
   editTagSelect.addEventListener('change', syncEditTagUI);
   bindCustomTagAdder('confirmEditCustomTagBtn', editCustomTagInput, editTagSelect, syncEditTagUI);
@@ -23937,6 +24163,18 @@
       }
     }
   });
+  // v7.75／v7.76：外部資料表與共編狀態須於初始化 refreshViews() 之前建立，避免 TDZ 例外中斷後續綁定
+  const cloudSyncState = {
+    loading: false,
+    saving: false,
+    fetchSeq: 0,
+    statusTone: 'idle',
+    statusText: '',
+    lastLoadedAt: 0,
+    lastCount: 0,
+    viewQuery: '',
+    viewTag: 'ALL'
+  };
   // 初始化（同步標題與畫面的 APP_VERSION）
   document.title = `位置紀錄工作台 ${APP_VERSION}`;
   if ($('appVersionBadge')) $('appVersionBadge').textContent = APP_VERSION;
@@ -23984,7 +24222,687 @@
     }
   }
   setInterval(refreshSimpleRelativeTimesOnTick, 60000);
-  hydrateFromIdb();
+  // =========================================================================
+  // v7.73／v7.74／v7.75／v7.76：外部資料表（Google 試算表 + Google Apps Script）讀寫、畫面設定與同步邏輯
+  // =========================================================================
+  function isValidExternalHttpUrl(urlStr) {
+    const u = String(urlStr || '').trim();
+    return !!u && u !== '請替換成你的_APPS_SCRIPT_網址' && /^https?:\/\/.+/i.test(u);
+  }
+  function getActiveDataApiUrl() {
+    const customUrl = (typeof settings !== 'undefined' && settings && typeof settings.externalApiUrl === 'string')
+      ? settings.externalApiUrl.trim()
+      : '';
+    if (isValidExternalHttpUrl(customUrl)) return customUrl;
+    const codeUrl = String(DATA_API_URL || '').trim();
+    if (isValidExternalHttpUrl(codeUrl)) return codeUrl;
+    return '';
+  }
+  function isDataApiConfigured() {
+    return !!getActiveDataApiUrl();
+  }
+  function getCloudSyncedRecords() {
+    return (Array.isArray(state.locations) ? state.locations : []).filter(r => r && r.cloudSynced);
+  }
+  function updateCloudTabBadges(count) {
+    const n = Number(count) || 0;
+    const tabBadge = $('cloudTabCountBadge');
+    if (tabBadge) {
+      tabBadge.textContent = String(n);
+      tabBadge.style.display = n > 0 ? 'inline-block' : 'none';
+    }
+    if ($('cloudPageCountBadge')) {
+      $('cloudPageCountBadge').textContent = `${n} 筆`;
+    }
+  }
+  function setCloudApiSetupExpanded(expanded) {
+    const on = !!expanded;
+    const labelText = on ? '▴ 收起設定' : (isDataApiConfigured() ? '⚙️ 變更網址' : '⚙️ 設定網址');
+    const panel = $('cloudApiSetupPanel');
+    const toggleBtn = $('toggleCloudApiSetupBtn');
+    if (panel) panel.classList.toggle('show', on);
+    if (toggleBtn) {
+      toggleBtn.setAttribute('aria-expanded', on ? 'true' : 'false');
+      toggleBtn.textContent = labelText;
+    }
+    const pagePanel = $('cloudPageSetupPanel');
+    const pageToggleBtn = $('cloudPageSetupToggleBtn');
+    if (pagePanel) pagePanel.classList.toggle('show', on);
+    if (pageToggleBtn) {
+      pageToggleBtn.setAttribute('aria-expanded', on ? 'true' : 'false');
+      pageToggleBtn.textContent = labelText;
+    }
+  }
+  function syncCloudApiUrlInputs() {
+    const activeUrl = getActiveDataApiUrl();
+    const uiSavedUrl = (typeof settings !== 'undefined' && settings && typeof settings.externalApiUrl === 'string')
+      ? settings.externalApiUrl.trim()
+      : '';
+    const inputVal = uiSavedUrl || activeUrl;
+    if ($('cloudApiUrlInput') && document.activeElement !== $('cloudApiUrlInput')) {
+      $('cloudApiUrlInput').value = inputVal;
+    }
+    if ($('cloudPageUrlInput') && document.activeElement !== $('cloudPageUrlInput')) {
+      $('cloudPageUrlInput').value = inputVal;
+    }
+    if ($('toolsCloudApiUrlInput') && document.activeElement !== $('toolsCloudApiUrlInput')) {
+      $('toolsCloudApiUrlInput').value = inputVal;
+    }
+    const panel = $('cloudApiSetupPanel');
+    const pagePanel = $('cloudPageSetupPanel');
+    const isListOpen = !!(panel && panel.classList.contains('show'));
+    const isPageOpen = !!(pagePanel && pagePanel.classList.contains('show'));
+    if ($('toggleCloudApiSetupBtn')) {
+      $('toggleCloudApiSetupBtn').textContent = isListOpen ? '▴ 收起設定' : (activeUrl ? '⚙️ 變更網址' : '⚙️ 設定網址');
+    }
+    if ($('cloudPageSetupToggleBtn')) {
+      $('cloudPageSetupToggleBtn').textContent = isPageOpen ? '▴ 收起設定' : (activeUrl ? '⚙️ 變更網址' : '⚙️ 設定網址');
+    }
+    const hint = $('toolsCloudApiStatusHint');
+    if (hint) {
+      if (uiSavedUrl && isValidExternalHttpUrl(uiSavedUrl)) {
+        hint.textContent = '✅ 目前使用畫面上儲存的外部 Apps Script 網址。';
+        hint.style.color = '#15803d';
+      } else if (activeUrl) {
+        hint.textContent = '✅ 目前使用程式碼預設的 DATA_API_URL 網址。';
+        hint.style.color = '#1e40af';
+      } else {
+        hint.textContent = '尚未設定外部網址；貼上並儲存後即可使用「一鍵存入」與「🔄 重新整理」。';
+        hint.style.color = '';
+      }
+    }
+  }
+  function promptCloudApiSetup() {
+    const listPage = $('page-list');
+    const cloudPage = $('page-cloud');
+    const cloudVisible = !!(cloudPage && cloudPage.classList.contains('active') && (!(settings && settings.simpleMode) || state.simpleSubPage === 'page-cloud'));
+    const listVisible = !!(listPage && listPage.classList.contains('active') && (!(settings && settings.simpleMode) || state.simpleSubPage === 'page-list'));
+    updateCloudSyncStatusBar('warn', '☁️ 尚未設定外部資料表網址，請點右側「⚙️ 設定網址」直接貼上（目前顯示本機資料）');
+    setCloudApiSetupExpanded(true);
+    if (cloudVisible || listVisible) {
+      setTimeout(() => {
+        const inp = $(cloudVisible ? 'cloudPageUrlInput' : 'cloudApiUrlInput');
+        if (inp) {
+          try { inp.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) {}
+          inp.focus();
+        }
+      }, 60);
+      return;
+    }
+    showToast('⚠️ 尚未設定外部資料表網址，請先貼上 Apps Script 網址', '⚙️ 前往貼上', () => {
+      switchMainPage('page-tools', { toolsTab: 'prefs' });
+      setTimeout(() => {
+        const inp = $('toolsCloudApiUrlInput');
+        if (inp) {
+          try { inp.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) {}
+          inp.focus();
+        }
+      }, 80);
+    }, 6500);
+  }
+  async function saveExternalApiUrlFromUi(rawInputVal) {
+    const cleaned = String(rawInputVal || '').trim();
+    if (!cleaned) {
+      showToast('請先貼上 Apps Script 部署網址（https://...）');
+      return false;
+    }
+    if (!/^https?:\/\/.+/i.test(cleaned)) {
+      showToast('⚠️ 網址格式不正確，請確認以 https:// 開頭');
+      return false;
+    }
+    if (/script\.google\.com\/.*\/edit(?:\?|#|$)/i.test(cleaned)) {
+      showToast('⚠️ 這看起來是編輯頁網址（/edit），請改貼「部署 → 網頁應用程式」產生的 /exec 網址', null, null, 5000);
+      return false;
+    }
+    settings.externalApiUrl = cleaned;
+    persistSettings();
+    syncCloudApiUrlInputs();
+    setCloudApiSetupExpanded(false);
+    showToast('💾 已儲存外部網址，正在連線讀取試算表...');
+    return await fetchExternalSheetData({ manual: true, silentSuccess: false, silentError: false });
+  }
+  function clearExternalApiUrlFromUi() {
+    settings.externalApiUrl = '';
+    persistSettings();
+    syncCloudApiUrlInputs();
+    if (isDataApiConfigured()) {
+      updateCloudSyncStatusBar('ok', '☁️ 已清除自訂網址，改回使用程式碼預設 DATA_API_URL');
+      showToast('已清除畫面儲存網址，回復程式碼預設');
+      fetchExternalSheetData({ manual: true, silentSuccess: false, silentError: false });
+    } else {
+      updateCloudSyncStatusBar('warn', '☁️ 尚未設定外部資料表網址，請點右側「⚙️ 設定網址」直接貼上');
+      showToast('🗑️ 已清除外部網址（已保留所有本機紀錄）');
+    }
+  }
+  function updateCloudSyncStatusBar(tone, message) {
+    cloudSyncState.statusTone = tone || 'idle';
+    cloudSyncState.statusText = String(message || '').trim();
+    const targets = [
+      { bar: $('cloudSyncStatusBar'), txt: $('cloudSyncStatusText') },
+      { bar: $('cloudPageStatusBar'), txt: $('cloudPageStatusText') }
+    ];
+    targets.forEach(({ bar, txt }) => {
+      if (!bar || !txt) return;
+      bar.classList.remove('is-ok', 'is-warn', 'is-err', 'show');
+      if (!cloudSyncState.statusText) {
+        txt.textContent = '';
+        return;
+      }
+      txt.textContent = cloudSyncState.statusText;
+      if (tone === 'ok') bar.classList.add('is-ok');
+      else if (tone === 'warn') bar.classList.add('is-warn');
+      else if (tone === 'err') bar.classList.add('is-err');
+      bar.classList.add('show');
+    });
+    syncCloudApiUrlInputs();
+  }
+  function renderCloudTabView() {
+    const cloudRecords = getCloudSyncedRecords();
+    updateCloudTabBadges(cloudRecords.length);
+    const listEl = $('cloudPageList');
+    const tagBar = $('cloudPageTagFilterBar');
+    if (!listEl) return;
+
+    const tags = ['ALL'];
+    const tagCounts = new Map();
+    cloudRecords.forEach(r => {
+      const t = normalizeLegacyTag(r.tag || '行程');
+      if (!tagCounts.has(t)) {
+        tagCounts.set(t, 0);
+        tags.push(t);
+      }
+      tagCounts.set(t, tagCounts.get(t) + 1);
+    });
+    if (cloudSyncState.viewTag !== 'ALL' && !tagCounts.has(cloudSyncState.viewTag)) {
+      cloudSyncState.viewTag = 'ALL';
+    }
+    if (tagBar) {
+      tagBar.innerHTML = tags.map(t => {
+        const isAll = t === 'ALL';
+        const active = cloudSyncState.viewTag === t;
+        const cnt = isAll ? cloudRecords.length : (tagCounts.get(t) || 0);
+        const label = isAll ? `全部 (${cnt})` : `${esc(getTagStyle(t).icon)} ${esc(t)} (${cnt})`;
+        return `<button type="button" class="cloud-page-tag-btn${active ? ' active' : ''}" data-cloud-tag="${esc(t)}" role="tab" aria-selected="${active ? 'true' : 'false'}">${label}</button>`;
+      }).join('');
+    }
+
+    const q = String(cloudSyncState.viewQuery || '').trim().toLowerCase();
+    const filtered = cloudRecords.filter(r => {
+      if (cloudSyncState.viewTag !== 'ALL' && normalizeLegacyTag(r.tag || '行程') !== cloudSyncState.viewTag) {
+        return false;
+      }
+      if (!q) return true;
+      const hay = [r.note, r.address, r.tag, r.lat, r.lng, r.planDate, r.timestamp].join(' ').toLowerCase();
+      return hay.includes(q);
+    });
+
+    if (!isDataApiConfigured()) {
+      listEl.innerHTML = `
+        <div class="cloud-page-empty">
+          <div style="font-size:1.05rem; font-weight:800; color:#92400e; margin-bottom:6px;">☁️ 尚未連結外部 Google 試算表</div>
+          <div>請點上方 <b>「⚙️ 設定網址」</b> 貼上您的 Apps Script 部署網址（<code>/exec</code>），儲存後共編資料就會自動顯示在這裡。</div>
+          <div style="margin-top:10px;">
+            <button type="button" id="cloudPageEmptySetupBtn" class="btn-primary btn-xs">⚙️ 立即貼上網址</button>
+          </div>
+        </div>
+      `;
+      return;
+    }
+
+    if (cloudRecords.length === 0) {
+      listEl.innerHTML = `
+        <div class="cloud-page-empty">
+          <div style="font-size:1.02rem; font-weight:800; color:#0f172a; margin-bottom:6px;">目前 Google 試算表中尚無共編資料</div>
+          <div>在「📍 記位置」查詢地點後點擊 <b>「☁️ 一鍵存入」</b>，或請共編成員新增資料後按右上角 <b>「🔄 重新整理」</b>，資料就會即時出現在此分頁。</div>
+        </div>
+      `;
+      return;
+    }
+
+    if (filtered.length === 0) {
+      listEl.innerHTML = `
+        <div class="cloud-page-empty">
+          <div>找不到符合「<b>${esc(cloudSyncState.viewQuery || cloudSyncState.viewTag)}</b>」的共編資料。</div>
+        </div>
+      `;
+      return;
+    }
+
+    listEl.innerHTML = filtered.map((item, idx) => {
+      const st = getTagStyle(item.tag);
+      const { preferredHref, preferredSchemeHref, mapHref } = getItemNavAndMapLinks(item);
+      const gMapHref = (item.googleMapUrl && /^https?:\/\//i.test(item.googleMapUrl)) ? item.googleMapUrl : mapHref;
+      const hasCoord = hasValidCoords(item.lat, item.lng);
+      const cleanAddr = item.address && !item.address.startsWith('（') ? item.address : '';
+      const addrLine = cleanAddr || (hasCoord ? `${item.lat}, ${item.lng}` : '（未提供詳細地址）');
+      const coordMeta = hasCoord ? `🧭 ${item.lat}, ${item.lng}` : '';
+      const timeMeta = item.timestamp ? `🕒 ${item.timestamp}` : (item.planDate ? `📅 ${item.planDate}` : '');
+      return `
+        <div class="cloud-record-card" data-cloud-id="${esc(item.id)}">
+          <div class="cloud-record-head">
+            <div class="cloud-record-title-wrap">
+              <span class="cloud-record-idx">#${idx + 1}</span>
+              <span class="cloud-record-tag" style="color:${esc(st.fg)}; background:${esc(st.bg)};">${esc(st.icon)} ${esc(item.tag || '行程')}</span>
+              <span class="cloud-record-title">${esc(item.note || '未命名地點')}</span>
+            </div>
+            <span class="cloud-record-badge">☁️ 雲端</span>
+          </div>
+          <div class="cloud-record-addr">${esc(addrLine)}</div>
+          <div class="cloud-record-meta">
+            ${coordMeta ? `<span>${esc(coordMeta)}</span>` : ''}
+            ${timeMeta ? `<span>${esc(timeMeta)}</span>` : ''}
+          </div>
+          <div class="cloud-record-acts">
+            <a class="nav-link" href="${preferredHref}" data-scheme="${esc(preferredSchemeHref)}" target="_blank" rel="noopener noreferrer">🧭 導航</a>
+            <a class="nav-link" href="${esc(gMapHref)}" target="_blank" rel="noopener noreferrer">🌐 Google 地圖</a>
+            ${hasCoord ? `<button type="button" class="btn-outline" data-cloud-act="map" data-id="${esc(item.id)}">🗺️ 地圖看</button>` : ''}
+            <button type="button" class="btn-outline" data-cloud-act="copy" data-id="${esc(item.id)}">📋 複製地址</button>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+  function buildExternalSheetPayload(rawItem) {
+    const src = rawItem && typeof rawItem === 'object' ? rawItem : {};
+    const rawTitle = String(src.title || src.note || src.name || '').trim();
+    const title = (rawTitle ? (normalizeLegacyNoteText(rawTitle) || toTraditionalZhTw(rawTitle)) : '').trim() || '未命名地點';
+    const rawAddr = String(src.address || '').trim();
+    const cleanAddr = (rawAddr && !rawAddr.startsWith('（')) ? (normalizeLegacyAddressText(rawAddr) || rawAddr) : '';
+    const validCoord = hasValidCoords(src.lat, src.lng);
+    const latStr = validCoord ? Number(src.lat).toFixed(6) : '';
+    const lngStr = validCoord ? Number(src.lng).toFixed(6) : '';
+    const coordStr = validCoord ? `${latStr}, ${lngStr}` : '';
+    const googleMapUrl = validCoord
+      ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${latStr},${lngStr}`)}`
+      : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(cleanAddr || title)}`;
+    const tag = normalizeLegacyTag(src.tag || '行程');
+    const timestamp = String(src.timestamp || nowTimeStr()).trim();
+    const planDate = normalizeDateKey(src.planDate) || normalizeDateKey(timestamp) || getTodayDateKey();
+    const id = String(src.id || newId()).trim();
+    return {
+      id,
+      title,
+      note: title,
+      tag,
+      address: cleanAddr,
+      lat: latStr,
+      lng: lngStr,
+      coords: coordStr,
+      googleMapUrl,
+      planDate,
+      timestamp
+    };
+  }
+  function stableCloudRowHash(str) {
+    let h = 2166136261;
+    const s = String(str || '');
+    for (let i = 0; i < s.length; i++) {
+      h ^= s.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return (h >>> 0).toString(36);
+  }
+  function mapExternalSheetRowToRecord(row, rowIdx, seenIds, existingById) {
+    if (!row || typeof row !== 'object') return null;
+    const titleRaw = row.title != null ? row.title
+      : (row.note != null ? row.note
+      : (row.name != null ? row.name
+      : (row['標題'] != null ? row['標題']
+      : (row['名稱'] != null ? row['名稱'] : ''))));
+    const addrRaw = row.address != null ? row.address
+      : (row.fullAddress != null ? row.fullAddress
+      : (row['完整地址'] != null ? row['完整地址']
+      : (row['地址'] != null ? row['地址'] : '')));
+    const tagRaw = row.tag != null ? row.tag
+      : (row.category != null ? row.category
+      : (row['分類'] != null ? row['分類'] : '行程'));
+    const tsRaw = row.timestamp != null ? row.timestamp
+      : (row.createdAt != null ? row.createdAt
+      : (row['建立時間'] != null ? row['建立時間'] : nowTimeStr()));
+    const planDateRaw = row.planDate != null ? row.planDate : (row['日期'] != null ? row['日期'] : '');
+    const gmapRaw = row.googleMapUrl != null ? row.googleMapUrl
+      : (row.mapUrl != null ? row.mapUrl
+      : (row['Google地圖連結'] != null ? row['Google地圖連結'] : ''));
+    let latVal = row.lat != null ? row.lat : (row.latitude != null ? row.latitude : row['緯度']);
+    let lngVal = row.lng != null ? row.lng : (row.lon != null ? row.lon : (row.longitude != null ? row.longitude : row['經度']));
+    if (!hasValidCoords(latVal, lngVal)) {
+      const coordHint = String(row.coords || row['經緯度'] || gmapRaw || '');
+      const parsedCoords = extractCoordsFromText(coordHint);
+      if (parsedCoords && hasValidCoords(parsedCoords.lat, parsedCoords.lng)) {
+        latVal = parsedCoords.lat;
+        lngVal = parsedCoords.lng;
+      }
+    }
+    const titleStr = String(titleRaw || '').trim();
+    const addrStr = String(addrRaw || '').trim();
+    if (!titleStr && !addrStr && !hasValidCoords(latVal, lngVal)) return null;
+    let id = String(row.id != null ? row.id : (row['ID'] != null ? row['ID'] : '')).trim();
+    if (!id) {
+      id = `cloud_${stableCloudRowHash(`${titleStr}|${addrStr}|${latVal || ''}|${lngVal || ''}|${rowIdx}`)}`;
+    }
+    if (seenIds.has(id)) {
+      id = `${id}_${rowIdx}`;
+    }
+    seenIds.add(id);
+    const prevLocal = existingById ? existingById.get(id) : null;
+    const norm = normalizeSingleRecord({
+      id,
+      note: titleStr || addrStr || '未命名雲端地點',
+      tag: tagRaw,
+      planDate: planDateRaw || normalizeDateKey(tsRaw) || getTodayDateKey(),
+      pinned: prevLocal ? !!prevLocal.pinned : false,
+      archived: prevLocal ? !!prevLocal.archived : false,
+      parkSlot: (row.parkSlot != null ? row.parkSlot : (prevLocal ? prevLocal.parkSlot : '')),
+      address: addrStr,
+      lat: latVal,
+      lng: lngVal,
+      accuracy: Number(row.accuracy) || 0,
+      timestamp: String(tsRaw || nowTimeStr()).trim()
+    }, new Set());
+    if (!norm) return null;
+    norm.cloudSynced = true;
+    if (gmapRaw) norm.googleMapUrl = String(gmapRaw).trim();
+    return norm;
+  }
+  async function fetchExternalSheetData(opts) {
+    const o = opts || {};
+    const isManual = !!(o.manual);
+    const apiUrl = getActiveDataApiUrl();
+    if (!apiUrl) {
+      updateCloudSyncStatusBar('warn', '☁️ 尚未設定外部資料表網址，請點右側「⚙️ 設定網址」直接貼上（目前顯示本機資料）');
+      if (isManual) promptCloudApiSetup();
+      return false;
+    }
+    if (idbState.hydrating && !o.skipHydrateWait) {
+      try { await hydrateFromIdb(); } catch (e) {}
+    }
+    const seq = ++cloudSyncState.fetchSeq;
+    cloudSyncState.loading = true;
+    const refreshBtn = $('refreshCloudDataBtn');
+    const pageRefreshBtn = $('cloudPageRefreshBtn');
+    const origBtnText = refreshBtn ? refreshBtn.textContent : '🔄 重新整理';
+    const origPageBtnText = pageRefreshBtn ? pageRefreshBtn.textContent : '🔄 重新整理';
+    if (refreshBtn) {
+      refreshBtn.disabled = true;
+      refreshBtn.textContent = '⏳ 讀取中...';
+    }
+    if (pageRefreshBtn) {
+      pageRefreshBtn.disabled = true;
+      pageRefreshBtn.textContent = '⏳ 讀取中...';
+    }
+    updateCloudSyncStatusBar('ok', '⏳ 正在從外部 Google 試算表讀取最新資料...');
+    const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timer = ctrl ? setTimeout(() => ctrl.abort(), 15000) : null;
+    try {
+      const sep = apiUrl.includes('?') ? '&' : '?';
+      const reqUrl = `${apiUrl}${sep}_t=${Date.now()}`;
+      const res = await fetch(reqUrl, ctrl ? { signal: ctrl.signal } : undefined);
+      if (timer) clearTimeout(timer);
+      if (seq !== cloudSyncState.fetchSeq) return false;
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const rawJson = await res.json();
+      const rows = Array.isArray(rawJson)
+        ? rawJson
+        : (rawJson && Array.isArray(rawJson.data) ? rawJson.data
+        : (rawJson && Array.isArray(rawJson.items) ? rawJson.items
+        : (rawJson && Array.isArray(rawJson.records) ? rawJson.records : null)));
+      if (!Array.isArray(rows)) {
+        throw new Error('回傳格式不是 JSON 陣列');
+      }
+      const existingById = new Map();
+      state.locations.forEach(x => { if (x && x.id) existingById.set(x.id, x); });
+      const seenCloudIds = new Set();
+      const cloudRecords = [];
+      for (let i = 0; i < rows.length; i++) {
+        const mapped = mapExternalSheetRowToRecord(rows[i], i, seenCloudIds, existingById);
+        if (mapped) cloudRecords.push(mapped);
+      }
+      // 保留僅存於本機的非雲端紀錄，並合併外部資料表最新清單（依最新寫入排序置頂）
+      const cloudIdSet = new Set(cloudRecords.map(r => r.id));
+      const localOnly = state.locations.filter(r => r && !r.cloudSynced && !cloudIdSet.has(r.id));
+      state.locations = cloudRecords.slice().reverse().concat(localOnly);
+      adoptImportedTags(state.locations);
+      syncAllTagSelects();
+      syncFilterTagSelect();
+      saveData();
+      refreshViews();
+      cloudSyncState.lastLoadedAt = Date.now();
+      cloudSyncState.lastCount = cloudRecords.length;
+      const clock = nowTimeStr().slice(11, 16);
+      updateCloudSyncStatusBar('ok', `☁️ 已連線外部資料表（雲端 ${cloudRecords.length} 筆 · 更新於 ${clock}）`);
+      if (!o.silentSuccess) {
+        showToast(`✅ 已從外部資料表更新 ${cloudRecords.length} 筆資料`);
+      }
+      return true;
+    } catch (err) {
+      if (timer) clearTimeout(timer);
+      if (seq !== cloudSyncState.fetchSeq) return false;
+      const errMsg = (err && err.name === 'AbortError') ? '連線逾時' : ((err && err.message) || '網路錯誤');
+      updateCloudSyncStatusBar('err', `⚠️ 外部資料表讀取失敗（${errMsg}），已保留本機資料`);
+      if (!o.silentError) {
+        showToast(`⚠️ 外部資料表讀取失敗（${errMsg}），已保留本機資料`);
+      }
+      return false;
+    } finally {
+      if (timer) clearTimeout(timer);
+      if (seq === cloudSyncState.fetchSeq) {
+        cloudSyncState.loading = false;
+        if (refreshBtn) {
+          refreshBtn.disabled = false;
+          refreshBtn.textContent = origBtnText || '🔄 重新整理';
+        }
+        if (pageRefreshBtn) {
+          pageRefreshBtn.disabled = false;
+          pageRefreshBtn.textContent = origPageBtnText || '🔄 重新整理';
+        }
+      }
+    }
+  }
+  async function saveRecordToExternalSheet(rawItem, triggerBtn) {
+    if (cloudSyncState.saving) {
+      showToast('⏳ 正在存入外部資料表，請稍候...');
+      return false;
+    }
+    const payload = buildExternalSheetPayload(rawItem);
+    const apiUrl = getActiveDataApiUrl();
+    if (!apiUrl) {
+      promptCloudApiSetup();
+      return false;
+    }
+    cloudSyncState.saving = true;
+    const btnEl = (triggerBtn && typeof triggerBtn.disabled === 'boolean') ? triggerBtn : null;
+    const origText = btnEl ? btnEl.textContent : '';
+    if (btnEl) {
+      btnEl.disabled = true;
+      btnEl.textContent = '存入中...';
+    }
+    const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timer = ctrl ? setTimeout(() => ctrl.abort(), 15000) : null;
+    try {
+      // 省略自訂 application/json 標頭以符合 Apps Script 跨域簡單請求（免 OPTIONS preflight）
+      const res = await fetch(apiUrl, {
+        method: 'POST',
+        body: JSON.stringify(payload),
+        ...(ctrl ? { signal: ctrl.signal } : {})
+      });
+      if (timer) clearTimeout(timer);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const resText = await res.text();
+      let parsedRes = null;
+      try { parsedRes = resText ? JSON.parse(resText) : null; } catch (e) {}
+      if (parsedRes && (parsedRes.ok === false || parsedRes.status === 'error' || parsedRes.error)) {
+        throw new Error(parsedRes.message || parsedRes.error || '寫入回傳失敗');
+      }
+      const refreshed = await fetchExternalSheetData({ silentSuccess: true, silentError: true, reason: 'after-save' });
+      if (!refreshed) {
+        // 若寫入成功但即時回讀失敗，仍先補入本機清單以確保不漏單
+        prependRecord({
+          id: payload.id,
+          note: payload.title,
+          tag: payload.tag,
+          planDate: payload.planDate,
+          done: false,
+          pinned: false,
+          archived: false,
+          parkSlot: '',
+          address: payload.address || payload.coords,
+          lat: payload.lat || '0.000000',
+          lng: payload.lng || '0.000000',
+          accuracy: 0,
+          timestamp: payload.timestamp,
+          cloudSynced: true,
+          googleMapUrl: payload.googleMapUrl
+        }, { trackChange: false });
+        refreshViews();
+      }
+      showToast(`✅ 已成功寫入外部資料表：「${payload.title}」`, '☁️ 看共編資料', () => switchMainPage('page-cloud'), 6000);
+      return true;
+    } catch (err) {
+      if (timer) clearTimeout(timer);
+      const errMsg = (err && err.name === 'AbortError') ? '連線逾時' : ((err && err.message) || '連線失敗');
+      updateCloudSyncStatusBar('err', `⚠️ 寫入外部資料表失敗（${errMsg}），本機資料不受影響`);
+      showToast(`❌ 寫入外部資料表失敗（${errMsg}），已保留本機資料`);
+      return false;
+    } finally {
+      if (timer) clearTimeout(timer);
+      cloudSyncState.saving = false;
+      if (btnEl) {
+        btnEl.disabled = false;
+        btnEl.textContent = origText;
+      }
+    }
+  }
+  function saveCurrentAddrToExternalSheet(triggerBtn) {
+    const cur = state.lastCurrentAddrItem;
+    if (!cur || !hasValidCoords(cur.lat, cur.lng)) {
+      showToast('請先點按「目前位址」取得位置結果');
+      return;
+    }
+    const title = buildSmartDefaultName({
+      address: cur.address || '',
+      shortRoad: cur.shortRoad || '',
+      placeName: cur.placeName || ''
+    }, '行程', '');
+    saveRecordToExternalSheet({
+      note: title,
+      tag: '行程',
+      address: cur.address || `${cur.lat}, ${cur.lng}`,
+      lat: cur.lat,
+      lng: cur.lng
+    }, triggerBtn);
+  }
+  onEl('toggleCloudApiSetupBtn', 'click', () => {
+    const panel = $('cloudApiSetupPanel');
+    const nextOpen = !(panel && panel.classList.contains('show'));
+    setCloudApiSetupExpanded(nextOpen);
+    if (nextOpen && $('cloudApiUrlInput')) {
+      syncCloudApiUrlInputs();
+      $('cloudApiUrlInput').focus();
+    }
+  });
+  onEl('cloudPageSetupToggleBtn', 'click', () => {
+    const panel = $('cloudPageSetupPanel');
+    const nextOpen = !(panel && panel.classList.contains('show'));
+    setCloudApiSetupExpanded(nextOpen);
+    if (nextOpen && $('cloudPageUrlInput')) {
+      syncCloudApiUrlInputs();
+      $('cloudPageUrlInput').focus();
+    }
+  });
+  onEl('saveCloudApiUrlBtn', 'click', () => {
+    saveExternalApiUrlFromUi($('cloudApiUrlInput') ? $('cloudApiUrlInput').value : '');
+  });
+  onEl('cloudPageSaveUrlBtn', 'click', () => {
+    saveExternalApiUrlFromUi($('cloudPageUrlInput') ? $('cloudPageUrlInput').value : '');
+  });
+  onEl('clearCloudApiUrlBtn', 'click', () => {
+    clearExternalApiUrlFromUi();
+  });
+  onEl('cloudPageClearUrlBtn', 'click', () => {
+    clearExternalApiUrlFromUi();
+  });
+  onEl('cloudApiUrlInput', 'keydown', e => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      saveExternalApiUrlFromUi(e.target.value);
+    }
+  });
+  onEl('cloudPageUrlInput', 'keydown', e => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      saveExternalApiUrlFromUi(e.target.value);
+    }
+  });
+  onEl('toolsSaveCloudApiUrlBtn', 'click', () => {
+    saveExternalApiUrlFromUi($('toolsCloudApiUrlInput') ? $('toolsCloudApiUrlInput').value : '');
+  });
+  onEl('toolsClearCloudApiUrlBtn', 'click', () => {
+    clearExternalApiUrlFromUi();
+  });
+  onEl('toolsCloudApiUrlInput', 'keydown', e => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      saveExternalApiUrlFromUi(e.target.value);
+    }
+  });
+  onEl('refreshCloudDataBtn', 'click', () => {
+    fetchExternalSheetData({ manual: true, silentSuccess: false, silentError: false });
+  });
+  onEl('cloudPageRefreshBtn', 'click', () => {
+    fetchExternalSheetData({ manual: true, silentSuccess: false, silentError: false });
+  });
+  onEl('cloudPageSearchInput', 'input', e => {
+    cloudSyncState.viewQuery = e.target.value || '';
+    if ($('cloudPageClearSearchBtn')) $('cloudPageClearSearchBtn').classList.toggle('show', cloudSyncState.viewQuery.trim().length > 0);
+    renderCloudTabView();
+  });
+  onEl('cloudPageClearSearchBtn', 'click', () => {
+    cloudSyncState.viewQuery = '';
+    if ($('cloudPageSearchInput')) $('cloudPageSearchInput').value = '';
+    if ($('cloudPageClearSearchBtn')) $('cloudPageClearSearchBtn').classList.remove('show');
+    renderCloudTabView();
+  });
+  onEl('cloudPageTagFilterBar', 'click', e => {
+    const btn = e.target.closest('button[data-cloud-tag]');
+    if (!btn) return;
+    cloudSyncState.viewTag = btn.getAttribute('data-cloud-tag') || 'ALL';
+    renderCloudTabView();
+  });
+  onEl('cloudPageList', 'click', e => {
+    const emptySetupBtn = e.target.closest('#cloudPageEmptySetupBtn');
+    if (emptySetupBtn) {
+      setCloudApiSetupExpanded(true);
+      setTimeout(() => {
+        const inp = $('cloudPageUrlInput');
+        if (inp) {
+          try { inp.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (err) {}
+          inp.focus();
+        }
+      }, 60);
+      return;
+    }
+    const actBtn = e.target.closest('button[data-cloud-act]');
+    if (!actBtn) return;
+    const act = actBtn.getAttribute('data-cloud-act');
+    const recId = actBtn.getAttribute('data-id');
+    const item = getCloudSyncedRecords().find(x => x.id === recId);
+    if (!item) return;
+    if (act === 'map') {
+      focusSingleRecordOnMap(item.id);
+    } else if (act === 'copy') {
+      const hasCoord = hasValidCoords(item.lat, item.lng);
+      const copyStr = (item.address && !item.address.startsWith('（'))
+        ? item.address
+        : (hasCoord ? `${item.lat}, ${item.lng}` : item.note);
+      copyTextSafe(copyStr, `已複製共編地址：「${item.note}」`);
+    }
+  });
+  syncCloudApiUrlInputs();
+  renderCloudTabView();
+  hydrateFromIdb().then(() => {
+    renderCloudTabView();
+    fetchExternalSheetData({ silentSuccess: true, silentError: true, reason: 'init', skipHydrateWait: true });
+  });
   if (typeof MutationObserver !== 'undefined') {
     const syncModalBodyLock = () => {
       const anyOpen = !!document.querySelector('.modal-backdrop.show');
