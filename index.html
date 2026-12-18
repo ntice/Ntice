@@ -1,12 +1,12 @@
-<!-- 位置紀錄工作台 v7.86｜更新日期：2026-12-18｜由 v7.85 升級：於「已儲存紀錄」卡片右上角新增「☁️ 存共編」捷徑按鈕（已同步筆數顯示「☁️ 已共編」狀態徽章），並同步於「⋯ 快捷操作」加入「☁️ 存入共編資料表」按鈕 -->
+<!-- 位置紀錄工作台 v7.87｜更新日期：2026-12-18｜由 v7.86 升級：修復存入共編資料表時名稱與地址漏寫或讀回為空白之問題（補齊中英文表頭別名欄位、升級 GAS 範本智慧欄位對應與表頭檢查、修正 mapExternalSheetRowToRecord 空字串遮蔽與 4 處正規表達式跳脫字元錯誤） -->
 <!DOCTYPE html>
 <html lang="zh-TW">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>位置紀錄工作台 v7.86</title>
+  <title>位置紀錄工作台 v7.87</title>
   <meta name="description" content="純單頁式位置紀錄、門牌地址查詢與行程導航工作台" />
-  <meta property="og:title" content="位置紀錄工作台 v7.86" />
+  <meta property="og:title" content="位置紀錄工作台 v7.87" />
   <meta property="og:description" content="純單頁式位置紀錄、門牌地址查詢與行程導航工作台" />
   <script>
     // v7.2／v7.47：於畫面繪製前預先判斷版本偏好與大字體設定（首次開啟預設簡易版，否則依上次使用版本），避免閃爍跳動
@@ -1523,7 +1523,7 @@
 <body>
 <div class="container">
   <div class="top-bar">
-    <h1>📍 位置工作台 <span id="appVersionBadge" class="ver-badge">v7.86</span> <span id="totalBadge" class="count-badge" tabindex="0" role="button" aria-label="查看全部已儲存紀錄" style="cursor:pointer;" title="點此查看全部已儲存紀錄">0 筆</span></h1>
+    <h1>📍 位置工作台 <span id="appVersionBadge" class="ver-badge">v7.87</span> <span id="totalBadge" class="count-badge" tabindex="0" role="button" aria-label="查看全部已儲存紀錄" style="cursor:pointer;" title="點此查看全部已儲存紀錄">0 筆</span></h1>
     <div class="top-actions">
       <div id="versionSwitchGroup" class="version-switch-group" role="group" aria-label="介面版本切換">
         <span id="currentModeLabel" class="mode-status-text is-simple">目前：簡易版</span>
@@ -2917,8 +2917,8 @@
   // 系統會優先使用畫面儲存的網址；未從畫面設定時則沿用下方預設常數
   // =========================================================================
   const DATA_API_URL = "https://script.google.com/macros/s/AKfycbwCtCoG7M2cxwSuwtRasDKUINMpwkq69qE7HAFm80C_-IhfvGA8n54G-rBCHIoJDz2f/exec";
-  // 版號常數：同步套用於畫面、標題與備份檔名（v7.16／v7.86）
-  const APP_VERSION = 'v7.86';
+  // 版號常數：同步套用於畫面、標題與備份檔名（v7.16／v7.87）
+  const APP_VERSION = 'v7.87';
   const IDB_DIRTY_SYNC_KEY = 'ntice_idb_dirty_v1';
   const STORAGE_KEY = 'saved_locations_v2';
   const SETTINGS_KEY = 'ntice_settings_v1';
@@ -24691,8 +24691,12 @@
     const timestamp = String(src.timestamp || nowTimeStr()).trim();
     const planDate = normalizeDateKey(src.planDate) || normalizeDateKey(timestamp) || getTodayDateKey();
     const id = String(src.cloudRawId || src.id || newId()).trim();
+    const parkSlotStr = String(src.parkSlot || '').trim();
+    const pinnedBool = !!src.pinned;
+    const archivedBool = !!src.archived;
     const rowIndexNum = Number(src.cloudRowIndex);
     const hasRowIndex = Number.isInteger(rowIndexNum) && rowIndexNum >= 2;
+    // v7.87：同步附帶 name／fullAddress 與常見中文表頭別名鍵，直接相容中文欄位或舊版僅依 headers.map(h => data[h]) 寫入之 Apps Script
     return {
       action: action || 'create',
       id,
@@ -24701,17 +24705,46 @@
       ...(hasRowIndex ? { rowIndex: rowIndexNum, row: rowIndexNum, rowNumber: rowIndexNum } : {}),
       title,
       note: title,
+      name: title,
       tag,
       address: cleanAddr,
+      fullAddress: cleanAddr,
       lat: latStr,
       lng: lngStr,
       coords: coordStr,
       googleMapUrl,
       planDate,
       timestamp,
-      parkSlot: String(src.parkSlot || '').trim(),
-      pinned: !!src.pinned,
-      archived: !!src.archived
+      parkSlot: parkSlotStr,
+      pinned: pinnedBool,
+      archived: archivedBool,
+      '編號': id,
+      'ID': id,
+      '標題': title,
+      '名稱': title,
+      '地點名稱': title,
+      '地點': title,
+      '分類': tag,
+      '標籤': tag,
+      '地址': cleanAddr,
+      '完整地址': cleanAddr,
+      '地點地址': cleanAddr,
+      '緯度': latStr,
+      '經度': lngStr,
+      '經緯度': coordStr,
+      '座標': coordStr,
+      '地圖連結': googleMapUrl,
+      'Google地圖連結': googleMapUrl,
+      '日期': planDate,
+      '行程日期': planDate,
+      '建立時間': timestamp,
+      '時間': timestamp,
+      '車格': parkSlotStr,
+      '停車格': parkSlotStr,
+      '備註': parkSlotStr,
+      '置頂': pinnedBool,
+      '已置頂': pinnedBool,
+      '已隱藏': archivedBool
     };
   }
   function stableCloudRowHash(str) {
@@ -24726,7 +24759,7 @@
   // v7.80：將 ISO UTC 時間轉為本機顯示格式與日期鍵，並自動偵測試算表錯位欄位（如「時間」實為 id、「地址」實為分類、「緯度」實為日期、「經度」實為地址）
   function parseExternalIsoLocal(raw) {
     const s = String(raw || '').trim();
-    if (!s || !/^d{4}-d{2}-d{2}Td{2}:d{2}:d{2}/.test(s)) return null;
+    if (!s || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}/.test(s)) return null;
     const d = new Date(s);
     if (!Number.isFinite(d.getTime())) return null;
     const pad = n => String(n).padStart(2, '0');
@@ -24736,42 +24769,39 @@
   }
   function isLikelyExternalRecordId(val) {
     const s = String(val || '').trim();
-    if (!s || /s|[/:]/.test(s)) return false;
-    return /^d{10,}_[a-z0-9_-]+$/i.test(s) || /^cloud_[a-z0-9_-]+$/i.test(s) || /^[a-z0-9_-]{14,}$/i.test(s);
+    if (!s || /\s|[/:]/.test(s)) return false;
+    return /^\d{10,}_[a-z0-9_-]+$/i.test(s) || /^cloud_[a-z0-9_-]+$/i.test(s) || /^[a-z0-9_-]{14,}$/i.test(s);
+  }
+  // v7.87：讀取試算表列時跳過空字串欄位，避免空英文欄遮蔽有值之中文欄（如名稱／標題／地址）
+  function pickFirstSheetField(row, keys) {
+    for (let i = 0; i < keys.length; i++) {
+      const val = row[keys[i]];
+      if (val !== undefined && val !== null && String(val).trim() !== '') return val;
+    }
+    return '';
   }
   function mapExternalSheetRowToRecord(row, rowIdx, seenIds, existingById) {
     if (!row || typeof row !== 'object') return null;
-    const titleRaw = row.title != null ? row.title
-      : (row.note != null ? row.note
-      : (row.name != null ? row.name
-      : (row['標題'] != null ? row['標題']
-      : (row['名稱'] != null ? row['名稱'] : ''))));
-    let addrRaw = row.address != null ? row.address
-      : (row.fullAddress != null ? row.fullAddress
-      : (row['完整地址'] != null ? row['完整地址']
-      : (row['地址'] != null ? row['地址'] : '')));
-    let tagRaw = row.tag != null ? row.tag
-      : (row.category != null ? row.category
-      : (row['分類'] != null ? row['分類'] : ''));
-    const tsSource = row.timestamp != null ? row.timestamp
-      : (row.createdAt != null ? row.createdAt
-      : (row['建立時間'] != null ? row['建立時間'] : ''));
-    let planDateRaw = row.planDate != null ? row.planDate : (row['日期'] != null ? row['日期'] : '');
-    const gmapRaw = row.googleMapUrl != null ? row.googleMapUrl
-      : (row.mapUrl != null ? row.mapUrl
-      : (row['Google地圖連結'] != null ? row['Google地圖連結'] : ''));
-    let latVal = row.lat != null ? row.lat : (row.latitude != null ? row.latitude : row['緯度']);
-    let lngVal = row.lng != null ? row.lng : (row.lon != null ? row.lon : (row.longitude != null ? row.longitude : row['經度']));
+    const titleRaw = pickFirstSheetField(row, ['title', 'note', 'name', '標題', '名稱', '地點名稱', '地點']);
+    let addrRaw = pickFirstSheetField(row, ['address', 'fullAddress', '完整地址', '地址', '地點地址']);
+    let tagRaw = pickFirstSheetField(row, ['tag', 'category', '分類', '標籤']);
+    const tsRawCandidate = pickFirstSheetField(row, ['timestamp', 'createdAt', '建立時間', '時間']);
+    const tsSource = (tsRawCandidate === row['時間'] && isLikelyExternalRecordId(tsRawCandidate)) ? '' : tsRawCandidate;
+    let planDateRaw = pickFirstSheetField(row, ['planDate', '日期', '行程日期']);
+    const gmapRaw = pickFirstSheetField(row, ['googleMapUrl', 'mapUrl', 'Google地圖連結', '地圖連結']);
+    let latVal = pickFirstSheetField(row, ['lat', 'latitude', '緯度']);
+    let lngVal = pickFirstSheetField(row, ['lng', 'lon', 'longitude', '經度']);
     // 偵測常見錯位表頭：原本 7 欄中文表頭（「時間」「標題」「地址」「緯度」「經度」「地圖連結」「備註」）寫入 id/title/tag/planDate/address/lat/lng 之情境
     const shiftedDateCandidate = row['緯度'];
     const shiftedAddrCandidate = row['經度'];
     const shiftedLatCandidate = row['地圖連結'];
     const shiftedLngCandidate = row['備註'];
     const hasShiftedCols =
-      !row.address &&
+      !String(row.address || '').trim() &&
       shiftedDateCandidate != null &&
-      /^d{4}-d{2}-d{2}/.test(String(shiftedDateCandidate).trim()) &&
+      /^\d{4}-\d{2}-\d{2}/.test(String(shiftedDateCandidate).trim()) &&
       shiftedAddrCandidate != null &&
+      String(shiftedAddrCandidate).trim() !== '' &&
       isNaN(Number(shiftedAddrCandidate));
     if (hasShiftedCols) {
       if (!tagRaw && row['地址'] && String(row['地址']).trim().length <= 16) {
@@ -24788,7 +24818,7 @@
     }
     if (!tagRaw) tagRaw = '行程';
     if (!hasValidCoords(latVal, lngVal)) {
-      const coordHint = String(row.coords || row['經緯度'] || gmapRaw || '');
+      const coordHint = String(pickFirstSheetField(row, ['coords', '經緯度', '座標']) || gmapRaw || '');
       const parsedCoords = extractCoordsFromText(coordHint);
       if (parsedCoords && hasValidCoords(parsedCoords.lat, parsedCoords.lng)) {
         latVal = parsedCoords.lat;
@@ -24798,7 +24828,7 @@
     const titleStr = String(titleRaw || '').trim();
     const addrStr = String(addrRaw || '').trim();
     if (!titleStr && !addrStr && !hasValidCoords(latVal, lngVal)) return null;
-    let rawIdFromSheet = String(row.id != null ? row.id : (row['ID'] != null ? row['ID'] : (row['Id'] != null ? row['Id'] : (row['編號'] != null ? row['編號'] : '')))).trim();
+    let rawIdFromSheet = String(pickFirstSheetField(row, ['id', 'ID', 'Id', '編號']) || '').trim();
     if (!rawIdFromSheet && row['時間'] != null && isLikelyExternalRecordId(row['時間'])) {
       rawIdFromSheet = String(row['時間']).trim();
     }
@@ -24829,9 +24859,9 @@
       note: titleStr || addrStr || '未命名雲端地點',
       tag: tagRaw,
       planDate: finalPlanDate,
-      pinned: parseBoolField(row.pinned, prevLocal ? !!prevLocal.pinned : false),
-      archived: parseBoolField(row.archived, prevLocal ? !!prevLocal.archived : false),
-      parkSlot: (row.parkSlot != null && String(row.parkSlot).trim() !== '') ? row.parkSlot : (prevLocal ? prevLocal.parkSlot : ''),
+      pinned: parseBoolField(pickFirstSheetField(row, ['pinned', '置頂', '已置頂']), prevLocal ? !!prevLocal.pinned : false),
+      archived: parseBoolField(pickFirstSheetField(row, ['archived', '已隱藏']), prevLocal ? !!prevLocal.archived : false),
+      parkSlot: String(pickFirstSheetField(row, ['parkSlot', '車格', '停車格', '備註']) || (prevLocal ? prevLocal.parkSlot : '')).trim(),
       address: addrStr,
       lat: latVal,
       lng: lngVal,
@@ -25122,12 +25152,27 @@
   }
   function getTwoWayGasTemplateCode() {
     return [
-      '// Google Apps Script 雙向同步範本 v7.86（支援獨立腳本 SPREADSHEET_ID 與試算表綁定腳本雙模式）',
+      '// Google Apps Script 雙向同步範本 v7.87（支援中英文表頭自動對應、獨立腳本 SPREADSHEET_ID 與試算表綁定雙模式）',
       '// 【重要】若您是從 script.google.com 獨立建立腳本，請把試算表網址 /d/ 後面那段 ID 貼進下方雙引號內；',
       '// 若您是從 Google 試算表「擴充功能 → Apps Script」開啟，下方維持空字串 "" 即可。',
       'const SPREADSHEET_ID = "";',
       'const SHEET_NAME = "工作表1"; // 若試算表分頁名稱不同請自行調整',
       'const HEADERS = ["id", "title", "tag", "address", "lat", "lng", "coords", "googleMapUrl", "planDate", "timestamp", "parkSlot", "pinned", "archived"];',
+      'const HEADER_ALIASES = {',
+      '  id: ["id", "編號"],',
+      '  title: ["title", "note", "name", "標題", "名稱", "地點名稱", "地點"],',
+      '  tag: ["tag", "category", "分類", "標籤"],',
+      '  address: ["address", "fullAddress", "地址", "完整地址", "地點地址"],',
+      '  lat: ["lat", "latitude", "緯度"],',
+      '  lng: ["lng", "lon", "longitude", "經度"],',
+      '  coords: ["coords", "經緯度", "座標"],',
+      '  googleMapUrl: ["googleMapUrl", "mapUrl", "地圖連結", "Google地圖連結"],',
+      '  planDate: ["planDate", "日期", "行程日期"],',
+      '  timestamp: ["timestamp", "createdAt", "建立時間", "時間"],',
+      '  parkSlot: ["parkSlot", "車格", "停車格", "備註"],',
+      '  pinned: ["pinned", "置頂", "已置頂"],',
+      '  archived: ["archived", "已隱藏", "封存"]',
+      '};',
       '',
       'function getTargetSpreadsheet() {',
       '  if (SPREADSHEET_ID && SPREADSHEET_ID.trim()) return SpreadsheetApp.openById(SPREADSHEET_ID.trim());',
@@ -25136,35 +25181,61 @@
       '  throw new Error("找不到試算表！請於程式上方 SPREADSHEET_ID 填入 Google 試算表 ID（網址 /d/ 與 /edit 中間那串）");',
       '}',
       '',
-      'function ensureSheetHeaders(sheet) {',
-      '  if (sheet.getLastRow() === 0) {',
-      '    sheet.appendRow(HEADERS);',
-      '    return HEADERS;',
-      '  }',
-      '  const cur = sheet.getRange(1, 1, 1, Math.max(sheet.getLastColumn(), HEADERS.length)).getValues()[0];',
-      '  HEADERS.forEach((h, i) => { if (!cur[i]) sheet.getRange(1, i + 1).setValue(h); });',
-      '  return sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0];',
-      '}',
-      '',
       'function findColIndex(headers, names) {',
       '  const lowerSet = new Set(names.map(n => n.toLowerCase()));',
       '  return headers.findIndex(h => lowerSet.has(String(h || "").trim().toLowerCase()));',
       '}',
       '',
+      'function ensureSheetHeaders(sheet) {',
+      '  if (sheet.getLastRow() === 0) {',
+      '    sheet.appendRow(HEADERS);',
+      '    return HEADERS;',
+      '  }',
+      '  const lastCol = Math.max(sheet.getLastColumn(), 1);',
+      '  const cur = sheet.getRange(1, 1, 1, lastCol).getValues()[0];',
+      '  const normalized = cur.map(h => String(h || "").trim());',
+      '  const missing = HEADERS.filter(key => findColIndex(normalized, HEADER_ALIASES[key] || [key]) === -1);',
+      '  if (missing.length) {',
+      '    const startCol = cur.length + 1;',
+      '    sheet.getRange(1, startCol, 1, missing.length).setValues([missing]);',
+      '  }',
+      '  return sheet.getRange(1, 1, 1, Math.max(sheet.getLastColumn(), 1)).getValues()[0];',
+      '}',
+      '',
+      'function resolveHeaderValue(header, data) {',
+      '  const rawH = String(header || "").trim();',
+      '  const lowH = rawH.toLowerCase();',
+      '  if (lowH === "id" || rawH === "編號") return data.id !== undefined ? data.id : "";',
+      '  if (["title", "note", "name", "標題", "名稱", "地點名稱", "地點"].indexOf(rawH) >= 0 || ["title", "note", "name"].indexOf(lowH) >= 0) return data.title || data.note || data.name || "";',
+      '  if (["tag", "category", "分類", "標籤"].indexOf(rawH) >= 0 || ["tag", "category"].indexOf(lowH) >= 0) return data.tag || "";',
+      '  if (["address", "fulladdress", "地址", "完整地址", "地點地址"].indexOf(lowH) >= 0 || ["address", "fulladdress"].indexOf(lowH) >= 0) return data.address || data.fullAddress || "";',
+      '  if (["lat", "latitude", "緯度"].indexOf(rawH) >= 0 || ["lat", "latitude"].indexOf(lowH) >= 0) return data.lat !== undefined ? data.lat : "";',
+      '  if (["lng", "lon", "longitude", "經度"].indexOf(rawH) >= 0 || ["lng", "lon", "longitude"].indexOf(lowH) >= 0) return data.lng !== undefined ? data.lng : "";',
+      '  if (["coords", "經緯度", "座標"].indexOf(rawH) >= 0 || lowH === "coords") return data.coords || "";',
+      '  if (["googlemapurl", "mapurl", "地圖連結", "google地圖連結"].indexOf(lowH) >= 0 || ["地圖連結", "Google地圖連結"].indexOf(rawH) >= 0) return data.googleMapUrl || "";',
+      '  if (["plandate", "日期", "行程日期"].indexOf(lowH) >= 0) return data.planDate || "";',
+      '  if (["timestamp", "createdat", "建立時間", "時間"].indexOf(lowH) >= 0) return data.timestamp || "";',
+      '  if (["parkslot", "車格", "停車格", "備註"].indexOf(lowH) >= 0) return data.parkSlot || "";',
+      '  if (["pinned", "置頂", "已置頂"].indexOf(lowH) >= 0) return !!data.pinned;',
+      '  if (["archived", "已隱藏", "封存"].indexOf(lowH) >= 0) return !!data.archived;',
+      '  return data[rawH] !== undefined ? data[rawH] : "";',
+      '}',
+      '',
       'function rowMatchesTarget(rowArr, headers, rowNum, target) {',
-      '  const idIdx = findColIndex(headers, ["id", "編號", "時間"]);',
-      '  const titleIdx = findColIndex(headers, ["title", "note", "name", "標題", "名稱"]);',
-      '  const tsIdx = findColIndex(headers, ["timestamp", "createdAt", "建立時間"]);',
-      '  const addrIdx = findColIndex(headers, ["address", "fullAddress", "完整地址", "地址", "經度"]);',
+      '  let idIdx = findColIndex(headers, ["id", "編號"]);',
+      '  if (idIdx < 0) idIdx = findColIndex(headers, ["時間"]);',
+      '  const titleIdx = findColIndex(headers, ["title", "note", "name", "標題", "名稱", "地點名稱", "地點"]);',
+      '  const tsIdx = findColIndex(headers, ["timestamp", "createdAt", "建立時間", "時間"]);',
+      '  const addrIdx = findColIndex(headers, ["address", "fullAddress", "完整地址", "地址", "地點地址"]);',
       '  const rowId = idIdx >= 0 ? String(rowArr[idIdx] || "").trim() : "";',
       '  const reqId = String(target.id || "").trim();',
       '  if (rowId && reqId && rowId === reqId) return true;',
       '  const rowTitle = titleIdx >= 0 ? String(rowArr[titleIdx] || "").trim() : "";',
-      '  const reqTitle = String(target.title || target.note || "").trim();',
+      '  const reqTitle = String(target.title || target.note || target.name || "").trim();',
       '  const rowTs = tsIdx >= 0 ? String(rowArr[tsIdx] || "").trim() : "";',
       '  const reqTs = String(target.timestamp || "").trim();',
       '  const rowAddr = addrIdx >= 0 ? String(rowArr[addrIdx] || "").trim() : "";',
-      '  const reqAddr = String(target.address || "").trim();',
+      '  const reqAddr = String(target.address || target.fullAddress || "").trim();',
       '  if (Number(target.rowIndex) === rowNum && (!reqTitle || rowTitle === reqTitle)) return true;',
       '  if (reqTitle && rowTitle === reqTitle && ((reqTs && rowTs === reqTs) || (reqAddr && rowAddr === reqAddr))) return true;',
       '  return false;',
@@ -25219,7 +25290,7 @@
       '      }',
       '      return ContentService.createTextOutput(JSON.stringify({ ok: true, action, deleted })).setMimeType(ContentService.MimeType.JSON);',
       '    }',
-      '    const rowValues = headers.map(h => data[h] !== undefined ? data[h] : "");',
+      '    const rowValues = headers.map(h => resolveHeaderValue(h, data));',
       '    if (action === "update") {',
       '      if (lastRow >= 2) {',
       '        const values = sheet.getRange(2, 1, lastRow - 1, headers.length).getValues();',
@@ -25266,9 +25337,9 @@
           tag: payload.tag,
           planDate: payload.planDate,
           done: false,
-          pinned: false,
-          archived: false,
-          parkSlot: '',
+          pinned: !!payload.pinned,
+          archived: !!payload.archived,
+          parkSlot: payload.parkSlot || '',
           address: payload.address || payload.coords,
           lat: payload.lat || '0.000000',
           lng: payload.lng || '0.000000',
