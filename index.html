@@ -1,12 +1,12 @@
-<!-- 位置紀錄工作台 v7.70｜更新日期：2026-12-17｜由 v7.69 升級：取消「📋 多點貼上」面板上方說明提示文字，讓輸入區更精簡直覺 -->
+<!-- 位置紀錄工作台 v7.72｜更新日期：2026-12-17｜由 v7.71 升級：地圖總覽新增內政部國土測繪圖資服務雲 WMTS 底圖切換（臺灣通用電子地圖 EMAP／正射影像航照圖 PHOTO2），並保留 OpenStreetMap 預設與圖磚異常一鍵切回備援 -->
 <!DOCTYPE html>
 <html lang="zh-TW">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>位置紀錄工作台 v7.70</title>
+  <title>位置紀錄工作台 v7.72</title>
   <meta name="description" content="純單頁式位置紀錄、門牌地址查詢與行程導航工作台" />
-  <meta property="og:title" content="位置紀錄工作台 v7.70" />
+  <meta property="og:title" content="位置紀錄工作台 v7.72" />
   <meta property="og:description" content="純單頁式位置紀錄、門牌地址查詢與行程導航工作台" />
   <script>
     // v7.2／v7.47：於畫面繪製前預先判斷版本偏好與大字體設定（首次開啟預設簡易版，否則依上次使用版本），避免閃爍跳動
@@ -521,6 +521,12 @@
     .offline-warn.show { display: flex; }
     .offline-warn-text { flex: 1 1 220px; min-width: 0; }
     .offline-warn-acts { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; flex-wrap: wrap; }
+    /* v7.72：地圖總覽底圖切換下拉選單（維持不撐滿寬度與 iOS 16px 防自動放大） */
+    #page-map .row-acts .map-layer-select { width: auto; max-width: 100%; min-width: 0; min-height: 38px; height: 38px; padding: 4px 10px; font-size: 16px; font-weight: 700; border-radius: 8px; background: #f8fafc; border: 1.5px solid var(--border); color: var(--text); cursor: pointer; flex: 0 1 auto; }
+    #page-map .row-acts .map-layer-select.is-nlsc { background: #eff6ff; border-color: #60a5fa; color: #1d4ed8; }
+    @media (min-width: 600px) {
+      #page-map .row-acts .map-layer-select { font-size: 0.84rem; }
+    }
     .map-popup-box { font-size: 14px; line-height: 1.45; min-width: 190px; max-width: 265px; }
     .map-popup-addr { display: block; color: #475569; font-size: 13px; margin-top: 3px; word-break: break-word; }
     .map-popup-actions { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-top: 8px; }
@@ -1390,6 +1396,9 @@
   html.ui-simple #page-map .section-title { font-size: 1.12rem; }
   html.ui-simple #page-map .row-acts { gap: 8px; }
   html.ui-simple #page-map .row-acts .btn-xs { min-height: 46px; padding: 8px 13px; font-size: 0.96rem; border-radius: 10px; }
+  /* v7.72：簡易版地圖頁底圖切換選單同步放大好點擊，並保留 16px 下限防止 iOS 放大 */
+  html.ui-simple #page-map .row-acts .map-layer-select { min-height: 46px; height: 46px; padding: 8px 12px; font-size: max(16px, 0.96rem); border-radius: 10px; }
+  html.ui-simple #page-map .row-acts .map-layer-select.is-nlsc { background: #ecfdf5; border-color: #4ade80; color: #166534; }
   html.ui-simple #page-map #mapHelp { font-size: 0.96rem; line-height: 1.5; font-weight: 700; color: #334155; }
   html.ui-simple #page-map .leaflet-popup-content a.map-popup-nav,
   html.ui-simple #page-map .leaflet-popup-content button.map-popup-btn { min-height: 42px; font-size: 0.92rem; }
@@ -1446,7 +1455,7 @@
 <body>
 <div class="container">
   <div class="top-bar">
-    <h1>📍 位置工作台 <span id="appVersionBadge" class="ver-badge">v7.70</span> <span id="totalBadge" class="count-badge" tabindex="0" role="button" aria-label="查看全部已儲存紀錄" style="cursor:pointer;" title="點此查看全部已儲存紀錄">0 筆</span></h1>
+    <h1>📍 位置工作台 <span id="appVersionBadge" class="ver-badge">v7.72</span> <span id="totalBadge" class="count-badge" tabindex="0" role="button" aria-label="查看全部已儲存紀錄" style="cursor:pointer;" title="點此查看全部已儲存紀錄">0 筆</span></h1>
     <div class="top-actions">
       <div id="versionSwitchGroup" class="version-switch-group" role="group" aria-label="介面版本切換">
         <span id="currentModeLabel" class="mode-status-text is-simple">目前：簡易版</span>
@@ -1881,6 +1890,12 @@
         <div class="section-title">🗺️ 地圖總覽</div>
         <div class="row-acts">
           <button id="mapLocateMeBtn" class="btn-outline btn-xs" type="button">📍 我的位置</button>
+          <!-- v7.72：新增地圖底圖切換（OpenStreetMap／內政部國土測繪電子地圖／國土測繪航照圖） -->
+          <select id="mapBaseLayerSelect" class="map-layer-select" aria-label="切換地圖底圖圖層" title="切換地圖底圖圖層（含內政部國土測繪圖資服務雲）">
+            <option value="osm">🗺️ 底圖：OSM 標準</option>
+            <option value="nlsc_emap">🇹🇼 底圖：國土測繪電子圖</option>
+            <option value="nlsc_photo">🛰️ 底圖：國土測繪航照圖</option>
+          </select>
           <button id="mapToggleScopeBtn" class="btn-outline btn-xs" type="button" style="display:none;">切換全部篩選</button>
           <button id="mapClearSelBtn" class="btn-outline btn-xs" type="button" style="display:none;">清除勾選</button>
           <!-- v7.68：移除按鈕「多選」用詞，改為更直覺的「📋 返回所選清單」 -->
@@ -1910,11 +1925,12 @@
           <div id="mapGeocodeProgressFill" class="map-geo-fill" style="width:0%;"></div>
         </div>
       </div>
-      <!-- v7.28：圖資載入失敗提示橫幅置於地圖上方並提供重試圖資／關閉鈕，避免空白地圖時訊息落於捲動區外 -->
+      <!-- v7.28／v7.72：圖資載入失敗提示橫幅置於地圖上方並提供重試圖資／切回 OSM 備援／關閉鈕 -->
       <div id="offlineTileWarn" class="offline-warn" role="alert" aria-live="polite">
         <span id="offlineTileWarnText" class="offline-warn-text">⚠️ 目前網路不穩、離線或地圖元件未載入，圖資暫時無法顯示。你仍可點擊已儲存紀錄改開 <b>Google 地圖</b> 導航。</span>
         <span class="offline-warn-acts">
           <button id="retryMapTilesBtn" class="btn-outline btn-xs" type="button">🔄 重新載入圖資</button>
+          <button id="fallbackOsmTilesBtn" class="btn-outline btn-xs" type="button" style="display:none;">🌐 切回 OSM 底圖</button>
           <button id="dismissTileWarnBtn" class="btn-outline btn-xs" type="button" aria-label="關閉圖資警示">✕ 關閉</button>
         </span>
       </div>
@@ -2768,8 +2784,8 @@
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous"></script>
 <script>
 (function() {
-  // 版號常數：同步套用於畫面、標題與備份檔名（v7.16／v7.70）
-  const APP_VERSION = 'v7.70';
+  // 版號常數：同步套用於畫面、標題與備份檔名（v7.16／v7.72）
+  const APP_VERSION = 'v7.72';
   const IDB_DIRTY_SYNC_KEY = 'ntice_idb_dirty_v1';
   const STORAGE_KEY = 'saved_locations_v2';
   const SETTINGS_KEY = 'ntice_settings_v1';
@@ -3437,8 +3453,33 @@
     if (immediatePersist) persistGeoCacheNow();
     else schedulePersistGeoCache();
   }
+  // v7.72：地圖底圖來源設定（OSM 通用標準 + 內政部國土測繪圖資服務雲 WMTS EMAP／PHOTO2）
+  const MAP_TILE_PROVIDERS = {
+    osm: {
+      mode: 'osm',
+      label: 'OSM 標準地圖',
+      url: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+      options: { maxZoom: 19, attribution: '&copy; OpenStreetMap' }
+    },
+    nlsc_emap: {
+      mode: 'nlsc_emap',
+      label: '國土測繪電子地圖 (EMAP)',
+      url: 'https://wmts.nlsc.gov.tw/wmts/EMAP/default/GoogleMapsCompatible/{z}/{y}/{x}',
+      options: { maxZoom: 19, attribution: '&copy; 內政部國土測繪中心 (NLSC)' }
+    },
+    nlsc_photo: {
+      mode: 'nlsc_photo',
+      label: '國土測繪正射航照圖 (PHOTO2)',
+      url: 'https://wmts.nlsc.gov.tw/wmts/PHOTO2/default/GoogleMapsCompatible/{z}/{y}/{x}',
+      options: { maxZoom: 19, attribution: '&copy; 內政部國土測繪中心 正射影像' }
+    }
+  };
+  function normalizeMapTileMode(mode) {
+    return (mode === 'nlsc_emap' || mode === 'nlsc_photo') ? mode : 'osm';
+  }
   let leafletMap = null;
   let leafletTileLayer = null;
+  let activeMapTileMode = '';
   let mapTileWarnDismissed = false;
   let mapTileErrorCount = 0;
   let mapLayerGroup = null;
@@ -5194,7 +5235,7 @@
         rawQuery: query,
         hints,
         signal: sig,
-        shouldStop: probe => !probe.topIsAuxFacility && probe.topScore >= 175
+        shouldStop: probe => !probe.topIsAuxFacility && !probe.isLowConfidence && !probe.topIsBoundaryCentroid && probe.topScore >= 175
       });
       if (task.cancelled || mySeq !== slotGeoSearchSeq || activeSlotGeoTask !== task) return;
       let rawItems = Array.isArray(res.rawItems) ? res.rawItems : [];
@@ -6109,8 +6150,8 @@
     setTimeout(() => { el.textContent = String(msg || ''); }, 20);
   }
   function loadSettings() {
-    // v7.2：首次開啟預設簡易版（simpleMode: true），若有既有設定則依上次使用版本還原
-    const d = { lastBackupMs: 0, baselineMs: 0, changes: 0, snoozeUntil: 0, navLaunchMode: 'auto', uiTextScale: 'normal', simpleMode: true, autoCollapseSearchAfterSave: true, proPageSize: PRO_PAGE_SIZE };
+    // v7.2／v7.72：首次開啟預設簡易版（simpleMode: true）與 OSM 底圖（mapTileMode: 'osm'），若有既有設定則依上次偏好還原
+    const d = { lastBackupMs: 0, baselineMs: 0, changes: 0, snoozeUntil: 0, navLaunchMode: 'auto', uiTextScale: 'normal', simpleMode: true, autoCollapseSearchAfterSave: true, proPageSize: PRO_PAGE_SIZE, mapTileMode: 'osm' };
     const o = safeJsonStorageGet(SETTINGS_KEY, {});
     if (o && typeof o === 'object') {
       ['lastBackupMs', 'baselineMs', 'changes', 'snoozeUntil'].forEach(k => {
@@ -6122,6 +6163,7 @@
       if (typeof o.autoCollapseSearchAfterSave === 'boolean') d.autoCollapseSearchAfterSave = o.autoCollapseSearchAfterSave;
       const pSize = Number(o.proPageSize);
       if (PRO_PAGE_SIZE_CHOICES.includes(pSize)) d.proPageSize = pSize;
+      if (o.mapTileMode === 'osm' || o.mapTileMode === 'nlsc_emap' || o.mapTileMode === 'nlsc_photo') d.mapTileMode = o.mapTileMode;
     }
     if (!d.baselineMs) d.baselineMs = Date.now();
     return d;
@@ -6458,6 +6500,18 @@
     const autoCollapseEnabled = settings.autoCollapseSearchAfterSave !== false;
     if ($('toolsAutoCollapseAfterSaveChk')) $('toolsAutoCollapseAfterSaveChk').checked = autoCollapseEnabled;
     if ($('proPageSizeSelect')) $('proPageSizeSelect').value = String(PRO_PAGE_SIZE_CHOICES.includes(Number(settings.proPageSize)) ? Number(settings.proPageSize) : PRO_PAGE_SIZE);
+    // v7.72：同步地圖底圖選單與目前圖磚圖層（含跨分頁同步）
+    const tileMode = normalizeMapTileMode(settings && settings.mapTileMode);
+    if ($('mapBaseLayerSelect')) {
+      $('mapBaseLayerSelect').value = tileMode;
+      $('mapBaseLayerSelect').classList.toggle('is-nlsc', tileMode !== 'osm');
+    }
+    if ($('fallbackOsmTilesBtn')) {
+      $('fallbackOsmTilesBtn').style.display = tileMode !== 'osm' ? 'inline-flex' : 'none';
+    }
+    if (typeof leafletMap !== 'undefined' && leafletMap && typeof applyMapBaseTileLayer === 'function' && activeMapTileMode !== tileMode) {
+      applyMapBaseTileLayer(tileMode);
+    }
     applyUiTextScale(settings.uiTextScale || 'normal');
     applySimpleMode(!!settings.simpleMode);
   }
@@ -8885,7 +8939,14 @@
     const addr = addrObj || {};
     const city = toTraditionalZhTw(translateEnTwAdminText(addr.city || addr.county || '', true));
     const district = toTraditionalZhTw(translateEnTwAdminText(addr.town || addr.suburb || addr.district || addr.city_district || '', true));
-    const road = stripTrailingTwPostcode(toTraditionalZhTw(translateEnTwRoadFragment(addr.road || addr.pedestrian || addr.neighbourhood || '')));
+    let road = stripTrailingTwPostcode(toTraditionalZhTw(translateEnTwRoadFragment(addr.road || addr.pedestrian || addr.neighbourhood || '')));
+    // v7.71：無路名鄉村門牌改補入村里（如 Nominatim administrative/village），並防止「白東里＋白東」重複拼接
+    const villageFallback = stripTrailingTwPostcode(toTraditionalZhTw(translateEnTwAdminText(addr.village || addr.hamlet || addr.administrative || addr.city_district || addr.suburb || '', true)));
+    if (!road && villageFallback && villageFallback !== city && villageFallback !== district && !district.includes(villageFallback)) {
+      road = villageFallback;
+    } else if (road && !/[路街道段巷弄]$/.test(road) && /[村里]$/.test(district) && district.startsWith(road)) {
+      road = '';
+    }
     const rawHouse = toTraditionalZhTw(String(addr.house_number || '').replace(/^No\.?\s*/i, '').trim());
     const house = rawHouse ? (/[號之樓室F層]$/i.test(rawHouse) ? rawHouse : rawHouse + '號') : '';
     const joined = stripTrailingTwPostcode([city, district, road, house].filter(Boolean).join(''));
@@ -8986,24 +9047,62 @@
       address: normalizeLegacyAddressText(extractedAddress)
     };
   }
+  // v7.71：修正台灣鄉村「村里＋號」（無路名）地址斷詞與退化邏輯，優先產生供 Nominatim／Photon 命中的空白分詞＋去號字變體，避免誤中郵遞區號或鄉鎮質心
   function buildSlimQueryVariants(rawQuery) {
     const variants = [];
     const add = v => {
       const s = String(v || '').replace(/\s+/g, ' ').trim();
       if (s && !variants.includes(s)) variants.push(s);
     };
-    add(rawQuery);
-    const noZip = String(rawQuery || '')
-      .replace(/^\d{3,6}\s*/, '')
-      .replace(/[一-龥]{1,4}[村里](?=\s|$|[一-龥])/g, '')
+    const cleanNoZip = String(rawQuery || '')
+      .replace(/^\d{3,6}(?:-\d{2,4})?\s*/, '')
+      .replace(/^(?:台灣|臺灣)\s*/, '')
+      .replace(/\d+\s*鄰(?=\s|$|[一-龥\d])/g, '')
       .replace(/(?:交叉口|路口)/g, ' ')
-      .replace(/\s*(?:與|和|及|跟)\s*/g, ' ');
-    add(noZip);
-    const noHouse = noZip
+      .replace(/\s*(?:與|和|及|跟)\s*/g, ' ')
+      .trim();
+    const hasExplicitRoad = /(?:[路街道段巷弄]|大道)/.test(cleanNoZip);
+    // 僅在已有路街巷弄時才嘗試剝除「村里」備援；純「村里＋門牌」不可剝除村里，否則會退化成「通霄鎮8號」並誤中鄉鎮中心點
+    const baseAddr = hasExplicitRoad
+      ? cleanNoZip.replace(/[一-龥]{1,4}[村里](?=\s|$|[一-龥])/g, '').replace(/\s+/g, ' ').trim()
+      : cleanNoZip;
+    const tokenizeTwAddr = s => {
+      let t = String(s || '').replace(/\s+/g, ' ').trim();
+      if (!t) return '';
+      t = t.replace(/^([一-龥]{2,3}?[縣市])(?=[^\s])/, '$1 ');
+      t = t.replace(/^([一-龥]{2,3}[縣市]\s+)([一-龥]{1,3}?[鄉鎮市區])(?=[^\s])/, '$1$2 ');
+      t = t.replace(/^([一-龥]{1,3}?[鄉鎮區])(?=[^\s])/, '$1 ');
+      t = t.replace(/^((?:[一-龥]{2,3}[縣市]\s+)?[一-龥]{1,3}[鄉鎮市區]\s+)([一-龥]{1,4}?[村里])(?=[^\s])/, '$1$2 ');
+      t = t.replace(/([路街道段巷弄])(?=\d)/g, '$1 ');
+      return t.replace(/\s+/g, ' ').trim();
+    };
+    const stripHouseSuffix = s => s.replace(/(\d+(?:[-之]\d+)?)\s*號(?:\s*之\s*(\d+))?(?=\s*$)/, (_, n, sub) => (sub ? `${n}-${sub}` : n));
+    if (baseAddr) add(baseAddr);
+    const spacedFull = tokenizeTwAddr(baseAddr);
+    if (spacedFull) {
+      const spacedBareNum = stripHouseSuffix(spacedFull);
+      if (spacedBareNum && spacedBareNum !== spacedFull) add(spacedBareNum);
+      add(spacedFull);
+      if (!hasExplicitRoad && /\d/.test(spacedFull)) {
+        const noCountySpaced = spacedFull.replace(/^[一-龥]{2,3}[縣市]\s+/, '').trim();
+        if (noCountySpaced && noCountySpaced !== spacedFull) {
+          const noCountyBare = stripHouseSuffix(noCountySpaced);
+          if (noCountyBare && noCountyBare !== noCountySpaced) add(noCountyBare);
+          add(noCountySpaced);
+        }
+      }
+    }
+    if (hasExplicitRoad && cleanNoZip && cleanNoZip !== baseAddr) {
+      add(tokenizeTwAddr(cleanNoZip));
+    }
+    const noHouse = baseAddr
       .replace(/\d+(?:[-之]\d+)?\s*號(?:之\d+)?(?:\s*\d+\s*樓)?/g, '')
-      .replace(/\s+\d+(?:[-之]\d+)?$/, '');
-    add(noHouse);
-    add(noHouse.replace(/([縣市鄉鎮區])(?=[^\s])/g, '$1 '));
+      .replace(/\s+\d+(?:[-之]\d+)?$/, '')
+      .trim();
+    if (noHouse) {
+      add(noHouse);
+      add(tokenizeTwAddr(noHouse));
+    }
     return variants;
   }
   const QUERY_BRAND_ALIAS_GROUPS = [
@@ -10956,6 +11055,9 @@
     // 優先選取真正的「鄉鎮市區」行政區，找不到才退而使用村里鄰
     let district = rawDistricts.find(d => /[鄉鎮市區]$/.test(d)) || rawDistricts[0] || '';
     let road = normalizeTwHomographs(addr.road || addr.pedestrian || addr.neighbourhood || '').trim();
+    if (road && !/[路街道段巷弄]$/.test(road) && /[村里]$/.test(district) && district.startsWith(road)) {
+      road = '';
+    }
     if (road) {
       if (cityNorm) road = road.replace(new RegExp('^' + cityNorm.replace(/[台臺]/g, '[台臺]') + '\\s*'), '');
       if (district) road = road.replace(new RegExp('^' + district.replace(/[台臺]/g, '[台臺]') + '\\s*'), '');
@@ -11172,14 +11274,26 @@
       else if (looksLikeStreet) textScore -= 25;
     });
     const queryHouseKey = looksLikeStreet ? extractQueryHouseNumber(cleanQ) : '';
+    const candHouseKey = queryHouseKey ? extractCandidateHouseNumber(cand) : '';
     if (queryHouseKey) {
-      const candHouseKey = extractCandidateHouseNumber(cand);
       if (candHouseKey && isSameHouseNumberMatch(candHouseKey, queryHouseKey)) {
         textScore += (candHouseKey === queryHouseKey ? 60 : 30);
       } else if (candHouseKey) {
         textScore -= 45;
       } else {
         textScore -= 30;
+      }
+    }
+    // v7.71：無路名鄉村門牌（如「白東里8號」）檢核「村里」是否確實命中，未命中者不得靠鄉鎮名取高分
+    const hasExplicitRoadInQ = /(?:[路街道段巷弄]|大道)/.test(cleanQ);
+    const queryVillageM = !hasExplicitRoadInQ ? normalizeTwHomographs(cleanQ).match(/([一-龥]{1,4}[村里])/) : null;
+    if (queryVillageM) {
+      const vFull = normalizeMatchTokenText(queryVillageM[1]);
+      const vStem = vFull.replace(/[村里]$/, '');
+      if (haystack.includes(vFull) || (vStem.length >= 2 && haystack.includes(vStem))) {
+        textScore += 45;
+      } else {
+        textScore -= 45;
       }
     }
     let overlapChars = 0;
@@ -11225,6 +11339,13 @@
     const candIsPhysicalPoi = !candIsAux && !candIsBareAddr && !candIsRoadOrBoundary
       && (candIsAccom || ['tourism', 'amenity', 'shop', 'leisure', 'historic', 'building', 'office', 'aeroway', 'railway', 'craft'].includes(cls) || !!String(it.name || '').trim());
     const hasHouseNo = /\d+(?:[-之]\d+)?\s*號/.test(cand.parsedAddr || '');
+    // v7.71：查詢具體門牌（含號數）時，若候選僅為行政區界／郵遞區號質心且無門牌，強制降權與壓低分數上限，禁止提早鎖定錯誤中心點
+    if (looksLikeStreet && queryHouseKey && candIsRoadOrBoundary && !candHouseKey) {
+      textScore = Math.min(textScore, 55);
+      total = Math.min(total, textScore) - 130;
+    } else if (looksLikeStreet && queryHouseKey && !candHouseKey && candIsBareAddr) {
+      total -= 55;
+    }
     if (!looksLikeStreet) {
       if (candIsAux) {
         total -= 80;
@@ -11513,10 +11634,17 @@
     const topTextScore = deduped.length ? (deduped[0].textScore || 0) : 0;
     const topCoreOverlap = deduped.length ? (deduped[0].coreOverlapRatio ?? 1) : 0;
     const topIsAuxFacility = !!(deduped.length && deduped[0].isAuxFacility);
-    // 最低核心相似度門檻：未達標時不自動認定為唯一正確答案，改回傳最接近的 3～5 筆供人工選取
+    const topRawItem = deduped.length ? (deduped[0].raw || {}) : null;
+    const topHouseKey = deduped.length ? extractCandidateHouseNumber(deduped[0]) : '';
+    const topIsBoundaryCentroid = !!(
+      looksLikeStreet && queryHouseKey && topRawItem
+      && String(topRawItem.class || '').toLowerCase() === 'boundary'
+      && !topHouseKey
+    );
+    // 最低核心相似度門檻：未達標（或查門牌卻只剩行政／郵區邊界中心點）時不自動認定為唯一正確答案，改回傳最接近候選供確認
     const lowByText = !!(rawQuery && deduped.length > 0 && topTextScore < 75);
     const lowByCore = !!(rawQuery && deduped.length > 0 && hasCoreTerms && topCoreOverlap < 0.5);
-    const isLowConfidence = !!(lowByText || lowByCore);
+    const isLowConfidence = !!(lowByText || lowByCore || topIsBoundaryCentroid);
     let relevant = deduped;
     if (rawQuery && deduped.length > 0) {
       if (isLowConfidence) {
@@ -11583,6 +11711,7 @@
       topTextScore,
       topCoreOverlap,
       topIsAuxFacility,
+      topIsBoundaryCentroid,
       isLowConfidence
     };
   }
@@ -13475,6 +13604,7 @@
           const manualActiveCity = (!manualHints.hasLocationHint && state.detectedCity) ? state.detectedCity : '';
           const manualRef = (!manualHints.hasLocationHint || (state.detectedCity && manualHints.impliedCityOptions.includes(state.detectedCity))) ? state.currentRefCoords : null;
           const manualTriedSet = new Set(variants.slice(0, 4));
+          const lookupHouseKey = extractQueryHouseNumber(lookupQuery);
           const manualRes = await runMultiVariantGeoSearch({
             variants,
             maxVariants: 4,
@@ -13482,7 +13612,14 @@
             refCoords: manualRef,
             rawQuery: lookupQuery,
             hints: manualHints,
-            shouldStop: probe => !probe.topIsAuxFacility && probe.topScore >= 175
+            shouldStop: probe => {
+              if (probe.topIsAuxFacility || probe.isLowConfidence || probe.topIsBoundaryCentroid) return false;
+              if (lookupHouseKey) {
+                const topHouse = probe.items && probe.items[0] ? extractCandidateHouseNumber(probe.items[0]) : '';
+                if (!isSameHouseNumberMatch(topHouse, lookupHouseKey)) return false;
+              }
+              return probe.topScore >= 175;
+            }
           });
           if (mySeq !== state.manualParseSeq) return;
           let rawManualItems = Array.isArray(manualRes.rawItems) ? manualRes.rawItems : [];
@@ -14387,15 +14524,92 @@
         : `地圖元件無法載入，已改顯示離線外開導航清單（全部 ${items.length} 筆）。`;
     }
   }
-  // v7.28：統一控制地圖圖資載入警示橫幅，支援依失敗原因更新訊息、手動關閉與重試載入
+  // v7.28／v7.72：統一控制地圖圖資載入警示橫幅，支援依底圖來源顯示提示、提供切回 OSM 備援按鈕、手動關閉與重試載入
   function syncOfflineTileWarn(show, customMsg) {
     const warnEl = $('offlineTileWarn');
     if (!warnEl) return;
     if (show && mapTileWarnDismissed) return;
     const textEl = $('offlineTileWarnText');
     if (textEl && customMsg) textEl.innerHTML = customMsg;
+    const fallbackBtn = $('fallbackOsmTilesBtn');
+    if (fallbackBtn) {
+      const curMode = normalizeMapTileMode((settings && settings.mapTileMode) || activeMapTileMode);
+      fallbackBtn.style.display = (curMode !== 'osm' && typeof L !== 'undefined' && navigator.onLine !== false) ? 'inline-flex' : 'none';
+    }
     warnEl.classList.toggle('show', !!show);
   }
+  // v7.72：切換與套用 Leaflet 底圖圖層（OSM 標準 / 國土測繪電子地圖 EMAP / 國土測繪正射航照圖 PHOTO2）
+  function applyMapBaseTileLayer(mode, opts) {
+    const targetMode = normalizeMapTileMode(mode);
+    const cfg = MAP_TILE_PROVIDERS[targetMode] || MAP_TILE_PROVIDERS.osm;
+    const layerSelect = $('mapBaseLayerSelect');
+    if (layerSelect) {
+      layerSelect.value = targetMode;
+      layerSelect.classList.toggle('is-nlsc', targetMode !== 'osm');
+    }
+    const fallbackBtn = $('fallbackOsmTilesBtn');
+    if (fallbackBtn) {
+      fallbackBtn.style.display = (targetMode !== 'osm' && typeof L !== 'undefined' && navigator.onLine !== false) ? 'inline-flex' : 'none';
+    }
+    if (typeof L === 'undefined' || !leafletMap) {
+      activeMapTileMode = targetMode;
+      return;
+    }
+    const forceRecreate = !!(opts && opts.forceRecreate);
+    if (!forceRecreate && leafletTileLayer && activeMapTileMode === targetMode) {
+      return;
+    }
+    if (leafletTileLayer) {
+      try { leafletTileLayer.off(); } catch (e) {}
+      try { leafletMap.removeLayer(leafletTileLayer); } catch (e2) {}
+      leafletTileLayer = null;
+    }
+    activeMapTileMode = targetMode;
+    mapTileErrorCount = 0;
+    mapTileWarnDismissed = false;
+    if (navigator.onLine !== false) syncOfflineTileWarn(false);
+    const newLayer = L.tileLayer(cfg.url, cfg.options);
+    newLayer.on('tileerror', () => {
+      if (activeMapTileMode !== targetMode || leafletTileLayer !== newLayer) return;
+      mapTileErrorCount += 1;
+      let msg;
+      if (navigator.onLine === false) {
+        msg = '⚠️ 目前網路離線，地圖圖磚暫時無法載入。你仍可點擊已儲存紀錄改開 <b>Google 地圖</b> 導航。';
+      } else if (targetMode !== 'osm') {
+        msg = `⚠️ 目前選用之「<b>${esc(cfg.label)}</b>」圖磚載入失敗（可能為伺服器忙碌或座標位於台灣圖資範圍外）。可點右側重新載入或切回 <b>OSM 底圖</b>。`;
+      } else {
+        msg = '⚠️ 地圖圖資載入失敗（網路不穩或圖磚伺服器忙碌）。可點右側重新載入，或改開 <b>Google 地圖</b> 導航。';
+      }
+      syncOfflineTileWarn(true, msg);
+    });
+    newLayer.on('tileload', () => {
+      if (activeMapTileMode !== targetMode || leafletTileLayer !== newLayer) return;
+      mapTileErrorCount = 0;
+      if (navigator.onLine !== false) {
+        mapTileWarnDismissed = false;
+        syncOfflineTileWarn(false);
+      }
+    });
+    leafletTileLayer = newLayer;
+    leafletTileLayer.addTo(leafletMap);
+    if (typeof leafletTileLayer.bringToBack === 'function') {
+      try { leafletTileLayer.bringToBack(); } catch (e3) {}
+    }
+  }
+  onEl('mapBaseLayerSelect', 'change', e => {
+    const nextMode = normalizeMapTileMode(e && e.target ? e.target.value : 'osm');
+    settings.mapTileMode = nextMode;
+    persistSettings();
+    applyMapBaseTileLayer(nextMode, { forceRecreate: true });
+    const cfg = MAP_TILE_PROVIDERS[nextMode] || MAP_TILE_PROVIDERS.osm;
+    showToast(`🗺️ 已切換底圖：${cfg.label}`);
+  });
+  onEl('fallbackOsmTilesBtn', 'click', () => {
+    settings.mapTileMode = 'osm';
+    persistSettings();
+    applyMapBaseTileLayer('osm', { forceRecreate: true });
+    showToast('🌐 已切回 OpenStreetMap 標準底圖');
+  });
   onEl('retryMapTilesBtn', 'click', () => {
     mapTileWarnDismissed = false;
     mapTileErrorCount = 0;
@@ -14436,31 +14650,16 @@
       }
       if (mapBox) mapBox.style.display = 'block';
       if (panelEl) panelEl.style.display = 'none';
+      const preferredTileMode = normalizeMapTileMode(settings && settings.mapTileMode);
       if (!leafletMap) {
         leafletMap = L.map('mapContainer').setView([24.687, 120.876], 12);
-        leafletTileLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-          maxZoom: 19,
-          attribution: '&copy; OpenStreetMap'
-        });
-        leafletTileLayer.on('tileerror', () => {
-          mapTileErrorCount += 1;
-          const msg = navigator.onLine === false
-            ? '⚠️ 目前網路離線，地圖圖磚暫時無法載入。你仍可點擊已儲存紀錄改開 <b>Google 地圖</b> 導航。'
-            : '⚠️ 地圖圖資載入失敗（網路不穩或圖磚伺服器忙碌）。可點右側重新載入，或改開 <b>Google 地圖</b> 導航。';
-          syncOfflineTileWarn(true, msg);
-        });
-        leafletTileLayer.on('tileload', () => {
-          mapTileErrorCount = 0;
-          if (navigator.onLine !== false) {
-            mapTileWarnDismissed = false;
-            syncOfflineTileWarn(false);
-          }
-        });
-        leafletTileLayer.addTo(leafletMap);
+        applyMapBaseTileLayer(preferredTileMode, { forceRecreate: true });
         mapLayerGroup = L.layerGroup().addTo(leafletMap);
         // v7.8：偵測使用者手動拖曳／縮放，避免背景補查完成時強行拉回地圖視角
         leafletMap.on('dragstart', () => { mapUserMovedDuringUpdate = true; });
         leafletMap.on('zoomstart', () => { if (!mapProgrammaticViewport) mapUserMovedDuringUpdate = true; });
+      } else if (activeMapTileMode !== preferredTileMode) {
+        applyMapBaseTileLayer(preferredTileMode, { forceRecreate: true });
       }
       setTimeout(() => {
         if (leafletMap) leafletMap.invalidateSize();
@@ -14511,7 +14710,7 @@
         rawQuery: item.address,
         hints: geoHints,
         signal,
-        shouldStop: probe => probe.items.length > 0 && !probe.topIsAuxFacility && probe.topScore >= 145
+        shouldStop: probe => probe.items.length > 0 && !probe.topIsAuxFacility && !probe.isLowConfidence && !probe.topIsBoundaryCentroid && probe.topScore >= 145
       });
       if (geoRes.aborted || (signal && signal.aborted)) return null;
       if (geoRes.lastProbe && geoRes.lastProbe.items.length > 0) {
@@ -16543,7 +16742,9 @@
         navLaunchMode: settings.navLaunchMode || 'auto',
         uiTextScale: settings.uiTextScale || 'normal',
         proPageSize: getActiveListPageSize(),
-        simpleMode: !!settings.simpleMode
+        simpleMode: !!settings.simpleMode,
+        // v7.72：同步備份地圖底圖圖層偏好
+        mapTileMode: normalizeMapTileMode(settings.mapTileMode)
       },
       items: itemsList
     };
@@ -17392,6 +17593,11 @@
       }
       if (PRO_PAGE_SIZE_CHOICES.includes(Number(p.proPageSize))) {
         settings.proPageSize = Number(p.proPageSize);
+        navPrefChanged = true;
+      }
+      // v7.72：匯入備份檔時同步還原地圖底圖圖層偏好
+      if (p.mapTileMode === 'osm' || p.mapTileMode === 'nlsc_emap' || p.mapTileMode === 'nlsc_photo') {
+        settings.mapTileMode = p.mapTileMode;
         navPrefChanged = true;
       }
       // v7.3：匯入備份檔時保留本機目前使用之版本（simpleMode），避免長輩介面意外切換
