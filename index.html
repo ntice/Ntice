@@ -1,12 +1,12 @@
-<!-- 位置紀錄工作台 v7.76｜更新日期：2026-12-17｜由 v7.75 升級：修復「☁️ 共編資料」分頁啟動初始化順序（將 cloudSyncState 宣告移至初始化 renderCloudTabView() 之前，解決 TDZ 例外導致清單、標籤與自動讀取未執行之問題） -->
+<!-- 位置紀錄工作台 v7.86｜更新日期：2026-12-18｜由 v7.85 升級：於「已儲存紀錄」卡片右上角新增「☁️ 存共編」捷徑按鈕（已同步筆數顯示「☁️ 已共編」狀態徽章），並同步於「⋯ 快捷操作」加入「☁️ 存入共編資料表」按鈕 -->
 <!DOCTYPE html>
 <html lang="zh-TW">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>位置紀錄工作台 v7.76</title>
+  <title>位置紀錄工作台 v7.86</title>
   <meta name="description" content="純單頁式位置紀錄、門牌地址查詢與行程導航工作台" />
-  <meta property="og:title" content="位置紀錄工作台 v7.76" />
+  <meta property="og:title" content="位置紀錄工作台 v7.86" />
   <meta property="og:description" content="純單頁式位置紀錄、門牌地址查詢與行程導航工作台" />
   <script>
     // v7.2／v7.47：於畫面繪製前預先判斷版本偏好與大字體設定（首次開啟預設簡易版，否則依上次使用版本），避免閃爍跳動
@@ -186,8 +186,6 @@
     .current-addr-actions { display: flex; flex-direction: column; gap: 4px; margin-top: 0; }
     .current-addr-actions button,
     .current-addr-actions a.nav-link { width: 100%; min-height: 40px; padding: 7px 11px; justify-content: flex-start; font-size: 0.86rem; border-radius: 8px; text-align: left; }
-    .quick-park-followup { display: none; margin-top: 9px; background: #ecfdf5; border: 1px solid #6ee7b7; border-radius: 10px; padding: 9px 10px; }
-    .quick-park-followup.show { display: block; }
     .quick-nav-collapsed-hint { font-size: 0.86rem; color: var(--muted); padding: 4px 0; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 36px; }
     .sub-label { font-size: 0.85rem; font-weight: 700; color: #334155; margin-bottom: 6px; display: flex; justify-content: space-between; align-items: center; gap: 6px; flex-wrap: wrap; }
     .input-row { display: flex; gap: 6px; margin-bottom: 7px; align-items: center; flex-wrap: wrap; }
@@ -512,6 +510,11 @@
     a.nav-link:active { transform: scale(0.97); }
     .record-item a.nav-link { min-height: 36px; padding: 5px 11px; font-size: 0.85rem; border-radius: 8px; }
     .more-btn { position: relative; padding: 5px 8px; min-height: 36px; min-width: 36px; display: inline-flex; align-items: center; justify-content: center; font-size: 1rem; line-height: 1.1; background: #f8fafc; border: 1.5px solid var(--border); color: var(--text); border-radius: 8px; flex-shrink: 0; }
+    /* v7.86：已儲存紀錄卡片右上角「☁️ 存共編」捷徑按鈕與已同步徽章 */
+    .record-cloud-btn { position: relative; padding: 4px 8px; min-height: 32px; display: inline-flex; align-items: center; justify-content: center; gap: 3px; font-size: 0.78rem; font-weight: 800; line-height: 1.1; background: #eff6ff; border: 1.5px solid #93c5fd; color: #1d4ed8; border-radius: 8px; white-space: nowrap; flex-shrink: 0; }
+    .record-cloud-btn:active { transform: scale(0.97); }
+    .record-cloud-btn:disabled { opacity: 0.68; cursor: wait; }
+    .record-cloud-synced-badge { display: inline-flex; align-items: center; gap: 2px; padding: 2px 6px; border-radius: 6px; font-size: 0.72rem; font-weight: 800; background: #ecfdf5; border: 1px solid #a7f3d0; color: #047857; white-space: nowrap; flex-shrink: 0; }
     .record-top-acts .more-btn::after, .record-row-bottom a.nav-link::after { content: ''; position: absolute; inset: -4px -2px; }
     .empty-state { text-align: center; color: #475569; padding: 18px 0; font-size: 0.92rem; font-weight: 600; }
     .collapsible-panel { display: none; margin-top: 7px; padding-top: 7px; border-top: 1px dashed var(--border); }
@@ -1223,7 +1226,9 @@
   .record-item.is-anchor-card .missing-coord-badge { height: 20px; padding: 0 5px; line-height: 1; flex-shrink: 0; }
   /* 專業版（非簡易版）緊湊按鈕尺寸 */
   html:not(.ui-simple) .record-item.is-anchor-card .more-btn,
+  html:not(.ui-simple) .record-item.is-anchor-card .record-cloud-btn,
   html:not(.ui-simple) .record-item.is-anchor-card a.nav-link { min-height: 28px; height: 28px; box-sizing: border-box; }
+  html:not(.ui-simple) .record-item.is-anchor-card .record-cloud-btn { padding: 0 7px; font-size: 0.73rem; border-radius: 7px; border-width: 1px; }
   html:not(.ui-simple) .record-item.is-anchor-card a.nav-link { min-width: 66px; justify-content: center; }
   /* v5.88／v7.0：簡易版專用 — 專為不熟悉 3C 長輩極度簡化，移除細項調整、分類設定與複雜功能，紀錄表完整展示地址與時間 */
   .simple-slot-wrap { position: relative; display: flex; min-width: 0; }
@@ -1358,6 +1363,7 @@
   html.ui-simple #page-list .record-item.is-anchor-card .anchor-inline-date:hover,
   html.ui-simple #page-list .record-item.is-anchor-card .anchor-inline-date:active { background: transparent; color: #334155; }
   html.ui-simple #page-list .record-item .more-btn { min-height: 40px; height: 40px; min-width: 40px; padding: 4px 8px; font-size: 1.05rem; border-radius: 10px; background: #f8fafc; border-color: #cbd5e1; box-sizing: border-box; }
+  html.ui-simple #page-list .record-item .record-cloud-btn { min-height: 40px; height: 40px; padding: 4px 10px; font-size: 0.86rem; border-radius: 10px; box-sizing: border-box; }
   html.ui-simple #page-list .record-item a.nav-link { min-height: 44px; height: 44px; min-width: 92px; justify-content: center; padding: 6px 12px; font-size: 0.98rem; border-radius: 11px; background: #15803d; border: 1px solid #166534; color: #ffffff; box-shadow: 0 2px 6px rgba(21, 128, 61, 0.22); box-sizing: border-box; }
   @media (max-width: 340px) {
     html.ui-simple #page-list .record-item { padding: 9px 10px; min-height: 90px; }
@@ -1366,6 +1372,7 @@
     html.ui-simple #page-list .record-item.is-anchor-card .anchor-cat-btn { width: 38px; height: 38px; min-height: 38px; border-radius: 10px; font-size: 1.15rem; }
     html.ui-simple #page-list .record-title { font-size: 1.02rem; }
     html.ui-simple #page-list .record-item .more-btn { min-width: 38px; min-height: 36px; height: 36px; padding: 3px 7px; }
+    html.ui-simple #page-list .record-item .record-cloud-btn { min-height: 36px; height: 36px; padding: 3px 8px; font-size: 0.8rem; }
     html.ui-simple #page-list .record-item a.nav-link { min-width: 82px; min-height: 40px; height: 40px; padding: 5px 10px; font-size: 0.92rem; }
   }
   /* v7.27：簡易版長按紀錄進入多選模式專用樣式（僅保留全選／已選筆數／完成／刪除所選大按鍵列） */
@@ -1390,6 +1397,8 @@
   html.ui-simple #page-list .record-item.is-selectable .anchor-inline-date { cursor: pointer; }
   /* v7.28：簡易版多選模式時隱藏卡片右側「⋯」與「導航」，避免勾選時誤觸跳離 */
   html.ui-simple #page-list .record-item.is-selectable .more-btn,
+  html.ui-simple #page-list .record-item.is-selectable .record-cloud-btn,
+  html.ui-simple #page-list .record-item.is-selectable .record-cloud-synced-badge,
   html.ui-simple #page-list .record-item.is-selectable a.nav-link { display: none !important; }
   html.ui-simple #page-map .offline-warn { font-size: 0.94rem; padding: 10px 12px; border-radius: 11px; }
   html.ui-simple #page-map .offline-warn-acts .btn-xs { min-height: 40px; padding: 6px 11px; font-size: 0.88rem; }
@@ -1468,8 +1477,6 @@
   html.ui-simple #simpleRecordRescueBar button { min-height: 44px; padding: 7px 12px; font-size: 0.92rem; border-radius: 10px; }
   html.ui-simple #simpleStopSearchBtn { min-height: 50px; padding: 10px 14px; font-size: 0.98rem; border-radius: 10px; }
   /* v7.22／v7.55：一般人視角日常易用性升級樣式（已取消頂部貼連結按鈕） */
-  .quick-note-followup { background: #eff6ff; border-color: #93c5fd; }
-  .quick-note-followup .preset-chip.is-picked { background: var(--primary); border-color: var(--primary); color: #fff; }
   /* v7.52：專業版仿造簡易版「🚀 一鍵導航」整合卡片與子區塊樣式 */
   .pro-quicknav-card { padding: 13px; }
   .pro-quicknav-head { display: flex; align-items: center; justify-content: flex-start; gap: 8px; flex-wrap: wrap; margin-bottom: 6px; }
@@ -1516,7 +1523,7 @@
 <body>
 <div class="container">
   <div class="top-bar">
-    <h1>📍 位置工作台 <span id="appVersionBadge" class="ver-badge">v7.76</span> <span id="totalBadge" class="count-badge" tabindex="0" role="button" aria-label="查看全部已儲存紀錄" style="cursor:pointer;" title="點此查看全部已儲存紀錄">0 筆</span></h1>
+    <h1>📍 位置工作台 <span id="appVersionBadge" class="ver-badge">v7.86</span> <span id="totalBadge" class="count-badge" tabindex="0" role="button" aria-label="查看全部已儲存紀錄" style="cursor:pointer;" title="點此查看全部已儲存紀錄">0 筆</span></h1>
     <div class="top-actions">
       <div id="versionSwitchGroup" class="version-switch-group" role="group" aria-label="介面版本切換">
         <span id="currentModeLabel" class="mode-status-text is-simple">目前：簡易版</span>
@@ -1593,40 +1600,6 @@
             <a id="openCurrentGoogleMapLink" class="nav-link" role="menuitem" href="#" target="_blank" rel="noopener noreferrer" style="display:none;">🌐 Google 地圖</a>
             <button type="button" id="refreshCurrentAddrBtn" class="btn-outline btn-xs" role="menuitem">🔄 重新取得</button>
           </div>
-        </div>
-      </div>
-      <div id="quickParkFollowup" class="quick-park-followup">
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-          <span id="quickParkFollowupTitle" style="font-size:0.86rem; font-weight:800; color:#065f46;">🅿️ 順手記下車格／樓層（選填）</span>
-          <button type="button" id="closeQuickParkFollowupBtn" class="btn-outline btn-xs">完成</button>
-        </div>
-        <div class="scroll-bar" id="quickParkFloorChips" style="margin-bottom:6px;">
-          <button type="button" class="preset-chip" data-qfloor="B1 ">B1</button>
-          <button type="button" class="preset-chip" data-qfloor="B2 ">B2</button>
-          <button type="button" class="preset-chip" data-qfloor="B3 ">B3</button>
-          <button type="button" class="preset-chip" data-qfloor="戶外 ">戶外</button>
-          <button type="button" class="preset-chip" data-qfloor="路邊 ">路邊</button>
-        </div>
-        <div style="display:flex; gap:6px; align-items:center;">
-          <input type="text" id="quickParkSlotInput" placeholder="車格（例：B2-148）" style="flex:1;">
-          <button type="button" id="saveQuickParkDetailBtn" class="btn-success btn-xs">儲存車格</button>
-        </div>
-      </div>
-      <div id="quickNoteFollowup" class="quick-park-followup quick-note-followup">
-        <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:6px; flex-wrap:wrap;">
-          <span id="quickNoteFollowupTitle" style="font-size:0.86rem; font-weight:800; color:#1e40af;">📍 已記下｜順手改名或改分類（選填）</span>
-          <button type="button" id="closeQuickNoteFollowupBtn" class="btn-outline btn-xs">完成</button>
-        </div>
-        <div class="scroll-bar" id="quickNoteTagChips" style="margin-bottom:6px;">
-          <button type="button" class="preset-chip" data-qtag="行程">🗓️ 行程</button>
-          <button type="button" class="preset-chip" data-qtag="餐飲">🍜 餐飲</button>
-          <button type="button" class="preset-chip" data-qtag="住宿">🏨 住宿</button>
-          <button type="button" class="preset-chip" data-qtag="購物">🛍️ 購物</button>
-          <button type="button" class="preset-chip" data-qtag="停車">🅿️ 停車</button>
-        </div>
-        <div style="display:flex; gap:6px; align-items:center;">
-          <input type="text" id="quickNoteNameInput" placeholder="改個好記的名稱（例：老張牛肉麵）" style="flex:1;">
-          <button type="button" id="saveQuickNoteDetailBtn" class="btn-primary btn-xs">✓ 套用</button>
         </div>
       </div>
       <div id="statusMsg" class="status"></div>
@@ -1907,13 +1880,16 @@
           <button type="button" id="toggleCloudApiSetupBtn" class="cloud-setup-toggle-btn" aria-expanded="false">⚙️ 設定網址</button>
         </div>
         <div id="cloudApiSetupPanel" class="cloud-api-setup-panel">
-          <label class="field-label" for="cloudApiUrlInput" style="margin-bottom:2px;">外部 Google Apps Script 部署網址（結尾通常為 /exec）</label>
+          <label class="field-label" for="cloudApiUrlInput" style="margin-bottom:2px;">外部 Google Apps Script 部署網址（/exec 或固定 .html／.json 轉址頁）</label>
           <div class="cloud-api-setup-row">
             <input type="text" id="cloudApiUrlInput" placeholder="貼上 https://script.google.com/macros/s/.../exec" autocomplete="off" spellcheck="false">
             <button type="button" id="saveCloudApiUrlBtn" class="btn-primary btn-xs">💾 儲存連線</button>
             <button type="button" id="clearCloudApiUrlBtn" class="btn-outline btn-xs">清除</button>
           </div>
-          <div class="cloud-api-setup-hint">貼上後將儲存在此瀏覽器設定中，免改程式碼即可連線讀取與「一鍵存入」；清除後可回復程式碼預設。</div>
+          <div class="cloud-api-setup-hint">貼上後將儲存在此瀏覽器設定中，免改程式碼即可連線讀寫；清除後可回復程式碼預設。</div>
+          <div id="cloudApiResolvedHint" class="cloud-api-setup-hint" style="display:none; color:#0f766e; font-weight:600; word-break:break-all; margin-top:4px;"></div>
+          <!-- v7.84：新增一鍵複製固定轉址 HTML／JSON 範例按鈕 -->
+          <div style="margin-top:6px; display:flex; gap:6px; flex-wrap:wrap;"><button type="button" class="btn-outline btn-xs" data-copy-gas-template="1">📋 複製雙向同步 Apps Script 範本碼</button><button type="button" class="btn-outline btn-xs" data-copy-redirect-html="1">📄 複製轉址 HTML</button><button type="button" class="btn-outline btn-xs" data-copy-redirect-json="1">🧩 複製轉址 JSON</button></div>
         </div>
       </div>
       <!-- v7.10：月曆選日就近掛載於紀錄表標頭下方，由標頭「📅 月曆」展開／收合 -->
@@ -1988,13 +1964,16 @@
           <button type="button" id="cloudPageSetupToggleBtn" class="cloud-setup-toggle-btn" aria-expanded="false">⚙️ 設定網址</button>
         </div>
         <div id="cloudPageSetupPanel" class="cloud-api-setup-panel">
-          <label class="field-label" for="cloudPageUrlInput" style="margin-bottom:2px;">外部 Google Apps Script 部署網址（結尾通常為 /exec）</label>
+          <label class="field-label" for="cloudPageUrlInput" style="margin-bottom:2px;">外部 Google Apps Script 部署網址（/exec 或固定 .html／.json 轉址頁）</label>
           <div class="cloud-api-setup-row">
             <input type="text" id="cloudPageUrlInput" placeholder="貼上 https://script.google.com/macros/s/.../exec" autocomplete="off" spellcheck="false">
             <button type="button" id="cloudPageSaveUrlBtn" class="btn-primary btn-xs">💾 儲存連線</button>
             <button type="button" id="cloudPageClearUrlBtn" class="btn-outline btn-xs">清除</button>
           </div>
           <div class="cloud-api-setup-hint">貼上後將自動連線並列出共編資料；與「偏好設定」中的外部網址同步共用。</div>
+          <div id="cloudPageResolvedHint" class="cloud-api-setup-hint" style="display:none; color:#0f766e; font-weight:600; word-break:break-all; margin-top:4px;"></div>
+          <!-- v7.84：新增一鍵複製固定轉址 HTML／JSON 範例按鈕 -->
+          <div style="margin-top:6px; display:flex; gap:6px; flex-wrap:wrap;"><button type="button" class="btn-outline btn-xs" data-copy-gas-template="1">📋 複製雙向同步 Apps Script 範本碼</button><button type="button" class="btn-outline btn-xs" data-copy-redirect-html="1">📄 複製轉址 HTML</button><button type="button" class="btn-outline btn-xs" data-copy-redirect-json="1">🧩 複製轉址 JSON</button></div>
         </div>
       </div>
       <div class="cloud-page-toolbar">
@@ -2003,6 +1982,8 @@
           <button type="button" id="cloudPageClearSearchBtn" class="clear-search-btn" aria-label="清除共編搜尋">清除</button>
         </div>
         <div id="cloudPageTagFilterBar" class="cloud-page-tag-bar" role="tablist" aria-label="共編資料分類篩選"></div>
+        <!-- v7.77：說明共編同步特性與「轉存本機」用途 -->
+        <div style="font-size:0.75rem; color:#475569; line-height:1.4;">💡 支援雙向同步（編輯／刪除將同步回寫試算表）；點擊「📥 轉存本機」可保留個人獨立副本。</div>
       </div>
       <div id="cloudPageList" class="cloud-page-list"></div>
     </div>
@@ -2024,6 +2005,8 @@
           <button id="mapClearSelBtn" class="btn-outline btn-xs" type="button" style="display:none;">清除勾選</button>
           <!-- v7.68：移除按鈕「多選」用詞，改為更直覺的「📋 返回所選清單」 -->
           <button id="jumpBackToSelectListBtn" class="btn-back-select btn-xs" type="button" style="display:none;">📋 返回所選清單</button>
+          <!-- v7.77：由共編資料切入地圖後提供快速返回「☁️ 共編資料」按鈕（雙模式共用） -->
+          <button id="jumpBackToCloudFromMapBtn" class="btn-outline btn-xs" type="button" style="display:none;">☁️ 回共編資料</button>
           <button id="jumpBackToListFromMapBtn" class="btn-outline btn-xs" type="button">📋 回已儲存紀錄</button>
         </div>
       </div>
@@ -2203,14 +2186,18 @@
           <div class="section-title">☁️ 外部 Google 試算表網址設定</div>
         </div>
         <div class="field-box mb-4">
-          <label class="field-label" for="toolsCloudApiUrlInput">Apps Script 網頁應用程式網址（結尾通常為 /exec）</label>
+          <label class="field-label" for="toolsCloudApiUrlInput">Apps Script 部署網址（/exec 或固定 .html／.json 轉址頁）</label>
           <input type="text" id="toolsCloudApiUrlInput" placeholder="貼上 https://script.google.com/macros/s/.../exec" autocomplete="off" spellcheck="false">
         </div>
         <div class="input-row" style="margin-bottom:6px;">
           <button type="button" id="toolsSaveCloudApiUrlBtn" class="btn-primary btn-xs" style="flex:1 1 140px;">💾 儲存並立即同步</button>
           <button type="button" id="toolsClearCloudApiUrlBtn" class="btn-outline btn-xs">🗑️ 清除網址</button>
+          <button type="button" class="btn-outline btn-xs" data-copy-gas-template="1">📋 複製雙向同步範本碼</button>
+          <button type="button" class="btn-outline btn-xs" data-copy-redirect-html="1">📄 複製轉址 HTML</button>
+          <button type="button" class="btn-outline btn-xs" data-copy-redirect-json="1">🧩 複製轉址 JSON</button>
         </div>
         <div id="toolsCloudApiStatusHint" class="help-text mt-0">尚未設定外部網址；貼上並儲存後即可使用「一鍵存入」與「🔄 重新整理」。</div>
+        <div id="toolsCloudApiResolvedHint" class="help-text" style="display:none; color:#0f766e; font-weight:600; word-break:break-all; margin-top:4px;"></div>
       </div>
       <!-- v7.68：於工具／設定頁補上長按地點卡片進入批次選取（與專業版左滑置頂）之精簡操作小提示 -->
       <div class="card">
@@ -2395,7 +2382,6 @@
     <div id="editCrossTabWarnBar" class="help-text" style="display:none; margin:0 0 8px; padding:7px 9px; background:#fffbeb; border:1px solid #fcd34d; border-radius:7px; color:#92400e; font-weight:700; line-height:1.45;" aria-live="polite"></div>
     <div id="editTabActions" class="edit-tab-panel" role="tabpanel"></div>
     <div id="editTabForm" class="edit-tab-panel active" role="tabpanel">
-      <div id="editQuickRenameHint" class="help-text" style="display:none; margin:0 0 8px; padding:6px 8px; background:#eff6ff; border:1px solid #bfdbfe; border-radius:6px; color:#1e40af; font-weight:600;"></div>
       <div class="edit-top-grid">
         <div class="field-box mb-0">
           <label class="field-label" for="editNote">名稱／備註</label>
@@ -2930,9 +2916,9 @@
   // 若已透過網頁畫面的「⚙️ 設定網址」或「偏好設定 → 外部 Google 試算表網址設定」儲存網址，
   // 系統會優先使用畫面儲存的網址；未從畫面設定時則沿用下方預設常數
   // =========================================================================
-  const DATA_API_URL = "請替換成你的_APPS_SCRIPT_網址";
-  // 版號常數：同步套用於畫面、標題與備份檔名（v7.16／v7.76）
-  const APP_VERSION = 'v7.76';
+  const DATA_API_URL = "https://script.google.com/macros/s/AKfycbwCtCoG7M2cxwSuwtRasDKUINMpwkq69qE7HAFm80C_-IhfvGA8n54G-rBCHIoJDz2f/exec";
+  // 版號常數：同步套用於畫面、標題與備份檔名（v7.16／v7.86）
+  const APP_VERSION = 'v7.86';
   const IDB_DIRTY_SYNC_KEY = 'ntice_idb_dirty_v1';
   const STORAGE_KEY = 'saved_locations_v2';
   const SETTINGS_KEY = 'ntice_settings_v1';
@@ -3355,8 +3341,6 @@
     routeContextTitle: '',
     chainedRoute: null,
     editingId: null,
-    lastQuickParkingId: null,
-    lastQuickNoteId: null,
     selectMode: false,
     returnToSelectMode: false,
     searchCardExpanded: false,
@@ -3403,7 +3387,9 @@
     importPreviewJobId: 0,
     batchTextTrip: { items: [], isSearching: false, jobId: 0, controller: null },
     lastBatchTripSavedMeta: null,
-    simpleSubPage: 'home'
+    simpleSubPage: 'home',
+    // v7.77：記錄是否由「☁️ 共編資料」分頁跳轉至地圖，供顯示快捷返回按鈕
+    mapOpenedFromCloud: false
   };
   // v7.31／v7.32：「已儲存紀錄」每頁顯示筆數（專業版預設 20 筆且可切換 10/20/50、簡易版 10 筆）
   const PRO_PAGE_SIZE = 20;
@@ -3412,8 +3398,10 @@
   const BACKUP_DAYS = 7;
   const BACKUP_CHANGES = 20;
   let searchTimer = null;
+  let cloudSearchTimer = null;
   let importPreviewFilterTimer = null;
   let isComposingSearch = false;
+  let isComposingCloudSearch = false;
   let isComposingImportFilter = false;
   let isComposingPlaceQuery = false;
   let mapTimer = null;
@@ -3651,8 +3639,6 @@
   const recordParkBtn = $('recordParkBtn');
   const noteInput = $('noteInput');
   const statusMsg = $('statusMsg');
-  const quickParkFollowup = $('quickParkFollowup');
-  const quickParkSlotInput = $('quickParkSlotInput');
   const placeQueryInput = $('placeQueryInput');
   const placeRegionSelect = $('placeRegionSelect');
   const useDetectedCityBtn = $('useDetectedCityBtn');
@@ -3991,6 +3977,12 @@
     }
     syncFloatingListControls();
     refreshViews();
+    if (pageId !== 'page-map') {
+      state.mapOpenedFromCloud = false;
+    }
+    if ($('jumpBackToCloudFromMapBtn')) {
+      $('jumpBackToCloudFromMapBtn').style.display = (pageId === 'page-map' && state.mapOpenedFromCloud) ? 'inline-flex' : 'none';
+    }
     if (pageId === 'page-map') {
       state.mapForceAllMode = false;
       state.offlineMapShowLimit = 30;
@@ -6068,55 +6060,6 @@
       );
     });
   }
-  function syncQuickParkFollowupState(remapMap) {
-    // v7.38：先同步「順手改名／分類」提示列，避免因目前沒有 lastQuickParkingId 而提早 return 漏同步
-    syncQuickNoteFollowupState(remapMap);
-    if (!state.lastQuickParkingId) return;
-    if (remapMap && remapMap.has(state.lastQuickParkingId)) {
-      state.lastQuickParkingId = remapMap.get(state.lastQuickParkingId);
-    }
-    const target = state.locations.find(x => x.id === state.lastQuickParkingId && !x.archived);
-    if (!target) {
-      state.lastQuickParkingId = null;
-      if (quickParkFollowup) quickParkFollowup.classList.remove('show');
-      return;
-    }
-    if ($('quickParkFollowupTitle')) {
-      $('quickParkFollowupTitle').textContent = `🅿️ 已記「${target.note}」｜可補填車格`;
-    }
-  }
-  function syncQuickNoteFollowupState(remapMap) {
-    if (!state.lastQuickNoteId) return;
-    if (remapMap && remapMap.has(state.lastQuickNoteId)) {
-      state.lastQuickNoteId = remapMap.get(state.lastQuickNoteId);
-    }
-    const target = state.locations.find(x => x.id === state.lastQuickNoteId && !x.archived);
-    if (!target) {
-      state.lastQuickNoteId = null;
-      if ($('quickNoteFollowup')) $('quickNoteFollowup').classList.remove('show');
-      return;
-    }
-    if ($('quickNoteFollowupTitle')) {
-      $('quickNoteFollowupTitle').textContent = `📍 已記「${target.note}」｜順手改名或改分類（選填）`;
-    }
-    document.querySelectorAll('#quickNoteTagChips button[data-qtag]').forEach(b => {
-      b.classList.toggle('is-picked', b.getAttribute('data-qtag') === target.tag);
-    });
-  }
-  function openQuickNoteFollowupForRecord(record) {
-    if (!record || !record.id) return;
-    state.lastQuickParkingId = null;
-    if (quickParkFollowup) quickParkFollowup.classList.remove('show');
-    // v7.36：簡易版取消記位置後的「順手改名或選分類」提示列，維持單純一鍵記下體驗（專業版保留）
-    if (settings && settings.simpleMode) {
-      state.lastQuickNoteId = null;
-      return;
-    }
-    state.lastQuickNoteId = record.id;
-    if ($('quickNoteNameInput')) $('quickNoteNameInput').value = '';
-    if ($('quickNoteFollowup')) $('quickNoteFollowup').classList.add('show');
-    syncQuickNoteFollowupState();
-  }
   function togglePinState(id) {
     if (guardIdbHydrating('切換置頂')) return;
     const item = state.locations.find(x => x.id === id);
@@ -6126,6 +6069,10 @@
     saveData({ trackChange: false, deferred: true });
     refreshViews({ scope: 'list-state' });
     showToast(item.pinned ? `📌 已置頂「${item.note}」` : `已取消置頂「${item.note}」`);
+    // v7.78：共編紀錄切換置頂時靜默同步至外部資料表
+    if (item.cloudSynced && typeof syncCloudRecordMutation === 'function') {
+      syncCloudRecordMutation('update', item, { silentSuccess: true, silentError: true, skipRefresh: true });
+    }
   }
   // v5.95：共用單筆快速更改分類核心邏輯、懸浮選單與左滑收合輔助
   let quickTagPopoverState = { id: null };
@@ -6403,15 +6350,20 @@
     if (guardIdbHydrating('隱藏紀錄')) return;
     const item = state.locations.find(x => x.id === id);
     if (!item || item.archived) return;
+    const prevSnapshot = { ...item };
     const snap = snapshotForUndo();
     item.archived = true;
-    if (state.lastQuickParkingId === id) {
-      state.lastQuickParkingId = null;
-      if (quickParkFollowup) quickParkFollowup.classList.remove('show');
-    }
     saveData({ trackChange: true });
     refreshViews({ scope: 'full', updateMap: true });
-    offerUndo(`🙈 已將「${item.note}」移至隱藏紀錄（可於「已隱藏」分頁查閱）`, snap);
+    const isCloud = !!item.cloudSynced;
+    if (isCloud && typeof syncCloudRecordMutation === 'function') {
+      syncCloudRecordMutation('update', item, { silentSuccess: true, silentError: true, skipRefresh: true });
+    }
+    offerUndo(`🙈 已將「${item.note}」移至隱藏紀錄（可於「已隱藏」分頁查閱）`, snap, isCloud ? () => {
+      if (typeof syncCloudRecordMutation === 'function') {
+        syncCloudRecordMutation('update', prevSnapshot, { silentSuccess: true, silentError: true, skipRefresh: true });
+      }
+    } : null);
   }
   // v7.52：專業版仿造簡易版「🚀 一鍵導航」，同時渲染「📍 最新紀錄點（最新 2 筆非停車有效座標點）」與「🚗 目前停車位」
   function renderProSmartReturnCard() {
@@ -6696,7 +6648,8 @@
       routeStops: cloneSmallObj(state.routeStops)
     };
   }
-  function offerUndo(msg, snap) {
+  // v7.78：支援選填 onAfterUndo 回呼，供雙向同步紀錄於復原後補回或還原外部資料表
+  function offerUndo(msg, snap, onAfterUndo) {
     showToast(msg, '復原', () => {
       abortBatchRetryMissingCoords();
       if (Array.isArray(snap)) {
@@ -6721,11 +6674,13 @@
       clearAllGeoCache(true);
       state.selectedIds.clear();
       syncRouteStopsWithState();
-      syncQuickParkFollowupState();
       ensureValidActiveTag();
       saveData({ trackChange: false });
       refreshViews();
       showToast('↩️ 已復原');
+      if (typeof onAfterUndo === 'function') {
+        try { onAfterUndo(); } catch (e) {}
+      }
     }, 8000);
   }
   function fmtDate(ms) {
@@ -7823,6 +7778,7 @@
           <button class="sheet-tile" type="button" data-edit-act="assign-slot"><span class="sheet-tile-icon">⭐</span><span>${simpleSlotLabel}</span></button>
           <a class="sheet-tile" href="${mapHref}" data-scheme="${esc(googleSchemeHref)}" target="_blank" rel="noopener noreferrer"><span class="sheet-tile-icon">🌐</span><span>Google 地圖</span></a>
         </div>
+        <button class="sheet-item" type="button" data-edit-act="save-cloud">${item.cloudSynced ? '☁️ 已同步至共編資料表' : '☁️ 存入共編資料表'}</button>
         ${simpleArchiveBtn}
         <button class="sheet-item danger" type="button" data-edit-act="delete">🗑️ 刪除這個地點</button>
         <button class="sheet-item cancel" type="button" data-edit-act="close">關閉</button>
@@ -7852,6 +7808,7 @@
         <a class="sheet-tile-row" href="${mapHref}" data-scheme="${esc(googleSchemeHref)}" target="_blank" rel="noopener noreferrer">🌐 Google 地圖</a>
         <button class="sheet-tile-row" type="button" data-edit-act="assign-slot">${fullSlotLabel}</button>
       </div>
+      <button class="sheet-tile-row" type="button" data-edit-act="save-cloud" style="width:100%; margin-bottom:7px;">${item.cloudSynced ? '☁️ 已同步至共編資料表' : '☁️ 存入共編資料表'}</button>
       <button class="sheet-more-toggle" type="button" data-edit-toggle-more="1">▾ 更多操作（置頂、隱藏、其他複製）</button>
       <div id="editActionsMoreBox" class="sheet-more-box">
         <div class="sheet-grid-2">
@@ -7939,11 +7896,13 @@
     `;
     actionSheet.classList.add('show');
   }
-  function focusSingleRecordOnMap(id) {
+  // v7.77：支援記錄來源是否為「☁️ 共編資料」，以便在地圖頂部顯示快捷返回按鈕
+  function focusSingleRecordOnMap(id, opts) {
     if (!id) return;
     state.selectedIds.clear();
     state.selectedIds.add(id);
     state.mapForceAllMode = false;
+    state.mapOpenedFromCloud = !!(opts && opts.fromCloud);
     switchMainPage('page-map');
   }
   function handleSheetClick(e) {
@@ -8087,13 +8046,22 @@
     if (guardIdbHydrating('切換隱藏狀態')) return;
     const item = state.locations.find(x => x.id === id);
     if (!item) return;
+    const prevSnapshot = { ...item };
     const snap = snapshotForUndo();
     item.archived = !item.archived;
     saveData({ trackChange: true });
     updateBackupUI();
     // v7.12：單筆隱藏／恢復改用局部列表與地圖重繪，避免重建整個日曆與標籤下拉選單
     refreshViews({ scope: 'list-state', updateMap: true });
-    offerUndo(item.archived ? `🙈 已隱藏「${item.note}」` : `📤 已恢復顯示「${item.note}」`, snap);
+    const isCloud = !!item.cloudSynced;
+    if (isCloud && typeof syncCloudRecordMutation === 'function') {
+      syncCloudRecordMutation('update', item, { silentSuccess: true, silentError: true, skipRefresh: true });
+    }
+    offerUndo(item.archived ? `🙈 已隱藏「${item.note}」` : `📤 已恢復顯示「${item.note}」`, snap, isCloud ? () => {
+      if (typeof syncCloudRecordMutation === 'function') {
+        syncCloudRecordMutation('update', prevSnapshot, { silentSuccess: true, silentError: true, skipRefresh: true });
+      }
+    } : null);
   }
   // v5.99：整併批次完成／置頂切換共用邏輯，並套用延遲寫入與局部刷新
   function batchToggleSelectedBooleanField(field, actionLabel, getMsg) {
@@ -13114,14 +13082,6 @@
       accuracy: cur.accuracy || 0,
       timestamp: nowTimeStr()
     }, { trackChange: true, keepOldParking: keepOld });
-    if (chosenTag === '停車') {
-      state.lastQuickParkingId = record.id;
-      quickParkSlotInput.value = '';
-      $('quickParkFollowupTitle').textContent = `🅿️ 已記「${record.note}」｜可補填車格`;
-      quickParkFollowup.classList.add('show');
-    } else {
-      openQuickNoteFollowupForRecord(record);
-    }
     // v5.98：已移除無效的 quickRecordTypeSelect 重設分支
     refreshViews();
     setCurrentAddrDetailsOpen(false);
@@ -13219,27 +13179,6 @@
       accuracy: acc,
       timestamp: nowTimeStr()
     }, { trackChange: true, keepOldParking: ctx.keepOld });
-    if (ctx.isOneTap && ctx.chosenTag === '停車') {
-      state.lastQuickNoteId = null;
-      if ($('quickNoteFollowup')) $('quickNoteFollowup').classList.remove('show');
-      if (settings && settings.simpleMode) {
-        // v7.37：簡易版取消記停車位後補填車格列（改由目前停車位大卡片之「編輯車格」修改）
-        state.lastQuickParkingId = null;
-        if (quickParkFollowup) quickParkFollowup.classList.remove('show');
-      } else {
-        state.lastQuickParkingId = record.id;
-        quickParkSlotInput.value = '';
-        $('quickParkFollowupTitle').textContent = `🅿️ 已記「${record.note}」｜可補填車格`;
-        quickParkFollowup.classList.add('show');
-      }
-    } else if (ctx.isOneTap) {
-      openQuickNoteFollowupForRecord(record);
-    } else {
-      quickParkFollowup.classList.remove('show');
-      if ($('quickNoteFollowup')) $('quickNoteFollowup').classList.remove('show');
-      state.lastQuickParkingId = null;
-      state.lastQuickNoteId = null;
-    }
     if (!ctx.isOneTap) {
       collapseSearchCardAfterSaveIfEnabled();
     }
@@ -13327,8 +13266,6 @@
         });
         if (slotUpdated) persistQuickNavSlots();
         syncRouteStopsWithState();
-        syncQuickParkFollowupState();
-        syncQuickNoteFollowupState();
         saveData({ trackChange: false });
         // v7.11：單筆背景補查僅重繪列表、近期與地圖視圖，避免重建完整日曆與所有標籤選單
         refreshViews({ scope: 'light', updateMap: true });
@@ -14227,7 +14164,6 @@
     state.pendingDupGroups = [];
     dupModal.classList.remove('show');
     syncRouteStopsWithState(routeRemap);
-    syncQuickParkFollowupState(routeRemap);
     saveData({ trackChange: true });
     refreshViews();
     offerUndo(`🧹 已合併 ${mergedCount} 筆重複紀錄`, snap);
@@ -15447,6 +15383,9 @@
               <span class="record-title" ${isSelecting ? '' : 'data-act="toggle-expand" title="點擊展開或收合完整資訊"'}>${esc(item.note)}</span>
             </div>
             <div class="record-top-acts">
+              ${!isSelecting ? (item.cloudSynced
+                ? '<span class="record-cloud-synced-badge" title="此紀錄已與外部共編資料表同步">☁️ 已共編</span>'
+                : '<button class="record-cloud-btn" type="button" data-act="save-cloud" aria-label="存入共編" title="一鍵將此筆紀錄存入外部共編資料表">☁️ 存共編</button>') : ''}
               <button class="more-btn" type="button" data-act="more" aria-label="更多操作">⋯</button>
             </div>
           </div>
@@ -16237,16 +16176,6 @@
     if ($('editPinnedChk')) $('editPinnedChk').checked = !!item.pinned;
     if ($('editArchivedChk')) $('editArchivedChk').checked = !!item.archived;
     renderEditActionsPane(item);
-    const quickRenameHintEl = $('editQuickRenameHint');
-    if (quickRenameHintEl) {
-      if (opts && opts.promptRenameHint) {
-        quickRenameHintEl.textContent = '💡 已存入純門牌地址！可直接補上「朋友家」、「取貨點」、「停車處」等好記名稱（保留完整地址與導航座標）';
-        quickRenameHintEl.style.display = 'block';
-      } else {
-        quickRenameHintEl.textContent = '';
-        quickRenameHintEl.style.display = 'none';
-      }
-    }
     const initTab = (opts && opts.initialTab === 'actions') ? 'actions' : 'edit';
     switchEditModalTab(initTab);
     editModal.classList.add('show');
@@ -16255,14 +16184,6 @@
         try {
           $('editSlot').focus();
           $('editSlot').select();
-        } catch (e) {}
-      }, 40);
-    }
-    if (initTab === 'edit' && opts && opts.promptRenameHint && $('editNote')) {
-      setTimeout(() => {
-        try {
-          $('editNote').focus();
-          $('editNote').select();
         } catch (e) {}
       }, 40);
     }
@@ -16298,6 +16219,7 @@
     const nextNote = rawNote ? (normalizeLegacyNoteText(rawNote) || toTraditionalZhTw(rawNote) || rawNote) : item.note;
     // v7.1／v7.36：簡易版修改名稱、分類圖示與停車車格／樓層，略過隱藏進階欄位的時間／座標格式驗證
     if (settings && settings.simpleMode) {
+      const prevSnapshot = { ...item };
       const snap = snapshotForUndo();
       const prevNote = item.note;
       const pickedTag = (editTagSelect && editTagSelect.value && editTagSelect.value !== '__CUSTOM__')
@@ -16330,7 +16252,16 @@
       syncRouteStopsWithState();
       saveData({ trackChange: true });
       refreshViews();
-      offerUndo('✏️ 已更新紀錄資料', snap);
+      const updatedSnapshot = { ...item };
+      const isCloud = !!item.cloudSynced;
+      if (isCloud && typeof syncCloudRecordMutation === 'function') {
+        syncCloudRecordMutation('update', updatedSnapshot);
+      }
+      offerUndo('✏️ 已更新紀錄資料', snap, isCloud ? () => {
+        if (typeof syncCloudRecordMutation === 'function') {
+          syncCloudRecordMutation('update', prevSnapshot, { silentSuccess: true });
+        }
+      } : null);
       return;
     }
     let nextTag = editTagSelect.value;
@@ -16370,6 +16301,7 @@
       nextLat = parsedCoord.lat.toFixed(6);
       nextLng = parsedCoord.lng.toFixed(6);
     }
+    const prevSnapshot = { ...item };
     const snap = snapshotForUndo();
     const prevNote = item.note;
     item.note = nextNote;
@@ -16416,7 +16348,17 @@
     syncRouteStopsWithState();
     saveData({ trackChange: true });
     refreshViews();
-    offerUndo('✏️ 已更新紀錄', snap);
+    // v7.78：若編輯對象為雲端共編紀錄，自動雙向同步更新至 Google 試算表，並於復原時同步回推舊版
+    const updatedSnapshot = { ...item };
+    const isCloud = !!item.cloudSynced;
+    if (isCloud && typeof syncCloudRecordMutation === 'function') {
+      syncCloudRecordMutation('update', updatedSnapshot);
+    }
+    offerUndo('✏️ 已更新紀錄', snap, isCloud ? () => {
+      if (typeof syncCloudRecordMutation === 'function') {
+        syncCloudRecordMutation('update', prevSnapshot, { silentSuccess: true });
+      }
+    } : null);
   }
   function copyTextSafe(text, okMsg) {
     if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -16515,10 +16457,18 @@
         state.expandedIds.delete(id);
         state.batchExportCheckedIds.delete(id);
         syncRouteStopsWithState();
-        syncQuickParkFollowupState();
         saveData({ trackChange: true });
         refreshViews();
-        offerUndo(`🗑️ 已刪除「${removed.note}」`, snap);
+        // v7.78：若刪除對象為共編雲端紀錄，同步向外部試算表送出刪除請求，復原時補回雲端
+        const isCloud = !!(removed && removed.cloudSynced);
+        if (isCloud && typeof syncCloudRecordMutation === 'function') {
+          syncCloudRecordMutation('delete', removed);
+        }
+        offerUndo(`🗑️ 已刪除「${removed.note}」`, snap, isCloud ? () => {
+          if (typeof syncCloudRecordMutation === 'function') {
+            syncCloudRecordMutation('create', removed, { silentSuccess: true });
+          }
+        } : null);
       }
     });
   }
@@ -16542,6 +16492,8 @@
           invalidateGeoCacheById(id);
           state.batchExportCheckedIds.delete(id);
         });
+        // v7.78：先擷取本次批次刪除內含的雲端共編紀錄，刪除後同步向外部試算表請求刪除
+        const removedCloudItems = state.locations.filter(x => x && state.selectedIds.has(x.id) && x.cloudSynced);
         state.locations = state.locations.filter(x => !state.selectedIds.has(x.id));
         state.selectedIds.clear();
         // v7.28／v7.65：批次刪除清空選取項後（選取數為 0）統一自動退出多選模式
@@ -16549,10 +16501,18 @@
           setSelectMode(false, false);
         }
         syncRouteStopsWithState();
-        syncQuickParkFollowupState();
         saveData({ trackChange: true });
         refreshViews();
-        offerUndo(`🗑️ 已刪除 ${curCount} 筆`, snap);
+        if (removedCloudItems.length > 0 && typeof syncCloudRecordMutation === 'function') {
+          syncCloudRecordMutation('batch_delete', removedCloudItems);
+        }
+        offerUndo(`🗑️ 已刪除 ${curCount} 筆`, snap, removedCloudItems.length > 0 ? async () => {
+          if (typeof syncCloudRecordMutation === 'function') {
+            for (let i = 0; i < removedCloudItems.length; i++) {
+              await syncCloudRecordMutation('create', removedCloudItems[i], { silentSuccess: true, skipRefresh: i < removedCloudItems.length - 1 });
+            }
+          }
+        } : null);
       }
     });
   }
@@ -18273,7 +18233,6 @@
     clearChainedRouteState();
     if (overwrittenRecords.length > 0) {
       syncRouteStopsWithState();
-      syncQuickParkFollowupState();
     }
     saveData({ trackChange: true });
     if (pv.format === 'json' && includeMeta && typeof resetListFilterStateOnly === 'function') {
@@ -20090,7 +20049,8 @@
       switchMainPage('page-list');
     });
   }
-  $('jumpBackToListFromMapBtn').addEventListener('click', () => { state.returnToSelectMode = false; switchMainPage('page-list'); });
+  $('jumpBackToListFromMapBtn').addEventListener('click', () => { state.returnToSelectMode = false; state.mapOpenedFromCloud = false; switchMainPage('page-list'); });
+  onEl('jumpBackToCloudFromMapBtn', 'click', () => { state.returnToSelectMode = false; state.mapOpenedFromCloud = false; switchMainPage('page-cloud'); });
   onEl('mapOfflinePanel', 'click', e => {
     const actBtn = e.target.closest('button[data-act]');
     if (!actBtn) return;
@@ -20349,25 +20309,6 @@
       });
     }
   });
-  // 停車一鍵紀錄後的快速補充條
-  bindFloorChips('quickParkFloorChips', 'data-qfloor', quickParkSlotInput);
-  $('saveQuickParkDetailBtn').addEventListener('click', () => {
-    if (guardIdbHydrating('儲存車格')) return;
-    const target = state.locations.find(x => x.id === state.lastQuickParkingId);
-    if (!target) {
-      quickParkFollowup.classList.remove('show');
-      return;
-    }
-    const slot = toTraditionalZhTw(quickParkSlotInput.value.trim()).trim();
-    target.parkSlot = slot;
-    saveData({ trackChange: true });
-    refreshViews();
-    quickParkFollowup.classList.remove('show');
-    showToast(slot ? `✅ 已更新車格「${slot}」` : '✅ 已清空車格資訊');
-  });
-  $('closeQuickParkFollowupBtn').addEventListener('click', () => {
-    quickParkFollowup.classList.remove('show');
-  });
   onEl('searchCardCollapsedBar', 'click', () => setSearchCardExpanded(true, true));
   onEl('collapseSearchCardBtn', 'click', () => setSearchCardExpanded(false, false));
   // v7.39：統一剪貼簿讀取與降級引導工具（區分「無權限／iframe 限制」與「剪貼簿為空」，並確保必有視覺聚焦＋Toast 回饋）
@@ -20431,48 +20372,6 @@
     showToast(toastMsg);
   }
   onEl('clearSearchDraftBtn', 'click', clearAllSearchDrafts);
-  // v7.22／v7.36：專業版記位置後非阻斷順手改名／選分類操作列綁定（簡易版已取消此列）
-  function applyQuickNoteRename(inputEl) {
-    if (guardIdbHydrating('修改名稱')) return;
-    const target = state.locations.find(x => x.id === state.lastQuickNoteId && !x.archived);
-    if (!target) {
-      if ($('quickNoteFollowup')) $('quickNoteFollowup').classList.remove('show');
-      return;
-    }
-    const nextName = toTraditionalZhTw((inputEl ? inputEl.value : '').trim()).trim();
-    if (!nextName) {
-      if ($('quickNoteFollowup')) $('quickNoteFollowup').classList.remove('show');
-      return;
-    }
-    target.note = nextName;
-    if ($('quickNoteNameInput')) $('quickNoteNameInput').value = '';
-    saveData({ trackChange: true });
-    refreshViews();
-    if ($('quickNoteFollowup')) $('quickNoteFollowup').classList.remove('show');
-    showToast(`✅ 已更新名稱為「${nextName}」`);
-  }
-  function applyQuickNoteTag(nextTag) {
-    if (guardIdbHydrating('變更分類')) return;
-    const target = state.locations.find(x => x.id === state.lastQuickNoteId && !x.archived);
-    if (!target || !nextTag) return;
-    target.tag = nextTag;
-    saveData({ trackChange: true });
-    syncQuickNoteFollowupState();
-    refreshViews({ scope: 'tag-change', updateMap: true });
-    showToast(`✅ 已改為「${nextTag}」分類`);
-  }
-  onEl('quickNoteTagChips', 'click', e => {
-    const btn = e.target.closest('button[data-qtag]');
-    if (!btn) return;
-    applyQuickNoteTag(btn.getAttribute('data-qtag'));
-  });
-  onEl('saveQuickNoteDetailBtn', 'click', () => applyQuickNoteRename($('quickNoteNameInput')));
-  onEl('quickNoteNameInput', 'keydown', e => {
-    if (e.key === 'Enter') { e.preventDefault(); applyQuickNoteRename($('quickNoteNameInput')); }
-  });
-  onEl('closeQuickNoteFollowupBtn', 'click', () => {
-    if ($('quickNoteFollowup')) $('quickNoteFollowup').classList.remove('show');
-  });
   // v7.52：專業版「一鍵導航 → 📍 最新紀錄點」點選卡片直接導航，點右上 ✎ 開啟編輯／隱藏
   onEl('proSmartLatestWrap', 'click', e => {
     const editBtn = e.target.closest('button[data-pro-smart-edit]');
@@ -21671,12 +21570,9 @@
     // v7.57：移除殘留空變數 customTitle，純門牌候選存入後維持提示補名
     const finalTitle = cand.name;
     hidePickedCandidatePanel(true);
+    // v7.84：取消搜尋純門牌存入時自動打開編輯／補名視窗，維持乾淨一鍵存入體驗
     const savedRec = saveSearchResultRecord(finalTitle, cand.address, cand.lat, cand.lng, chosenTag);
     if (savedRec) collapseSearchCardAfterSaveIfEnabled();
-    if (savedRec && typeof savedRec === 'object' && savedRec.id && cand.isPureAddressNoPoi) {
-      openEditModal(savedRec.id, { promptRenameHint: true });
-      showToast(`✅ 已存入「${savedRec.note}」，可直接補上朋友家／取貨點等好記名稱`);
-    }
   });
   onEl('pickedCandNameInput', 'input', e => syncPickedOverrideNotice(e.target.value));
   onEl('restoreCandRawNameBtn', 'click', () => {
@@ -21882,7 +21778,6 @@
         state.selectedIds.clear();
         clearChainedRouteState();
         syncRouteStopsWithState();
-        syncQuickParkFollowupState();
         resetListFilterStateOnly();
         saveData({ trackChange: true });
         refreshViews();
@@ -22066,6 +21961,9 @@
       } else if (act === 'more') {
         closeAllRecordSwipes();
         openActionSheet(id);
+      } else if (act === 'save-cloud') {
+        closeAllRecordSwipes();
+        saveSavedRecordToCloudShortcut(id, actBtn);
       }
       return;
     }
@@ -23337,6 +23235,7 @@
     }
     closeEditModalClean();
     if (act === 'assign-slot') openDirectSlotAssignModal(id);
+    if (act === 'save-cloud') saveSavedRecordToCloudShortcut(id);
     if (act === 'show-on-map') focusSingleRecordOnMap(id);
     if (act === 'pin') togglePinState(id);
     if (act === 'share') shareSingleRecord(id);
@@ -23598,7 +23497,6 @@
         state.routeStops = [];
         clearChainedRouteState();
         syncRouteStopsWithState();
-        syncQuickParkFollowupState();
         state.showImportTradPrompt = false;
         syncImportTradNormPrompt();
         resetListFilterStateOnly();
@@ -23878,7 +23776,6 @@
     });
     if (!state.locations.length && state.selectMode) setSelectMode(false, false);
     syncRouteStopsWithState();
-    syncQuickParkFollowupState();
     ensureValidActiveTag();
     saveData({ trackChange: true });
     refreshViews();
@@ -23909,9 +23806,7 @@
     const snap = snapshotForUndo();
     const targetIds = new Set(targets.map(x => x.id));
     state.locations.forEach(x => { if (targetIds.has(x.id)) x.archived = true; });
-    // v7.38：批次移入已隱藏後同步更新路線與快速追填／改名提示列狀態
     syncRouteStopsWithState();
-    syncQuickParkFollowupState();
     saveData({ trackChange: true });
     closeArchiveCleanupModal(false);
     refreshViews();
@@ -24114,7 +24009,8 @@
       return;
     }
     if (kind === 'geo_cache') { loadPersistedGeoCache(); return; }
-    if (kind === 'settings') { settings = loadSettings(); syncNavPrefControls(); updateBackupUI(); refreshViews(); return; }
+    // v7.77：跨分頁同步 settings 時一併同步外部網址欄位與共編頁面顯示
+    if (kind === 'settings') { settings = loadSettings(); syncNavPrefControls(); syncCloudApiUrlInputs(); updateBackupUI(); refreshViews(); return; }
     // v5.97：同步標籤樣式／自訂標籤時，一併刷新下拉選單確保工具箱與編輯框選項同步
     if (kind === 'tag_styles') { state.tagStyles = loadTagStyles(); syncAllTagSelects(); refreshViews(); return; }
     if (kind === 'custom_tags') { state.customTags = loadCustomTags(); syncAllTagSelects(); refreshViews(); return; }
@@ -24173,7 +24069,12 @@
     lastLoadedAt: 0,
     lastCount: 0,
     viewQuery: '',
-    viewTag: 'ALL'
+    viewTag: 'ALL',
+    // v7.83：固定轉址／JSON 指標網址解析短期快取
+    resolvedSourceUrl: '',
+    resolvedTargetUrl: '',
+    resolvedIsPointer: false,
+    resolvedAt: 0
   };
   // 初始化（同步標題與畫面的 APP_VERSION）
   document.title = `位置紀錄工作台 ${APP_VERSION}`;
@@ -24241,6 +24142,237 @@
   function isDataApiConfigured() {
     return !!getActiveDataApiUrl();
   }
+  // v7.83：固定網址指標（HTML 轉址頁／JSON 設定檔）自動解析工具，支援 Meta Refresh、JS location 轉址與 JSON 欄位指向 /exec
+  function isDirectAppsScriptExecUrl(urlStr) {
+    return /^https:\/\/script\.google\.com\/macros\/s\/[^/?#]+\/(?:exec|dev)(?:[?#]|$)/i.test(String(urlStr || '').trim());
+  }
+  // v7.85：格式化解析後目標 /exec 網址摘要，並同步更新三處設定面板顯示
+  function formatResolvedTargetUrlSummary(targetUrl) {
+    const u = String(targetUrl || '').trim();
+    if (!u) return '';
+    const m = u.match(/^(https:\/\/script\.google\.com\/macros\/s\/)([^/?#]+)(\/(?:exec|dev).*)$/i);
+    if (m && m[2].length > 18) {
+      return `${m[1]}${m[2].slice(0, 8)}...${m[2].slice(-6)}${m[3]}`;
+    }
+    return u.length > 68 ? `${u.slice(0, 40)}...${u.slice(-22)}` : u;
+  }
+  function syncCloudApiResolvedHints() {
+    if (typeof document === 'undefined') return;
+    const rawActive = typeof getActiveDataApiUrl === 'function' ? getActiveDataApiUrl() : '';
+    const hasResolvedTarget = !!(
+      rawActive &&
+      !isDirectAppsScriptExecUrl(rawActive) &&
+      cloudSyncState.resolvedSourceUrl === rawActive &&
+      cloudSyncState.resolvedTargetUrl
+    );
+    const summaryText = hasResolvedTarget
+      ? `↪️ 目前解析目標：${formatResolvedTargetUrlSummary(cloudSyncState.resolvedTargetUrl)}`
+      : '';
+    ['cloudApiResolvedHint', 'cloudPageResolvedHint', 'toolsCloudApiResolvedHint'].forEach(id => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      if (hasResolvedTarget) {
+        el.textContent = summaryText;
+        el.title = cloudSyncState.resolvedTargetUrl;
+        el.style.display = 'block';
+      } else {
+        el.textContent = '';
+        el.removeAttribute('title');
+        el.style.display = 'none';
+      }
+    });
+  }
+  function clearResolvedApiUrlCache() {
+    cloudSyncState.resolvedSourceUrl = '';
+    cloudSyncState.resolvedTargetUrl = '';
+    cloudSyncState.resolvedIsPointer = false;
+    cloudSyncState.resolvedAt = 0;
+    syncCloudApiResolvedHints();
+  }
+  function decodeBasicHtmlEntities(str) {
+    return String(str || '')
+      .replace(/&amp;/gi, '&')
+      .replace(/&#38;/g, '&')
+      .replace(/&quot;/g, '"')
+      .replace(/&#39;/g, "'")
+      .replace(/&lt;/g, '<')
+      .replace(/&gt;/g, '>');
+  }
+  function extractRedirectTargetFromHtml(htmlText, baseUrl) {
+    const rawHtml = String(htmlText || '');
+    if (!rawHtml.trim()) return '';
+    const resolveAbs = candidate => {
+      const cleaned = decodeBasicHtmlEntities(String(candidate || '').trim()).replace(/^['"]|['"]$/g, '').trim();
+      if (!cleaned || /^javascript:/i.test(cleaned) || cleaned.startsWith('#')) return '';
+      try {
+        const abs = new URL(cleaned, baseUrl).toString();
+        return /^https?:\/\/.+/i.test(abs) ? abs : '';
+      } catch (e) {
+        return /^https?:\/\/.+/i.test(cleaned) ? cleaned : '';
+      }
+    };
+    const metaTags = rawHtml.match(/<meta\b[^>]*>/gi) || [];
+    for (let i = 0; i < metaTags.length; i++) {
+      const tag = metaTags[i];
+      if (!/http-equiv\s*=\s*(?:"refresh"|'refresh'|refresh\b)/i.test(tag)) continue;
+      const contentMatch = tag.match(/content\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i);
+      const contentVal = contentMatch ? (contentMatch[1] ?? contentMatch[2] ?? contentMatch[3] ?? '') : '';
+      const urlMatch = contentVal.match(/url\s*=\s*(?:"([^"]*)"|'([^']*)'|([^;\s"']+))/i);
+      if (urlMatch) {
+        const cand = resolveAbs(urlMatch[1] ?? urlMatch[2] ?? urlMatch[3] ?? '');
+        if (cand) return cand;
+      }
+    }
+    const scriptBlocks = [];
+    rawHtml.replace(/<script\b[^>]*>([\s\S]*?)<\/script>/gi, (_, code) => {
+      scriptBlocks.push(code || '');
+      return '';
+    });
+    const combinedScripts = scriptBlocks
+      .join('\n')
+      .replace(/\/\*[\s\S]*?\*\//g, '')
+      .replace(/(^|[^:])\/\/.*$/gm, '$1');
+    const jsPatterns = [
+      /(?:window|top|self|document)?\.?location\.(?:replace|assign)\(\s*(['"])([^'"]+)\1\s*\)/i,
+      /(?:window|top|self|document)?\.?location(?:\.href)?\s*=\s*(['"])([^'"]+)\1/i
+    ];
+    for (let i = 0; i < jsPatterns.length; i++) {
+      const m = combinedScripts.match(jsPatterns[i]);
+      if (m && m[2]) {
+        const cand = resolveAbs(m[2]);
+        if (cand) return cand;
+      }
+    }
+    const gasMatch = rawHtml.match(/https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/(?:exec|dev)(?:\?[^\s"'<>)]*)?/i);
+    if (gasMatch && gasMatch[0]) {
+      const cand = resolveAbs(gasMatch[0]);
+      if (cand) return cand;
+    }
+    const aMatch = rawHtml.match(/<a\b[^>]*\bhref\s*=\s*(['"])(https?:\/\/[^'"]+)\1/i);
+    if (aMatch && aMatch[2]) {
+      const cand = resolveAbs(aMatch[2]);
+      if (cand) return cand;
+    }
+    return '';
+  }
+  function extractPointerTargetFromJson(parsedJson, baseUrl) {
+    if (!parsedJson || Array.isArray(parsedJson) || typeof parsedJson !== 'object') return '';
+    if (Array.isArray(parsedJson.data) || Array.isArray(parsedJson.items) || Array.isArray(parsedJson.records)) {
+      return '';
+    }
+    const keys = ['apiUrl', 'execUrl', 'scriptUrl', 'redirectUrl', 'redirect', 'targetUrl', 'target', 'url', 'endpoint'];
+    for (let i = 0; i < keys.length; i++) {
+      const val = parsedJson[keys[i]];
+      if (typeof val === 'string' && val.trim()) {
+        try {
+          const abs = new URL(val.trim(), baseUrl).toString();
+          if (/^https?:\/\/.+/i.test(abs)) return abs;
+        } catch (e) {}
+      }
+    }
+    return '';
+  }
+  async function resolveExternalDataApiUrl(rawUrl, opts) {
+    const sourceUrl = String(rawUrl || '').trim();
+    if (!sourceUrl) return { apiUrl: '', isPointer: false };
+    if (isDirectAppsScriptExecUrl(sourceUrl)) {
+      return { apiUrl: sourceUrl, isPointer: false };
+    }
+    const o = opts || {};
+    const now = Date.now();
+    if (
+      !o.force &&
+      cloudSyncState.resolvedSourceUrl === sourceUrl &&
+      cloudSyncState.resolvedTargetUrl &&
+      (now - (cloudSyncState.resolvedAt || 0)) < 300000
+    ) {
+      return {
+        apiUrl: cloudSyncState.resolvedTargetUrl,
+        isPointer: !!cloudSyncState.resolvedIsPointer
+      };
+    }
+    let currentUrl = sourceUrl;
+    let resolvedViaPointer = false;
+    const visited = new Set();
+    for (let hop = 0; hop < 3; hop++) {
+      if (isDirectAppsScriptExecUrl(currentUrl)) break;
+      if (visited.has(currentUrl)) {
+        throw new Error('固定轉址網址發生循環重導，請檢查轉址目標設定');
+      }
+      visited.add(currentUrl);
+      const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      const timer = ctrl ? setTimeout(() => ctrl.abort(), 12000) : null;
+      let res;
+      try {
+        const sep = currentUrl.includes('?') ? '&' : '?';
+        const reqUrl = `${currentUrl}${sep}_ptr_t=${Date.now()}`;
+        res = await fetch(reqUrl, {
+          method: 'GET',
+          mode: 'cors',
+          credentials: 'omit',
+          cache: 'no-store',
+          redirect: 'follow',
+          ...(ctrl ? { signal: ctrl.signal } : {})
+        });
+      } catch (ptrErr) {
+        if (timer) clearTimeout(timer);
+        if (ptrErr && ptrErr.name === 'AbortError') throw ptrErr;
+        const rawErr = String((ptrErr && ptrErr.message) || '');
+        if (/failed to fetch|load failed|networkerror|network request failed/i.test(rawErr)) {
+          throw new Error('無法讀取固定轉址網址（跨網域 CORS 受限或網路中斷；建議將轉址 .html／.json 放在支援 CORS 的空間如 GitHub Pages，或直接貼上 Apps Script /exec 網址）');
+        }
+        throw ptrErr;
+      } finally {
+        if (timer) clearTimeout(timer);
+      }
+      if (!res.ok) {
+        throw new Error(`無法讀取固定轉址網址（HTTP ${res.status}）`);
+      }
+      const finalFetchedUrl = (res.url && /^https?:\/\//i.test(res.url)) ? res.url : currentUrl;
+      if (isDirectAppsScriptExecUrl(finalFetchedUrl)) {
+        currentUrl = finalFetchedUrl;
+        resolvedViaPointer = true;
+        break;
+      }
+      const bodyText = await res.text();
+      let parsed = null;
+      let isJsonBody = false;
+      try {
+        parsed = bodyText ? JSON.parse(bodyText) : null;
+        isJsonBody = parsed !== null && typeof parsed === 'object';
+      } catch (e) {}
+      if (isJsonBody) {
+        const jsonTarget = extractPointerTargetFromJson(parsed, finalFetchedUrl);
+        if (jsonTarget && jsonTarget !== currentUrl && jsonTarget !== finalFetchedUrl) {
+          currentUrl = jsonTarget;
+          resolvedViaPointer = true;
+          continue;
+        }
+        if (Array.isArray(parsed) || Array.isArray(parsed.data) || Array.isArray(parsed.items) || Array.isArray(parsed.records) || parsed.ok === false || parsed.error) {
+          break;
+        }
+        throw new Error('固定轉址 JSON 設定檔內找不到目標網址（請加入 "apiUrl": "https://script.google.com/.../exec"）');
+      }
+      const htmlTarget = extractRedirectTargetFromHtml(bodyText, finalFetchedUrl);
+      if (!htmlTarget) {
+        throw new Error('固定轉址 HTML 頁內找不到目標網址（請加入 <meta http-equiv="refresh" content="0;url=...">、location.replace("...") 或 /exec 連結）');
+      }
+      if (htmlTarget === currentUrl || htmlTarget === finalFetchedUrl) {
+        throw new Error('固定轉址 HTML 指向自身網址，請檢查目標 /exec 網址是否正確');
+      }
+      currentUrl = htmlTarget;
+      resolvedViaPointer = true;
+    }
+    cloudSyncState.resolvedSourceUrl = sourceUrl;
+    cloudSyncState.resolvedTargetUrl = currentUrl;
+    cloudSyncState.resolvedIsPointer = resolvedViaPointer;
+    cloudSyncState.resolvedAt = Date.now();
+    syncCloudApiResolvedHints();
+    return {
+      apiUrl: currentUrl,
+      isPointer: resolvedViaPointer
+    };
+  }
   function getCloudSyncedRecords() {
     return (Array.isArray(state.locations) ? state.locations : []).filter(r => r && r.cloudSynced);
   }
@@ -24301,7 +24433,9 @@
     const hint = $('toolsCloudApiStatusHint');
     if (hint) {
       if (uiSavedUrl && isValidExternalHttpUrl(uiSavedUrl)) {
-        hint.textContent = '✅ 目前使用畫面上儲存的外部 Apps Script 網址。';
+        hint.textContent = isDirectAppsScriptExecUrl(uiSavedUrl)
+          ? '✅ 目前使用畫面上儲存的外部 Apps Script 網址。'
+          : '✅ 目前使用固定轉址／設定網址（連線讀寫時將自動解析目標 /exec）。';
         hint.style.color = '#15803d';
       } else if (activeUrl) {
         hint.textContent = '✅ 目前使用程式碼預設的 DATA_API_URL 網址。';
@@ -24311,6 +24445,7 @@
         hint.style.color = '';
       }
     }
+    syncCloudApiResolvedHints();
   }
   function promptCloudApiSetup() {
     const listPage = $('page-list');
@@ -24354,22 +24489,52 @@
       showToast('⚠️ 這看起來是編輯頁網址（/edit），請改貼「部署 → 網頁應用程式」產生的 /exec 網址', null, null, 5000);
       return false;
     }
+    clearResolvedApiUrlCache();
     settings.externalApiUrl = cleaned;
     persistSettings();
     syncCloudApiUrlInputs();
     setCloudApiSetupExpanded(false);
-    showToast('💾 已儲存外部網址，正在連線讀取試算表...');
-    return await fetchExternalSheetData({ manual: true, silentSuccess: false, silentError: false });
+    showToast(isDirectAppsScriptExecUrl(cleaned) ? '💾 已儲存外部網址，正在連線讀取試算表...' : '💾 已儲存固定網址，正在自動解析轉址目標並連線...');
+    return await fetchExternalSheetData({ manual: true, forceResolvePointer: true, silentSuccess: false, silentError: false });
+  }
+  // v7.77／v7.80：將 Apps Script 連線錯誤訊息轉為清楚可排查的繁體中文說明（區分離線與 CORS）
+  function formatExternalApiErrorMsg(err) {
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      return '目前裝置處於離線狀態，請確認網路連線後重試';
+    }
+    if (!err) return '網路或伺服器異常';
+    if (err.name === 'AbortError') return '連線逾時（15 秒內未回應，請稍後重試）';
+    const rawMsg = String(err.message || '').trim();
+    if (/failed to fetch|load failed|networkerror|network request failed/i.test(rawMsg)) {
+      return '無法連線或跨網域請求受阻（若先前正常，可能是手機網路切換暫斷或瀏覽器阻擋跨站重導；請點「重新整理」重試，或確認 Apps Script 部署權限為「所有人」）';
+    }
+    if (/getSheetByName|getActiveSpreadsheet|找不到試算表/i.test(rawMsg)) {
+      return 'Apps Script 未綁定試算表（getActiveSpreadsheet 為 null）：請於腳本填入 SPREADSHEET_ID，或改從試算表「擴充功能 → Apps Script」開啟部署';
+    }
+    if (err.name === 'SyntaxError' || /unexpected token|unexpected end of json|is not valid json|json\.parse/i.test(rawMsg)) {
+      return '回傳內容非 JSON 格式（請確認網址為 /exec 部署網頁應用程式，或固定轉址頁可正確解析至 /exec）';
+    }
+    return rawMsg || '網路錯誤';
   }
   function clearExternalApiUrlFromUi() {
+    clearResolvedApiUrlCache();
     settings.externalApiUrl = '';
     persistSettings();
     syncCloudApiUrlInputs();
     if (isDataApiConfigured()) {
       updateCloudSyncStatusBar('ok', '☁️ 已清除自訂網址，改回使用程式碼預設 DATA_API_URL');
-      showToast('已清除畫面儲存網址，回復程式碼預設');
+      showToast('已清除畫面儲存網址，回復固定預設網址');
       fetchExternalSheetData({ manual: true, silentSuccess: false, silentError: false });
     } else {
+      // v7.77：若已無任何外部網址設定，同步清除殘留的 cloudSynced 紀錄，避免徽章與列表殘留舊雲端資料
+      const prevLen = state.locations.length;
+      state.locations = state.locations.filter(r => r && !r.cloudSynced);
+      cloudSyncState.lastLoadedAt = 0;
+      cloudSyncState.lastCount = 0;
+      if (state.locations.length !== prevLen) {
+        saveData();
+      }
+      refreshViews();
       updateCloudSyncStatusBar('warn', '☁️ 尚未設定外部資料表網址，請點右側「⚙️ 設定網址」直接貼上');
       showToast('🗑️ 已清除外部網址（已保留所有本機紀錄）');
     }
@@ -24450,10 +24615,12 @@
     }
 
     if (cloudRecords.length === 0) {
+      const isErr = cloudSyncState.statusTone === 'err';
       listEl.innerHTML = `
         <div class="cloud-page-empty">
-          <div style="font-size:1.02rem; font-weight:800; color:#0f172a; margin-bottom:6px;">目前 Google 試算表中尚無共編資料</div>
-          <div>在「📍 記位置」查詢地點後點擊 <b>「☁️ 一鍵存入」</b>，或請共編成員新增資料後按右上角 <b>「🔄 重新整理」</b>，資料就會即時出現在此分頁。</div>
+          <div style="font-size:1.02rem; font-weight:800; color:${isErr ? '#b91c1c' : '#0f172a'}; margin-bottom:6px;">${isErr ? '⚠️ 無法讀取外部 Google 試算表資料' : '目前 Google 試算表中尚無共編資料'}</div>
+          <div>${isErr ? esc(cloudSyncState.statusText || '請檢查網路連線或 Apps Script 部署權限後重試。') : '在「📍 記位置」查詢地點後點擊 <b>「☁️ 一鍵存入」</b>，或請共編成員新增資料後按右上角 <b>「🔄 重新整理」</b>，資料就會即時出現在此分頁。'}</div>
+          ${isErr ? `<div style="margin-top:10px;"><button type="button" id="cloudPageEmptyRetryBtn" class="btn-primary btn-xs">🔄 重新嘗試連線</button></div>` : ''}
         </div>
       `;
       return;
@@ -24497,12 +24664,17 @@
             <a class="nav-link" href="${esc(gMapHref)}" target="_blank" rel="noopener noreferrer">🌐 Google 地圖</a>
             ${hasCoord ? `<button type="button" class="btn-outline" data-cloud-act="map" data-id="${esc(item.id)}">🗺️ 地圖看</button>` : ''}
             <button type="button" class="btn-outline" data-cloud-act="copy" data-id="${esc(item.id)}">📋 複製地址</button>
+            <!-- v7.78：共編卡片直接支援雙向編輯與刪除同步，並保留「轉存本機」獨立副本功能 -->
+            <button type="button" class="btn-outline" data-cloud-act="edit" data-id="${esc(item.id)}">✏️ 編輯</button>
+            <button type="button" class="btn-outline" data-cloud-act="copy-to-local" data-id="${esc(item.id)}">📥 轉存本機</button>
+            <button type="button" class="btn-outline" style="color:var(--danger); border-color:#fecaca;" data-cloud-act="delete" data-id="${esc(item.id)}">🗑️ 刪除</button>
           </div>
         </div>
       `;
     }).join('');
   }
-  function buildExternalSheetPayload(rawItem) {
+  // v7.78：擴充 Payload 支援 action（create／update／delete）與完整狀態欄位，並完全相容舊版僅 appendRow 之 doPost
+  function buildExternalSheetPayload(rawItem, action) {
     const src = rawItem && typeof rawItem === 'object' ? rawItem : {};
     const rawTitle = String(src.title || src.note || src.name || '').trim();
     const title = (rawTitle ? (normalizeLegacyNoteText(rawTitle) || toTraditionalZhTw(rawTitle)) : '').trim() || '未命名地點';
@@ -24518,9 +24690,15 @@
     const tag = normalizeLegacyTag(src.tag || '行程');
     const timestamp = String(src.timestamp || nowTimeStr()).trim();
     const planDate = normalizeDateKey(src.planDate) || normalizeDateKey(timestamp) || getTodayDateKey();
-    const id = String(src.id || newId()).trim();
+    const id = String(src.cloudRawId || src.id || newId()).trim();
+    const rowIndexNum = Number(src.cloudRowIndex);
+    const hasRowIndex = Number.isInteger(rowIndexNum) && rowIndexNum >= 2;
     return {
+      action: action || 'create',
       id,
+      syntheticId: String(src.id || '').trim(),
+      hasExplicitId: src.cloudHasExplicitId !== undefined ? !!src.cloudHasExplicitId : !/^cloud_/.test(id),
+      ...(hasRowIndex ? { rowIndex: rowIndexNum, row: rowIndexNum, rowNumber: rowIndexNum } : {}),
       title,
       note: title,
       tag,
@@ -24530,7 +24708,10 @@
       coords: coordStr,
       googleMapUrl,
       planDate,
-      timestamp
+      timestamp,
+      parkSlot: String(src.parkSlot || '').trim(),
+      pinned: !!src.pinned,
+      archived: !!src.archived
     };
   }
   function stableCloudRowHash(str) {
@@ -24542,6 +24723,22 @@
     }
     return (h >>> 0).toString(36);
   }
+  // v7.80：將 ISO UTC 時間轉為本機顯示格式與日期鍵，並自動偵測試算表錯位欄位（如「時間」實為 id、「地址」實為分類、「緯度」實為日期、「經度」實為地址）
+  function parseExternalIsoLocal(raw) {
+    const s = String(raw || '').trim();
+    if (!s || !/^d{4}-d{2}-d{2}Td{2}:d{2}:d{2}/.test(s)) return null;
+    const d = new Date(s);
+    if (!Number.isFinite(d.getTime())) return null;
+    const pad = n => String(n).padStart(2, '0');
+    const dateKey = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+    const tsStr = `${d.getFullYear()}/${pad(d.getMonth() + 1)}/${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+    return { dateKey, tsStr };
+  }
+  function isLikelyExternalRecordId(val) {
+    const s = String(val || '').trim();
+    if (!s || /s|[/:]/.test(s)) return false;
+    return /^d{10,}_[a-z0-9_-]+$/i.test(s) || /^cloud_[a-z0-9_-]+$/i.test(s) || /^[a-z0-9_-]{14,}$/i.test(s);
+  }
   function mapExternalSheetRowToRecord(row, rowIdx, seenIds, existingById) {
     if (!row || typeof row !== 'object') return null;
     const titleRaw = row.title != null ? row.title
@@ -24549,22 +24746,47 @@
       : (row.name != null ? row.name
       : (row['標題'] != null ? row['標題']
       : (row['名稱'] != null ? row['名稱'] : ''))));
-    const addrRaw = row.address != null ? row.address
+    let addrRaw = row.address != null ? row.address
       : (row.fullAddress != null ? row.fullAddress
       : (row['完整地址'] != null ? row['完整地址']
       : (row['地址'] != null ? row['地址'] : '')));
-    const tagRaw = row.tag != null ? row.tag
+    let tagRaw = row.tag != null ? row.tag
       : (row.category != null ? row.category
-      : (row['分類'] != null ? row['分類'] : '行程'));
-    const tsRaw = row.timestamp != null ? row.timestamp
+      : (row['分類'] != null ? row['分類'] : ''));
+    const tsSource = row.timestamp != null ? row.timestamp
       : (row.createdAt != null ? row.createdAt
-      : (row['建立時間'] != null ? row['建立時間'] : nowTimeStr()));
-    const planDateRaw = row.planDate != null ? row.planDate : (row['日期'] != null ? row['日期'] : '');
+      : (row['建立時間'] != null ? row['建立時間'] : ''));
+    let planDateRaw = row.planDate != null ? row.planDate : (row['日期'] != null ? row['日期'] : '');
     const gmapRaw = row.googleMapUrl != null ? row.googleMapUrl
       : (row.mapUrl != null ? row.mapUrl
       : (row['Google地圖連結'] != null ? row['Google地圖連結'] : ''));
     let latVal = row.lat != null ? row.lat : (row.latitude != null ? row.latitude : row['緯度']);
     let lngVal = row.lng != null ? row.lng : (row.lon != null ? row.lon : (row.longitude != null ? row.longitude : row['經度']));
+    // 偵測常見錯位表頭：原本 7 欄中文表頭（「時間」「標題」「地址」「緯度」「經度」「地圖連結」「備註」）寫入 id/title/tag/planDate/address/lat/lng 之情境
+    const shiftedDateCandidate = row['緯度'];
+    const shiftedAddrCandidate = row['經度'];
+    const shiftedLatCandidate = row['地圖連結'];
+    const shiftedLngCandidate = row['備註'];
+    const hasShiftedCols =
+      !row.address &&
+      shiftedDateCandidate != null &&
+      /^d{4}-d{2}-d{2}/.test(String(shiftedDateCandidate).trim()) &&
+      shiftedAddrCandidate != null &&
+      isNaN(Number(shiftedAddrCandidate));
+    if (hasShiftedCols) {
+      if (!tagRaw && row['地址'] && String(row['地址']).trim().length <= 16) {
+        tagRaw = String(row['地址']).trim();
+      }
+      if (!planDateRaw) {
+        planDateRaw = shiftedDateCandidate;
+      }
+      addrRaw = String(shiftedAddrCandidate || '').trim();
+      if (!hasValidCoords(latVal, lngVal) && hasValidCoords(shiftedLatCandidate, shiftedLngCandidate)) {
+        latVal = shiftedLatCandidate;
+        lngVal = shiftedLngCandidate;
+      }
+    }
+    if (!tagRaw) tagRaw = '行程';
     if (!hasValidCoords(latVal, lngVal)) {
       const coordHint = String(row.coords || row['經緯度'] || gmapRaw || '');
       const parsedCoords = extractCoordsFromText(coordHint);
@@ -24576,7 +24798,12 @@
     const titleStr = String(titleRaw || '').trim();
     const addrStr = String(addrRaw || '').trim();
     if (!titleStr && !addrStr && !hasValidCoords(latVal, lngVal)) return null;
-    let id = String(row.id != null ? row.id : (row['ID'] != null ? row['ID'] : '')).trim();
+    let rawIdFromSheet = String(row.id != null ? row.id : (row['ID'] != null ? row['ID'] : (row['Id'] != null ? row['Id'] : (row['編號'] != null ? row['編號'] : '')))).trim();
+    if (!rawIdFromSheet && row['時間'] != null && isLikelyExternalRecordId(row['時間'])) {
+      rawIdFromSheet = String(row['時間']).trim();
+    }
+    const rawRowIdx = Number(row.rowIndex != null ? row.rowIndex : (row.row != null ? row.row : (row.rowNumber != null ? row.rowNumber : (row['列號'] != null ? row['列號'] : (rowIdx + 2)))));
+    let id = rawIdFromSheet;
     if (!id) {
       id = `cloud_${stableCloudRowHash(`${titleStr}|${addrStr}|${latVal || ''}|${lngVal || ''}|${rowIdx}`)}`;
     }
@@ -24585,30 +24812,46 @@
     }
     seenIds.add(id);
     const prevLocal = existingById ? existingById.get(id) : null;
+    const parseBoolField = (v, fallbackVal) => {
+      if (v === undefined || v === null || v === '') return fallbackVal;
+      if (typeof v === 'boolean') return v;
+      const s = String(v).trim().toLowerCase();
+      if (s === 'true' || s === '1' || s === 'yes') return true;
+      if (s === 'false' || s === '0' || s === 'no') return false;
+      return fallbackVal;
+    };
+    const isoTs = parseExternalIsoLocal(tsSource);
+    const isoPlan = parseExternalIsoLocal(planDateRaw);
+    const finalTs = isoTs ? isoTs.tsStr : (String(tsSource || '').trim() || nowTimeStr());
+    const finalPlanDate = (isoPlan ? isoPlan.dateKey : normalizeDateKey(planDateRaw)) || (isoTs ? isoTs.dateKey : normalizeDateKey(finalTs)) || getTodayDateKey();
     const norm = normalizeSingleRecord({
       id,
       note: titleStr || addrStr || '未命名雲端地點',
       tag: tagRaw,
-      planDate: planDateRaw || normalizeDateKey(tsRaw) || getTodayDateKey(),
-      pinned: prevLocal ? !!prevLocal.pinned : false,
-      archived: prevLocal ? !!prevLocal.archived : false,
-      parkSlot: (row.parkSlot != null ? row.parkSlot : (prevLocal ? prevLocal.parkSlot : '')),
+      planDate: finalPlanDate,
+      pinned: parseBoolField(row.pinned, prevLocal ? !!prevLocal.pinned : false),
+      archived: parseBoolField(row.archived, prevLocal ? !!prevLocal.archived : false),
+      parkSlot: (row.parkSlot != null && String(row.parkSlot).trim() !== '') ? row.parkSlot : (prevLocal ? prevLocal.parkSlot : ''),
       address: addrStr,
       lat: latVal,
       lng: lngVal,
       accuracy: Number(row.accuracy) || 0,
-      timestamp: String(tsRaw || nowTimeStr()).trim()
+      timestamp: finalTs
     }, new Set());
     if (!norm) return null;
     norm.cloudSynced = true;
+    // v7.79：保留試算表原始 ID 與列號，供更新／刪除精準與備援比對
+    norm.cloudHasExplicitId = !!rawIdFromSheet;
+    norm.cloudRawId = rawIdFromSheet || '';
+    if (Number.isInteger(rawRowIdx) && rawRowIdx >= 2) norm.cloudRowIndex = rawRowIdx;
     if (gmapRaw) norm.googleMapUrl = String(gmapRaw).trim();
     return norm;
   }
   async function fetchExternalSheetData(opts) {
     const o = opts || {};
     const isManual = !!(o.manual);
-    const apiUrl = getActiveDataApiUrl();
-    if (!apiUrl) {
+    const rawApiUrl = getActiveDataApiUrl();
+    if (!rawApiUrl) {
       updateCloudSyncStatusBar('warn', '☁️ 尚未設定外部資料表網址，請點右側「⚙️ 設定網址」直接貼上（目前顯示本機資料）');
       if (isManual) promptCloudApiSetup();
       return false;
@@ -24631,16 +24874,52 @@
       pageRefreshBtn.textContent = '⏳ 讀取中...';
     }
     updateCloudSyncStatusBar('ok', '⏳ 正在從外部 Google 試算表讀取最新資料...');
-    const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
-    const timer = ctrl ? setTimeout(() => ctrl.abort(), 15000) : null;
+    let ctrl = null;
+    let timer = null;
+    // v7.80／v7.83：支援先解析固定轉址／JSON 指標網址，再以 credentials: omit / mode: cors / cache: no-store 讀取 /exec，並於暫時性網路中斷時自動重試 1 次
+    const runGetOnce = async resolvedTargetUrl => {
+      ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      timer = ctrl ? setTimeout(() => ctrl.abort(), 15000) : null;
+      const sep = resolvedTargetUrl.includes('?') ? '&' : '?';
+      const reqUrl = `${resolvedTargetUrl}${sep}_t=${Date.now()}`;
+      try {
+        return await fetch(reqUrl, {
+          method: 'GET',
+          mode: 'cors',
+          credentials: 'omit',
+          cache: 'no-store',
+          redirect: 'follow',
+          ...(ctrl ? { signal: ctrl.signal } : {})
+        });
+      } finally {
+        if (timer) { clearTimeout(timer); timer = null; }
+      }
+    };
     try {
-      const sep = apiUrl.includes('?') ? '&' : '?';
-      const reqUrl = `${apiUrl}${sep}_t=${Date.now()}`;
-      const res = await fetch(reqUrl, ctrl ? { signal: ctrl.signal } : undefined);
-      if (timer) clearTimeout(timer);
+      const resolvedEndpoint = await resolveExternalDataApiUrl(rawApiUrl, {
+        force: isManual || !!o.forceResolvePointer
+      });
+      if (seq !== cloudSyncState.fetchSeq) return false;
+      const apiUrl = resolvedEndpoint.apiUrl;
+      let res;
+      try {
+        res = await runGetOnce(apiUrl);
+      } catch (firstErr) {
+        const msg = String((firstErr && firstErr.message) || '');
+        const canRetry = (!firstErr || firstErr.name !== 'AbortError') &&
+          /failed to fetch|load failed|networkerror|network request failed/i.test(msg) &&
+          (typeof navigator === 'undefined' || navigator.onLine !== false);
+        if (!canRetry) throw firstErr;
+        await new Promise(r => setTimeout(r, 650));
+        if (seq !== cloudSyncState.fetchSeq) return false;
+        res = await runGetOnce(apiUrl);
+      }
       if (seq !== cloudSyncState.fetchSeq) return false;
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const rawJson = await res.json();
+      if (rawJson && !Array.isArray(rawJson) && (rawJson.ok === false || rawJson.status === 'error' || rawJson.error)) {
+        throw new Error(rawJson.message || rawJson.error || '試算表腳本執行失敗');
+      }
       const rows = Array.isArray(rawJson)
         ? rawJson
         : (rawJson && Array.isArray(rawJson.data) ? rawJson.data
@@ -24657,19 +24936,33 @@
         const mapped = mapExternalSheetRowToRecord(rows[i], i, seenCloudIds, existingById);
         if (mapped) cloudRecords.push(mapped);
       }
-      // 保留僅存於本機的非雲端紀錄，並合併外部資料表最新清單（依最新寫入排序置頂）
+      // v7.77：合併遠端資料前先落盤任何待寫入本機防抖存檔，並保留原本排序兼顧編輯衝突偵測
+      if (typeof flushPendingSaveData === 'function') flushPendingSaveData();
       const cloudIdSet = new Set(cloudRecords.map(r => r.id));
       const localOnly = state.locations.filter(r => r && !r.cloudSynced && !cloudIdSet.has(r.id));
-      state.locations = cloudRecords.slice().reverse().concat(localOnly);
+      state.locations = localOnly.concat(cloudRecords.slice().reverse());
       adoptImportedTags(state.locations);
       syncAllTagSelects();
       syncFilterTagSelect();
       saveData();
-      refreshViews();
+      refreshViews({ preserveScroll: true });
+      // v7.77：若正開啟編輯視窗，同步檢查編輯中紀錄是否遭雲端刷新變更或移除
+      if (editModal && editModal.classList.contains('show') && state.editingId) {
+        const remoteRec = state.locations.find(x => x.id === state.editingId);
+        if (!remoteRec) {
+          syncEditCrossTabWarnBar('deleted', '⚠️ 此紀錄已從外部試算表移除，若點「儲存」將無法寫回（建議取消或另存）。');
+        } else if (state.editingOpenFingerprint && buildEditRecordFingerprint(remoteRec) !== state.editingOpenFingerprint) {
+          state.editingConflictRemote = true;
+          state.editingOverwriteConfirmed = false;
+          syncEditCrossTabWarnBar('modified');
+        }
+      }
       cloudSyncState.lastLoadedAt = Date.now();
       cloudSyncState.lastCount = cloudRecords.length;
       const clock = nowTimeStr().slice(11, 16);
-      updateCloudSyncStatusBar('ok', `☁️ 已連線外部資料表（雲端 ${cloudRecords.length} 筆 · 更新於 ${clock}）`);
+      updateCloudSyncStatusBar('ok', resolvedEndpoint.isPointer
+        ? `☁️ 已透過轉址連線外部資料表（雲端 ${cloudRecords.length} 筆 · 更新於 ${clock}）`
+        : `☁️ 已連線外部資料表（雲端 ${cloudRecords.length} 筆 · 更新於 ${clock}）`);
       if (!o.silentSuccess) {
         showToast(`✅ 已從外部資料表更新 ${cloudRecords.length} 筆資料`);
       }
@@ -24677,10 +24970,11 @@
     } catch (err) {
       if (timer) clearTimeout(timer);
       if (seq !== cloudSyncState.fetchSeq) return false;
-      const errMsg = (err && err.name === 'AbortError') ? '連線逾時' : ((err && err.message) || '網路錯誤');
+      const errMsg = formatExternalApiErrorMsg(err);
       updateCloudSyncStatusBar('err', `⚠️ 外部資料表讀取失敗（${errMsg}），已保留本機資料`);
+      renderCloudTabView();
       if (!o.silentError) {
-        showToast(`⚠️ 外部資料表讀取失敗（${errMsg}），已保留本機資料`);
+        showToast(`⚠️ 外部資料表讀取失敗（${errMsg}）`, null, null, 4500);
       }
       return false;
     } finally {
@@ -24698,30 +24992,35 @@
       }
     }
   }
-  async function saveRecordToExternalSheet(rawItem, triggerBtn) {
-    if (cloudSyncState.saving) {
-      showToast('⏳ 正在存入外部資料表，請稍候...');
-      return false;
-    }
-    const payload = buildExternalSheetPayload(rawItem);
-    const apiUrl = getActiveDataApiUrl();
-    if (!apiUrl) {
+  // v7.78：共編雙向同步共用 POST 請求核心（整併新增／更新／刪除／批次刪除之送出與錯誤診斷）
+  async function postExternalSheetPayload(payload, triggerBtn, loadingLabel) {
+    const rawApiUrl = getActiveDataApiUrl();
+    if (!rawApiUrl) {
       promptCloudApiSetup();
-      return false;
+      return { ok: false, noUrl: true };
     }
-    cloudSyncState.saving = true;
     const btnEl = (triggerBtn && typeof triggerBtn.disabled === 'boolean') ? triggerBtn : null;
     const origText = btnEl ? btnEl.textContent : '';
     if (btnEl) {
       btnEl.disabled = true;
-      btnEl.textContent = '存入中...';
+      btnEl.textContent = loadingLabel || '同步中...';
     }
-    const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
-    const timer = ctrl ? setTimeout(() => ctrl.abort(), 15000) : null;
+    let timer = null;
+    let resolvedViaPointer = false;
     try {
-      // 省略自訂 application/json 標頭以符合 Apps Script 跨域簡單請求（免 OPTIONS preflight）
-      const res = await fetch(apiUrl, {
+      // v7.83：寫入／更新／刪除前先解析固定轉址網址至真正的 /exec，避免直接對靜態 .html POST 出現 405 失敗
+      const resolvedEndpoint = await resolveExternalDataApiUrl(rawApiUrl);
+      resolvedViaPointer = !!resolvedEndpoint.isPointer;
+      const targetApiUrl = resolvedEndpoint.apiUrl;
+      const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      timer = ctrl ? setTimeout(() => ctrl.abort(), 15000) : null;
+      // v7.80：維持簡單請求並明確指定 credentials: omit / redirect: follow，避免手機瀏覽器跨站 Cookie 阻擋 Apps Script 302 重導
+      const res = await fetch(targetApiUrl, {
         method: 'POST',
+        mode: 'cors',
+        credentials: 'omit',
+        cache: 'no-store',
+        redirect: 'follow',
         body: JSON.stringify(payload),
         ...(ctrl ? { signal: ctrl.signal } : {})
       });
@@ -24732,6 +25031,231 @@
       try { parsedRes = resText ? JSON.parse(resText) : null; } catch (e) {}
       if (parsedRes && (parsedRes.ok === false || parsedRes.status === 'error' || parsedRes.error)) {
         throw new Error(parsedRes.message || parsedRes.error || '寫入回傳失敗');
+      }
+      return { ok: true, data: parsedRes };
+    } catch (err) {
+      if (timer) clearTimeout(timer);
+      if (resolvedViaPointer) clearResolvedApiUrlCache();
+      return { ok: false, errorMsg: formatExternalApiErrorMsg(err) };
+    } finally {
+      if (timer) clearTimeout(timer);
+      if (btnEl) {
+        btnEl.disabled = false;
+        btnEl.textContent = origText;
+      }
+    }
+  }
+  async function syncCloudRecordMutation(action, targetOrList, opts) {
+    const o = opts || {};
+    if (!isDataApiConfigured()) return false;
+    const isBatchDel = action === 'batch_delete';
+    const list = Array.isArray(targetOrList) ? targetOrList : [targetOrList];
+    const validItems = list.filter(Boolean);
+    if (!validItems.length) return false;
+    const singleTitle = validItems[0] ? String(validItems[0].note || validItems[0].title || '').trim() : '';
+    // v7.79：刪除與批次刪除時同步附帶完整比對欄位（id／rowIndex／title／address／coords／timestamp），相容無 id 欄或依欄位比對之 Apps Script
+    const payload = isBatchDel
+      ? {
+          action: 'batch_delete',
+          ids: validItems.map(x => String(x.cloudRawId || x.id || '')).filter(Boolean),
+          items: validItems.map(x => buildExternalSheetPayload(x, 'delete'))
+        }
+      : buildExternalSheetPayload(validItems[0], action);
+    if (isBatchDel && !payload.ids.length) return false;
+    if (action === 'delete' && !payload.id) return false;
+    if (!o.silentSuccess) {
+      const actWord = action === 'delete' || isBatchDel ? '刪除' : (action === 'update' ? '更新' : '寫入');
+      updateCloudSyncStatusBar('ok', `⏳ 正在將本機${actWord}同步至外部 Google 試算表...`);
+    }
+    const postRes = await postExternalSheetPayload(payload);
+    if (!postRes.ok) {
+      if (!postRes.noUrl) {
+        const errText = String(postRes.errorMsg || '同步失敗');
+        const isNotFoundErr = /找不到|not found|no match|無符合/i.test(errText);
+        // v7.79：若刪除／更新回傳「找不到對應列」，立即向試算表重新對帳，避免本機顯示 0 筆而試算表仍有資料之落差
+        if ((action === 'delete' || isBatchDel || action === 'update') && isNotFoundErr) {
+          const targetIdSet = new Set(validItems.map(x => String(x.id || '')).filter(Boolean));
+          const syncedNow = await fetchExternalSheetData({ silentSuccess: true, silentError: true, reason: 'reconcile-not-found' });
+          if (syncedNow) {
+            const stillInCloud = getCloudSyncedRecords().some(r =>
+              targetIdSet.has(String(r.id || '')) ||
+              validItems.some(v => (r.note === v.note && r.lat === v.lat && r.lng === v.lng && String(r.timestamp || '') === String(v.timestamp || '')))
+            );
+            if ((action === 'delete' || isBatchDel) && !stillInCloud) {
+              updateCloudSyncStatusBar('ok', `☁️ 試算表已無該資料列，已自動對帳完成（目前 ${getCloudSyncedRecords().length} 筆）`);
+              if (!o.silentSuccess) showToast(`✅ 試算表已無此資料列，已自動對帳同步`);
+              return true;
+            }
+            if (stillInCloud) {
+              updateCloudSyncStatusBar('warn', `⚠️ ${errText}：試算表中仍存在此列（常見原因為該列缺少 id 欄），已自動還原顯示並請複製新版範本碼更新部署`);
+              if (!o.silentError) showToast(`⚠️ ${errText}，已還原雲端資料（建議點「📋 複製雙向同步範本碼」更新試算表腳本）`, null, null, 6000);
+              return false;
+            }
+          }
+        }
+        updateCloudSyncStatusBar('err', `⚠️ 雲端雙向同步失敗（${errText}），已保留本機異動`);
+        if (!o.silentError) showToast(`⚠️ 雲端同步失敗（${errText}），已保留本機異動`, null, null, 4500);
+      }
+      return false;
+    }
+    const d = postRes.data;
+    const isMutateCheck = action === 'update' || action === 'delete' || isBatchDel;
+    if (d && (d.actionHandled === false || d.unsupported) || (isMutateCheck && (!d || d.action !== action))) {
+      updateCloudSyncStatusBar('warn', '⚠️ 本機已異動；遠端 Apps Script 尚未升級雙向同步（請複製新版範本碼重新部署）');
+      if (!o.silentError) showToast('⚠️ 遠端試算表尚未升級雙向編輯／刪除，請至設定複製新版 Apps Script 範本碼部署', null, null, 5600);
+      return false;
+    }
+    if (!o.skipRefresh) {
+      await fetchExternalSheetData({ silentSuccess: true, silentError: true, reason: `after-${action}` });
+    }
+    const clock = nowTimeStr().slice(11, 16);
+    if (action === 'delete' || isBatchDel) {
+      updateCloudSyncStatusBar('ok', `☁️ 已雙向同步刪除外部試算表資料（${clock}）`);
+      if (!o.silentSuccess) showToast(isBatchDel ? `☁️ 已同步刪除外部試算表 ${payload.ids.length} 筆資料` : `☁️ 已同步刪除外部試算表：「${singleTitle || payload.id}」`);
+    } else if (action === 'update') {
+      updateCloudSyncStatusBar('ok', `☁️ 已雙向同步更新外部試算表（${clock}）`);
+      if (!o.silentSuccess) showToast(`☁️ 已同步更新外部試算表：「${payload.title}」`);
+    } else {
+      updateCloudSyncStatusBar('ok', `☁️ 已雙向同步寫入外部試算表（${clock}）`);
+    }
+    return true;
+  }
+  function getTwoWayGasTemplateCode() {
+    return [
+      '// Google Apps Script 雙向同步範本 v7.86（支援獨立腳本 SPREADSHEET_ID 與試算表綁定腳本雙模式）',
+      '// 【重要】若您是從 script.google.com 獨立建立腳本，請把試算表網址 /d/ 後面那段 ID 貼進下方雙引號內；',
+      '// 若您是從 Google 試算表「擴充功能 → Apps Script」開啟，下方維持空字串 "" 即可。',
+      'const SPREADSHEET_ID = "";',
+      'const SHEET_NAME = "工作表1"; // 若試算表分頁名稱不同請自行調整',
+      'const HEADERS = ["id", "title", "tag", "address", "lat", "lng", "coords", "googleMapUrl", "planDate", "timestamp", "parkSlot", "pinned", "archived"];',
+      '',
+      'function getTargetSpreadsheet() {',
+      '  if (SPREADSHEET_ID && SPREADSHEET_ID.trim()) return SpreadsheetApp.openById(SPREADSHEET_ID.trim());',
+      '  const active = SpreadsheetApp.getActiveSpreadsheet();',
+      '  if (active) return active;',
+      '  throw new Error("找不到試算表！請於程式上方 SPREADSHEET_ID 填入 Google 試算表 ID（網址 /d/ 與 /edit 中間那串）");',
+      '}',
+      '',
+      'function ensureSheetHeaders(sheet) {',
+      '  if (sheet.getLastRow() === 0) {',
+      '    sheet.appendRow(HEADERS);',
+      '    return HEADERS;',
+      '  }',
+      '  const cur = sheet.getRange(1, 1, 1, Math.max(sheet.getLastColumn(), HEADERS.length)).getValues()[0];',
+      '  HEADERS.forEach((h, i) => { if (!cur[i]) sheet.getRange(1, i + 1).setValue(h); });',
+      '  return sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0];',
+      '}',
+      '',
+      'function findColIndex(headers, names) {',
+      '  const lowerSet = new Set(names.map(n => n.toLowerCase()));',
+      '  return headers.findIndex(h => lowerSet.has(String(h || "").trim().toLowerCase()));',
+      '}',
+      '',
+      'function rowMatchesTarget(rowArr, headers, rowNum, target) {',
+      '  const idIdx = findColIndex(headers, ["id", "編號", "時間"]);',
+      '  const titleIdx = findColIndex(headers, ["title", "note", "name", "標題", "名稱"]);',
+      '  const tsIdx = findColIndex(headers, ["timestamp", "createdAt", "建立時間"]);',
+      '  const addrIdx = findColIndex(headers, ["address", "fullAddress", "完整地址", "地址", "經度"]);',
+      '  const rowId = idIdx >= 0 ? String(rowArr[idIdx] || "").trim() : "";',
+      '  const reqId = String(target.id || "").trim();',
+      '  if (rowId && reqId && rowId === reqId) return true;',
+      '  const rowTitle = titleIdx >= 0 ? String(rowArr[titleIdx] || "").trim() : "";',
+      '  const reqTitle = String(target.title || target.note || "").trim();',
+      '  const rowTs = tsIdx >= 0 ? String(rowArr[tsIdx] || "").trim() : "";',
+      '  const reqTs = String(target.timestamp || "").trim();',
+      '  const rowAddr = addrIdx >= 0 ? String(rowArr[addrIdx] || "").trim() : "";',
+      '  const reqAddr = String(target.address || "").trim();',
+      '  if (Number(target.rowIndex) === rowNum && (!reqTitle || rowTitle === reqTitle)) return true;',
+      '  if (reqTitle && rowTitle === reqTitle && ((reqTs && rowTs === reqTs) || (reqAddr && rowAddr === reqAddr))) return true;',
+      '  return false;',
+      '}',
+      '',
+      'function doGet() {',
+      '  try {',
+      '    const ss = getTargetSpreadsheet();',
+      '    const sheet = ss.getSheetByName(SHEET_NAME) || ss.getSheets()[0];',
+      '    const lastRow = sheet.getLastRow();',
+      '    const lastCol = sheet.getLastColumn();',
+      '    if (lastRow <= 1 || lastCol < 1) return ContentService.createTextOutput(JSON.stringify([])).setMimeType(ContentService.MimeType.JSON);',
+      '    const headers = sheet.getRange(1, 1, 1, lastCol).getValues()[0];',
+      '    const values = sheet.getRange(2, 1, lastRow - 1, lastCol).getValues();',
+      '    const rows = values.map((r, idx) => {',
+      '      const obj = { rowIndex: idx + 2 };',
+      '      headers.forEach((h, i) => { if (h) obj[String(h).trim()] = r[i]; });',
+      '      return obj;',
+      '    });',
+      '    return ContentService.createTextOutput(JSON.stringify(rows)).setMimeType(ContentService.MimeType.JSON);',
+      '  } catch (err) {',
+      '    return ContentService.createTextOutput(JSON.stringify({ ok: false, error: String(err) })).setMimeType(ContentService.MimeType.JSON);',
+      '  }',
+      '}',
+      '',
+      'function doPost(e) {',
+      '  const lock = LockService.getScriptLock();',
+      '  lock.waitLock(10000);',
+      '  try {',
+      '    const data = JSON.parse((e && e.postData && e.postData.contents) || "{}");',
+      '    const ss = getTargetSpreadsheet();',
+      '    const sheet = ss.getSheetByName(SHEET_NAME) || ss.getSheets()[0];',
+      '    const headers = ensureSheetHeaders(sheet);',
+      '    const action = String(data.action || "create");',
+      '    const lastRow = sheet.getLastRow();',
+      '    if (action === "delete" || action === "batch_delete") {',
+      '      const targets = action === "batch_delete" && Array.isArray(data.items) && data.items.length',
+      '        ? data.items',
+      '        : (action === "batch_delete" && Array.isArray(data.ids) ? data.ids.map(id => ({ id })) : [data]);',
+      '      let deleted = 0;',
+      '      if (lastRow >= 2) {',
+      '        const values = sheet.getRange(2, 1, lastRow - 1, headers.length).getValues();',
+      '        for (let i = values.length - 1; i >= 0; i--) {',
+      '          if (targets.some(t => rowMatchesTarget(values[i], headers, i + 2, t))) {',
+      '            sheet.deleteRow(i + 2);',
+      '            deleted++;',
+      '          }',
+      '        }',
+      '      }',
+      '      if (deleted === 0) {',
+      '        return ContentService.createTextOutput(JSON.stringify({ ok: false, action, error: "找不到要刪除的共編資料列" })).setMimeType(ContentService.MimeType.JSON);',
+      '      }',
+      '      return ContentService.createTextOutput(JSON.stringify({ ok: true, action, deleted })).setMimeType(ContentService.MimeType.JSON);',
+      '    }',
+      '    const rowValues = headers.map(h => data[h] !== undefined ? data[h] : "");',
+      '    if (action === "update") {',
+      '      if (lastRow >= 2) {',
+      '        const values = sheet.getRange(2, 1, lastRow - 1, headers.length).getValues();',
+      '        for (let i = 0; i < values.length; i++) {',
+      '          if (rowMatchesTarget(values[i], headers, i + 2, data)) {',
+      '            sheet.getRange(i + 2, 1, 1, headers.length).setValues([rowValues]);',
+      '            return ContentService.createTextOutput(JSON.stringify({ ok: true, action: "update", id: data.id || "" })).setMimeType(ContentService.MimeType.JSON);',
+      '          }',
+      '        }',
+      '      }',
+      '    }',
+      '    sheet.appendRow(rowValues);',
+      '    return ContentService.createTextOutput(JSON.stringify({ ok: true, action: "create", id: data.id || "" })).setMimeType(ContentService.MimeType.JSON);',
+      '  } catch (err) {',
+      '    return ContentService.createTextOutput(JSON.stringify({ ok: false, error: String(err) })).setMimeType(ContentService.MimeType.JSON);',
+      '  } finally {',
+      '    lock.releaseLock();',
+      '  }',
+      '}'
+    ].join('\n');
+  }
+  async function saveRecordToExternalSheet(rawItem, triggerBtn) {
+    if (cloudSyncState.saving) {
+      showToast('⏳ 正在存入外部資料表，請稍候...');
+      return false;
+    }
+    const payload = buildExternalSheetPayload(rawItem, 'create');
+    cloudSyncState.saving = true;
+    try {
+      const postRes = await postExternalSheetPayload(payload, triggerBtn, '存入中...');
+      if (!postRes.ok) {
+        if (!postRes.noUrl) {
+          updateCloudSyncStatusBar('err', `⚠️ 寫入外部資料表失敗（${postRes.errorMsg}），本機資料不受影響`);
+          showToast(`❌ 寫入外部資料表失敗（${postRes.errorMsg}）`, null, null, 4800);
+        }
+        return false;
       }
       const refreshed = await fetchExternalSheetData({ silentSuccess: true, silentError: true, reason: 'after-save' });
       if (!refreshed) {
@@ -24757,20 +25281,20 @@
       }
       showToast(`✅ 已成功寫入外部資料表：「${payload.title}」`, '☁️ 看共編資料', () => switchMainPage('page-cloud'), 6000);
       return true;
-    } catch (err) {
-      if (timer) clearTimeout(timer);
-      const errMsg = (err && err.name === 'AbortError') ? '連線逾時' : ((err && err.message) || '連線失敗');
-      updateCloudSyncStatusBar('err', `⚠️ 寫入外部資料表失敗（${errMsg}），本機資料不受影響`);
-      showToast(`❌ 寫入外部資料表失敗（${errMsg}），已保留本機資料`);
-      return false;
     } finally {
-      if (timer) clearTimeout(timer);
       cloudSyncState.saving = false;
-      if (btnEl) {
-        btnEl.disabled = false;
-        btnEl.textContent = origText;
-      }
     }
+  }
+  // v7.86：從「已儲存紀錄」卡片捷徑或快捷選單一鍵存入共編資料表
+  function saveSavedRecordToCloudShortcut(id, triggerBtn) {
+    if (!id) return;
+    const item = state.locations.find(x => x && x.id === id);
+    if (!item) return;
+    if (item.cloudSynced) {
+      showToast('☁️ 此紀錄已同步至共編資料表', '☁️ 看共編資料', () => switchMainPage('page-cloud'), 4500);
+      return;
+    }
+    saveRecordToExternalSheet(item, triggerBtn);
   }
   function saveCurrentAddrToExternalSheet(triggerBtn) {
     const cur = state.lastCurrentAddrItem;
@@ -24809,56 +25333,96 @@
       $('cloudPageUrlInput').focus();
     }
   });
-  onEl('saveCloudApiUrlBtn', 'click', () => {
-    saveExternalApiUrlFromUi($('cloudApiUrlInput') ? $('cloudApiUrlInput').value : '');
+  // v7.78：安全精簡整併外部網址三處設定列與雙向範本複製綁定，減少重複監聽樣板碼
+  [
+    { inputId: 'cloudApiUrlInput', saveBtnId: 'saveCloudApiUrlBtn', clearBtnId: 'clearCloudApiUrlBtn' },
+    { inputId: 'cloudPageUrlInput', saveBtnId: 'cloudPageSaveUrlBtn', clearBtnId: 'cloudPageClearUrlBtn' },
+    { inputId: 'toolsCloudApiUrlInput', saveBtnId: 'toolsSaveCloudApiUrlBtn', clearBtnId: 'toolsClearCloudApiUrlBtn' }
+  ].forEach(cfg => {
+    onEl(cfg.saveBtnId, 'click', () => saveExternalApiUrlFromUi($(cfg.inputId) ? $(cfg.inputId).value : ''));
+    onEl(cfg.clearBtnId, 'click', clearExternalApiUrlFromUi);
+    onEl(cfg.inputId, 'keydown', e => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        saveExternalApiUrlFromUi(e.target.value);
+      }
+    });
   });
-  onEl('cloudPageSaveUrlBtn', 'click', () => {
-    saveExternalApiUrlFromUi($('cloudPageUrlInput') ? $('cloudPageUrlInput').value : '');
+  ['refreshCloudDataBtn', 'cloudPageRefreshBtn'].forEach(btnId => {
+    onEl(btnId, 'click', () => fetchExternalSheetData({ manual: true, silentSuccess: false, silentError: false }));
   });
-  onEl('clearCloudApiUrlBtn', 'click', () => {
-    clearExternalApiUrlFromUi();
-  });
-  onEl('cloudPageClearUrlBtn', 'click', () => {
-    clearExternalApiUrlFromUi();
-  });
-  onEl('cloudApiUrlInput', 'keydown', e => {
-    if (e.key === 'Enter') {
-      e.preventDefault();
-      saveExternalApiUrlFromUi(e.target.value);
+  // v7.84：取得目前最適合作為轉址目標的 /exec 網址並產生轉址 HTML／JSON 範例
+  function getBestRedirectTargetExecUrl() {
+    if (cloudSyncState.resolvedTargetUrl && isDirectAppsScriptExecUrl(cloudSyncState.resolvedTargetUrl)) {
+      return cloudSyncState.resolvedTargetUrl;
+    }
+    const active = getActiveDataApiUrl();
+    if (isDirectAppsScriptExecUrl(active)) return active;
+    const defUrl = String(DATA_API_URL || '').trim();
+    if (isDirectAppsScriptExecUrl(defUrl)) return defUrl;
+    return 'https://script.google.com/macros/s/你的部署ID/exec';
+  }
+  function getRedirectHtmlTemplateCode() {
+    const targetUrl = getBestRedirectTargetExecUrl();
+    const htmlEsc = targetUrl.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    const jsLiteral = JSON.stringify(targetUrl);
+    return [
+      '<!DOCTYPE html>',
+      '<html lang="zh-TW">',
+      '<head>',
+      '  <meta charset="UTF-8">',
+      `  <meta http-equiv="refresh" content="0; url=${htmlEsc}">`,
+      '  <title>位置紀錄共編資料轉址頁</title>',
+      '  <script>',
+      `    window.location.replace(${jsLiteral});`,
+      '  </' + 'script>',
+      '</head>',
+      '<body>',
+      `  <p>正在連線共編資料端點：<a href="${htmlEsc}">點擊前往</a></p>`,
+      '</body>',
+      '</html>'
+    ].join('\n');
+  }
+  function getRedirectJsonTemplateCode() {
+    const targetUrl = getBestRedirectTargetExecUrl();
+    return JSON.stringify({ apiUrl: targetUrl }, null, 2);
+  }
+  document.addEventListener('click', e => {
+    const copyGasBtn = e.target.closest('[data-copy-gas-template]');
+    if (copyGasBtn) {
+      copyTextSafe(getTwoWayGasTemplateCode(), '📋 已複製雙向同步 Apps Script 範本碼（可貼入試算表部署）');
+      return;
+    }
+    const copyHtmlBtn = e.target.closest('[data-copy-redirect-html]');
+    if (copyHtmlBtn) {
+      copyTextSafe(getRedirectHtmlTemplateCode(), '📄 已複製固定轉址 HTML 範例（可存成 .html 放至 GitHub Pages 等空間）');
+      return;
+    }
+    const copyJsonBtn = e.target.closest('[data-copy-redirect-json]');
+    if (copyJsonBtn) {
+      copyTextSafe(getRedirectJsonTemplateCode(), '🧩 已複製固定轉址 JSON 範例（可存成 .json 放至 GitHub Pages 等空間）');
     }
   });
-  onEl('cloudPageUrlInput', 'keydown', e => {
-    if (e.key === 'Enter') {
-      e.preventDefault();
-      saveExternalApiUrlFromUi(e.target.value);
-    }
-  });
-  onEl('toolsSaveCloudApiUrlBtn', 'click', () => {
-    saveExternalApiUrlFromUi($('toolsCloudApiUrlInput') ? $('toolsCloudApiUrlInput').value : '');
-  });
-  onEl('toolsClearCloudApiUrlBtn', 'click', () => {
-    clearExternalApiUrlFromUi();
-  });
-  onEl('toolsCloudApiUrlInput', 'keydown', e => {
-    if (e.key === 'Enter') {
-      e.preventDefault();
-      saveExternalApiUrlFromUi(e.target.value);
-    }
-  });
-  onEl('refreshCloudDataBtn', 'click', () => {
-    fetchExternalSheetData({ manual: true, silentSuccess: false, silentError: false });
-  });
-  onEl('cloudPageRefreshBtn', 'click', () => {
-    fetchExternalSheetData({ manual: true, silentSuccess: false, silentError: false });
-  });
-  onEl('cloudPageSearchInput', 'input', e => {
-    cloudSyncState.viewQuery = e.target.value || '';
-    if ($('cloudPageClearSearchBtn')) $('cloudPageClearSearchBtn').classList.toggle('show', cloudSyncState.viewQuery.trim().length > 0);
-    renderCloudTabView();
-  });
+  // v7.77：為「☁️ 共編資料」搜尋框加上中文組字（IME）保護與 120ms 防抖
+  if ($('cloudPageSearchInput') && $('cloudPageClearSearchBtn')) {
+    bindImeInput($('cloudPageSearchInput'), $('cloudPageClearSearchBtn'), () => isComposingCloudSearch, v => { isComposingCloudSearch = v; }, isEnd => {
+      cloudSyncState.viewQuery = $('cloudPageSearchInput').value || '';
+      if (isEnd) {
+        clearTimeout(cloudSearchTimer);
+        renderCloudTabView();
+        return;
+      }
+      clearTimeout(cloudSearchTimer);
+      cloudSearchTimer = setTimeout(() => renderCloudTabView(), 120);
+    });
+  }
   onEl('cloudPageClearSearchBtn', 'click', () => {
+    clearTimeout(cloudSearchTimer);
     cloudSyncState.viewQuery = '';
-    if ($('cloudPageSearchInput')) $('cloudPageSearchInput').value = '';
+    if ($('cloudPageSearchInput')) {
+      $('cloudPageSearchInput').value = '';
+      $('cloudPageSearchInput').focus();
+    }
     if ($('cloudPageClearSearchBtn')) $('cloudPageClearSearchBtn').classList.remove('show');
     renderCloudTabView();
   });
@@ -24869,6 +25433,11 @@
     renderCloudTabView();
   });
   onEl('cloudPageList', 'click', e => {
+    const emptyRetryBtn = e.target.closest('#cloudPageEmptyRetryBtn');
+    if (emptyRetryBtn) {
+      fetchExternalSheetData({ manual: true, silentSuccess: false, silentError: false });
+      return;
+    }
     const emptySetupBtn = e.target.closest('#cloudPageEmptySetupBtn');
     if (emptySetupBtn) {
       setCloudApiSetupExpanded(true);
@@ -24888,13 +25457,47 @@
     const item = getCloudSyncedRecords().find(x => x.id === recId);
     if (!item) return;
     if (act === 'map') {
-      focusSingleRecordOnMap(item.id);
+      focusSingleRecordOnMap(item.id, { fromCloud: true });
+    } else if (act === 'edit') {
+      openEditModal(item.id);
+    } else if (act === 'delete') {
+      deleteRecord(item.id);
     } else if (act === 'copy') {
       const hasCoord = hasValidCoords(item.lat, item.lng);
       const copyStr = (item.address && !item.address.startsWith('（'))
         ? item.address
         : (hasCoord ? `${item.lat}, ${item.lng}` : item.note);
       copyTextSafe(copyStr, `已複製共編地址：「${item.note}」`);
+    } else if (act === 'copy-to-local') {
+      // v7.77：將共編紀錄另存為獨立本機紀錄（移除 cloudSynced 旗標並配發獨立 ID）
+      const dupLocal = state.locations.find(x =>
+        x && !x.cloudSynced &&
+        x.note === item.note &&
+        String(x.lat || '') === String(item.lat || '') &&
+        String(x.lng || '') === String(item.lng || '') &&
+        String(x.address || '') === String(item.address || '')
+      );
+      if (dupLocal) {
+        showToast(`ℹ️ 本機已存在相同獨立紀錄：「${item.note}」`, '📋 查看', () => switchMainPage('page-list'), 4200);
+        return;
+      }
+      const res = prependRecord({
+        note: item.note,
+        tag: item.tag || '行程',
+        planDate: item.planDate || getTodayDateKey(),
+        pinned: !!item.pinned,
+        archived: false,
+        parkSlot: item.parkSlot || '',
+        address: item.address || '',
+        lat: item.lat,
+        lng: item.lng,
+        accuracy: Number(item.accuracy) || 0,
+        timestamp: nowTimeStr()
+      }, { trackChange: true });
+      if (res && res.record) {
+        refreshViews();
+        showToast(`📥 已轉存為本機獨立紀錄：「${res.record.note}」`, '📋 去查看', () => switchMainPage('page-list'), 4800);
+      }
     }
   });
   syncCloudApiUrlInputs();
